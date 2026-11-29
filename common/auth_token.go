@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
 	"errors"
@@ -28,8 +30,8 @@ func generateRandom(n int) []byte {
 }
 
 var (
-	// "WLNASKEY"
-	authTokenMagic = []byte{0x57, 0x4C, 0x4E, 0x41, 0x53, 0x4B, 0x45, 0x59}
+	// Per-process key for the NAS auth token tag. Tokens do not survive a restart.
+	authTokenMACKey = generateRandom(32)
 
 	loginTicketKey   = generateRandom(16)
 	loginTicketIV    = generateRandom(16)
@@ -57,13 +59,22 @@ type NASAuthToken struct {
 
 var nasAuthTokenSize = binary.Size(NASAuthToken{})
 
-func (t NASAuthToken) Marshal() string {
-	copy(t.Magic[:], authTokenMagic)
+// authTokenTag authenticates every field before Magic. Without it a client
+// could rewrite any field of a token it holds.
+func authTokenTag(body []byte) []byte {
+	m := hmac.New(sha256.New, authTokenMACKey)
+	m.Write(body)
+	return m.Sum(nil)[:len(NASAuthToken{}.Magic)]
+}
 
+func (t NASAuthToken) Marshal() string {
 	var buf bytes.Buffer
 	ShouldNotError(binary.Write(&buf, binary.LittleEndian, t))
 
-	return "WLNAS" + Base64DwcEncoding.EncodeToString(buf.Bytes())
+	raw := buf.Bytes()
+	copy(raw[len(raw)-len(t.Magic):], authTokenTag(raw[:len(raw)-len(t.Magic)]))
+
+	return "WLNAS" + Base64DwcEncoding.EncodeToString(raw)
 }
 
 func (t *NASAuthToken) Unmarshal(data string) error {
@@ -85,7 +96,8 @@ func (t *NASAuthToken) Unmarshal(data string) error {
 		return err
 	}
 
-	if !bytes.Equal(t.Magic[:], authTokenMagic) {
+	bodyLen := binary.Size(*t) - len(t.Magic)
+	if !hmac.Equal(t.Magic[:], authTokenTag(blob[:bodyLen])) {
 		return ErrTokenMagic
 	}
 

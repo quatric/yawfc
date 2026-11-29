@@ -126,7 +126,7 @@ func login(moduleName string, fields map[string][]byte) map[string]string {
 	token.Lang = langByte[0]
 
 	unitcd, ok := fields["unitcd"]
-	if !ok {
+	if !ok || len(unitcd) == 0 {
 		logging.Error(moduleName, "No unitcd in form")
 		param["returncd"] = "103"
 		return param
