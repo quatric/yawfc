@@ -135,7 +135,7 @@ func (c *Connection) LoginUserToGPCM(userId uint64, gsbrcd string, profileId uin
 
 		if !validDeviceId && ngDeviceId != 0 {
 			if len(user.NgDeviceId) > 0 && common.GetConfig().AllowMultipleDeviceIDs != "always" {
-				if common.GetConfig().AllowMultipleDeviceIDs == "SameIPAddress" && (lastIPAddress == nil || ipAddress != *lastIPAddress) {
+				if common.GetConfig().AllowMultipleDeviceIDs == "never" || (lastIPAddress == nil || ipAddress != *lastIPAddress) {
 					logging.Error("DATABASE", "NG device ID mismatch for profile", aurora.Cyan(user.ProfileId), "- expected one of {", deviceIdList[:len(deviceIdList)-2], "} but got", aurora.Cyan(fmt.Sprintf("%08x", ngDeviceId)))
 					return User{}, ErrDeviceIDMismatch
 				}

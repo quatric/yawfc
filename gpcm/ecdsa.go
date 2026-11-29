@@ -240,8 +240,17 @@ func printHex(data []byte) {
 func verifyECDSA(publicKey []byte, signature []byte, hash []byte) bool {
 	common.MaybeUnused(printHex)
 
+	if len(signature) < 0x3C {
+		return false
+	}
+
 	r := big.NewInt(0).SetBytes(signature[0x00:0x1E])
 	s := big.NewInt(0).SetBytes(signature[0x1E:0x3C])
+
+	// Reject out-of-range values; s = 0 has no inverse and would crash below.
+	if r.Sign() <= 0 || r.Cmp(curveN) >= 0 || s.Sign() <= 0 || s.Cmp(curveN) >= 0 {
+		return false
+	}
 
 	inv := big.NewInt(0).ModInverse(s, curveN)
 	e := big.NewInt(0).SetBytes(hash)
