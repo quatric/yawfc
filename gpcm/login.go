@@ -3,10 +3,10 @@ package gpcm
 import (
 	"crypto/md5"
 	"crypto/sha1"
+	"crypto/subtle"
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
-	"math/rand"
 	"strconv"
 	"strings"
 	"time"
@@ -290,7 +290,7 @@ func (g *GameSpySession) login(command common.GameSpyCommand) {
 	nasChallenge := common.NullTerminatedString(authTokenObj.Challenge[:])
 
 	response := generateResponse(g.Challenge, nasChallenge, authToken, command.OtherValues["challenge"])
-	if response != command.OtherValues["response"] {
+	if subtle.ConstantTimeCompare([]byte(response), []byte(command.OtherValues["response"])) != 1 {
 		g.replyError(ErrLogin)
 		return
 	}
@@ -362,7 +362,7 @@ func (g *GameSpySession) login(command common.GameSpyCommand) {
 
 	g.AuthToken = authToken
 	g.LoginTicket = common.GPCMLoginTicket{ProfileID: g.User.ProfileId}.Marshal()
-	g.SessionKey = rand.Int31n(290000000) + 10000000
+	g.SessionKey = int32(common.RandInt63n(290000000) + 10000000)
 
 	g.DeviceAuthenticated = deviceAuth
 	g.LoggedIn = true

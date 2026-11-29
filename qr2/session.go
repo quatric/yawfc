@@ -2,7 +2,6 @@ package qr2
 
 import (
 	"encoding/gob"
-	"math/rand"
 	"net"
 	"os"
 	"strconv"
@@ -162,7 +161,7 @@ func setSessionData(moduleName string, addr net.Addr, sessionId uint32, payload 
 
 		// Set search ID
 		for {
-			searchID := uint64(rand.Int63n((1<<24)-1) + 1)
+			searchID := uint64(common.RandInt63n((1<<24)-1) + 1)
 			if _, exists := sessionBySearchID[searchID]; !exists {
 				session.SearchID = searchID
 				session.Data["+searchid"] = strconv.FormatUint(searchID, 10)
