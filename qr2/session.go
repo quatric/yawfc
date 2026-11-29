@@ -219,8 +219,11 @@ func (session *Session) setProfileID(moduleName string, newPID string, gpcmIP st
 		return false
 	}
 
-	// TODO: Some kind of authentication
-	if gpcmIP != "" && gpcmIP != gpPublicIP {
+	// Callers without a better source use the session's own QR2 address.
+	if gpcmIP == "" {
+		gpcmIP = strings.Split(session.Addr.String(), ":")[0]
+	}
+	if gpcmIP == "" || gpcmIP != gpPublicIP {
 		logging.Error(moduleName, "TCP public IP mismatch: SB:", aurora.Cyan(gpcmIP), "GP:", aurora.Cyan(gpPublicIP))
 		return false
 	}
