@@ -139,7 +139,7 @@ func backendMain(noSignal, noReload bool) {
 				continue
 			}
 
-			go rpc.ServeConn(conn)
+			go common.RPCServe(conn)
 		}
 	}()
 
@@ -386,7 +386,7 @@ func startFrontendServer() {
 				continue
 			}
 
-			go rpc.ServeConn(conn)
+			go common.RPCServe(conn)
 		}
 	}()
 }
@@ -430,7 +430,7 @@ func waitForBackend() {
 	backendReady = make(chan struct{})
 
 	for {
-		client, err := rpc.Dial("tcp", config.FrontendBackendAddress)
+		client, err := common.RPCDial(config.FrontendBackendAddress)
 		if err == nil {
 			rpcClient = client
 			rpcMutex.Unlock()
