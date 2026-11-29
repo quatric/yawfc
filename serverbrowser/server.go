@@ -145,7 +145,7 @@ func handleServerListRequest(moduleName string, connIndex uint64, address string
 			}
 
 			// Skip private fields
-			if field == "publicip" || field == "publicport" || strings.HasPrefix(field, "localip") || field == "localport" {
+			if isPrivateField(field) {
 				continue
 			}
 
@@ -348,4 +348,26 @@ func handleSendMessageRequest(moduleName string, connIndex uint64, address strin
 	logging.Notice(moduleName, "Send message from to", aurora.Cyan(fmt.Sprintf("%012x", searchID)))
 
 	go qr2.SendClientMessage(address, searchID, buffer[9:])
+}
+
+// isPrivateField reports whether a server key must never be disclosed to
+// clients, either as an output column or as a filter operand (a filter such
+// as "publicip = 123" would otherwise act as an oracle for the address).
+func isPrivateField(field string) bool {
+	switch field {
+	case "publicip", "publicport", "localport", "+gppublicip":
+		return true
+	}
+	return strings.HasPrefix(field, "localip")
+}
+
+// publicView returns the server's fields minus the private ones.
+func publicView(server map[string]string) map[string]string {
+	view := make(map[string]string, len(server))
+	for k, v := range server {
+		if !isPrivateField(k) {
+			view[k] = v
+		}
+	}
+	return view
 }
