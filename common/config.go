@@ -49,6 +49,10 @@ type Config struct {
 
 	APISecret string `xml:"apiSecret"`
 
+	// Optional secret authenticating the frontend/backend RPC channel.
+	// Defaults to a value derived from the database credentials.
+	RPCSecret string `xml:"rpcSecret"`
+
 	AllowDefaultDolphinKeys     bool   `xml:"allowDefaultDolphinKeys"`
 	AllowMultipleDeviceIDs      string `xml:"allowMultipleDeviceIDs"`
 	AllowConnectWithoutDeviceID bool   `xml:"allowConnectWithoutDeviceID"`

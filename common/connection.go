@@ -20,7 +20,7 @@ func ConnectFrontend() {
 
 	var err error
 	for i := 0; rpcFrontend == nil; i++ {
-		rpcFrontend, err = rpc.Dial("tcp", config.BackendFrontendAddress)
+		rpcFrontend, err = RPCDial(config.BackendFrontendAddress)
 		if err != nil {
 			if i > 20 {
 				panic(err)
