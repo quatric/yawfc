@@ -1,6 +1,7 @@
 package api
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"io"
@@ -104,7 +105,7 @@ func parsePost(r *http.Request, w http.ResponseWriter, parsed any, requiredRole 
 		return errIncorrectMethod
 	}
 
-	jsonData, err := io.ReadAll(r.Body)
+	jsonData, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodySize))
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		return err
@@ -138,8 +139,20 @@ func makeAuthInfo(query url.Values) AuthInfo {
 	}
 }
 
+const maxBodySize = 64 << 10
+
+// exampleAPISecret is the value shipped in config_example.xml; it must never authenticate.
+const exampleAPISecret = "hQ3f57b3tW2WnjJH3v"
+
 func authenticate(authInfo AuthInfo, requiredRole Role) bool {
-	return requiredRole == RoleNone || authInfo.Secret == apiSecret
+	if requiredRole == RoleNone {
+		return true
+	}
+	// Fail closed when no real secret is configured.
+	if apiSecret == "" || apiSecret == exampleAPISecret {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(authInfo.Secret), []byte(apiSecret)) == 1
 }
 
 func replyError(w http.ResponseWriter, statusCode int, errMsg APIErrorString) {

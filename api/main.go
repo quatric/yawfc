@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"wwfc/common"
 	"wwfc/database"
+	"wwfc/logging"
 )
 
 var (
@@ -17,6 +18,9 @@ func StartServer(reload bool) {
 	config := common.GetConfig()
 
 	apiSecret = config.APISecret
+	if apiSecret == "" || apiSecret == exampleAPISecret {
+		logging.Warn("API", "apiSecret is empty or the example value; authenticated API endpoints are disabled")
+	}
 
 	// Start SQL
 	db = database.Start(config)
