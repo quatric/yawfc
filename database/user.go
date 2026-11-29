@@ -2,8 +2,8 @@ package database
 
 import (
 	"errors"
-	"math/rand"
 	"time"
+	"wwfc/common"
 )
 
 const (
@@ -94,7 +94,7 @@ func (c *Connection) UpdateProfileID(user *User, newProfileId uint32) error {
 
 func GetUniqueUserID() uint64 {
 	// Not guaranteed unique but doesn't matter in practice if multiple people have the same user ID.
-	return uint64(rand.Int63n(0x80000000000))
+	return uint64(common.RandInt63n(0x80000000000))
 }
 
 func (c *Connection) UpdateProfile(user *User, data map[string]string) {

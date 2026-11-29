@@ -1,7 +1,6 @@
 package gamestats
 
 import (
-	"math/rand"
 	"strconv"
 	"wwfc/common"
 	"wwfc/gpcm"
@@ -18,7 +17,7 @@ func (g *GameStatsSession) auth(command common.GameSpyCommand) {
 	}
 
 	// TODO: Validate "response"
-	g.SessionKey = rand.Int31n(290000000) + 10000000
+	g.SessionKey = int32(common.RandInt63n(290000000) + 10000000)
 	g.GameName = command.OtherValues["gamename"]
 	g.gameInfo = game
 

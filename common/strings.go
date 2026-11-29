@@ -2,28 +2,38 @@ package common
 
 import (
 	"bytes"
+	"crypto/rand"
 	"encoding/binary"
 	"errors"
-	"math/rand"
+	"math/big"
 	"unicode/utf16"
 )
 
 var letterRunes = []rune("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 
+// RandInt63n returns a cryptographically random integer in [0, n).
+func RandInt63n(n int64) int64 {
+	v, err := rand.Int(rand.Reader, big.NewInt(n))
+	if err != nil {
+		panic(err)
+	}
+	return v.Int64()
+}
+
 func RandomString(n int) string {
 	b := make([]rune, n)
 	for i := range b {
-		b[i] = letterRunes[rand.Intn(len(letterRunes))]
+		b[i] = letterRunes[RandInt63n(int64(len(letterRunes)))]
 	}
 	return string(b)
 }
 
-var hexRunes = []rune("0123456789abcdefabcdef")
+var hexRunes = []rune("0123456789abcdef")
 
 func RandomHexString(n int) string {
 	b := make([]rune, n)
 	for i := range b {
-		b[i] = letterRunes[rand.Intn(len(hexRunes))]
+		b[i] = hexRunes[RandInt63n(int64(len(hexRunes)))]
 	}
 	return string(b)
 }
