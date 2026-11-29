@@ -97,9 +97,11 @@ func handleNintendoRacingServiceRequest(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	requestBody, err := io.ReadAll(r.Body)
+	requestBody, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
 	if err != nil {
-		panic(err)
+		logging.Error(moduleName, "Failed to read request body:", err)
+		writeErrorResponse(raceServiceResultParseError, w)
+		return
 	}
 
 	soapAction := soapActionHeader[slashIndex+1 : slashIndex+1+quotationMarkIndex]
