@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
 	"errors"
@@ -28,9 +30,9 @@ func generateRandom(n int) []byte {
 }
 
 var (
-	authTokenKey   = generateRandom(16)
-	authTokenIV    = generateRandom(16)
-	authTokenMagic = generateRandom(8)
+	authTokenKey    = generateRandom(16)
+	authTokenIV     = generateRandom(16)
+	authTokenMACKey = generateRandom(32)
 
 	loginTicketKey   = generateRandom(16)
 	loginTicketIV    = generateRandom(16)
@@ -59,12 +61,22 @@ type NASAuthToken struct {
 
 var nasAuthTokenSize = (binary.Size(NASAuthToken{}) + aes.BlockSize - 1) & ^(aes.BlockSize - 1)
 
+// authTokenTag authenticates every field before Magic. Without it the
+// unauthenticated CBC encryption lets a client flip bits in later blocks.
+func authTokenTag(body []byte) []byte {
+	m := hmac.New(sha256.New, authTokenMACKey)
+	m.Write(body)
+	return m.Sum(nil)[:len(NASAuthToken{}.Magic)]
+}
+
 func (t NASAuthToken) Marshal() string {
 	t.IssueTime = uint64(time.Now().UTC().Unix())
-	copy(t.Magic[:], authTokenMagic)
 
 	var buf bytes.Buffer
 	ShouldNotError(binary.Write(&buf, binary.LittleEndian, t))
+	raw := buf.Bytes()
+	copy(raw[len(raw)-len(t.Magic):], authTokenTag(raw[:len(raw)-len(t.Magic)]))
+	buf = *bytes.NewBuffer(raw)
 
 	// Pad to CBC block size
 	data := append(buf.Bytes(), make([]byte, nasAuthTokenSize-len(buf.Bytes()))...)
@@ -99,7 +111,8 @@ func (t *NASAuthToken) Unmarshal(data string) error {
 		return err
 	}
 
-	if !bytes.Equal(t.Magic[:], authTokenMagic) {
+	bodyLen := binary.Size(*t) - len(t.Magic)
+	if !hmac.Equal(t.Magic[:], authTokenTag(blob[:bodyLen])) {
 		return ErrTokenMagic
 	}
 
