@@ -43,8 +43,14 @@ func HandleBan(w http.ResponseWriter, r *http.Request) {
 		moderator = "admin"
 	}
 
+	// Cap each component (~100 years) so the sum and Duration cannot overflow.
+	const maxUnits = 100 * 365 * 24 * 60
+	if req.Days > maxUnits || req.Hours > maxUnits || req.Minutes > maxUnits {
+		replyError(w, http.StatusBadRequest, APIErrorInvalidBanLength)
+		return
+	}
 	minutes := req.Days*24*60 + req.Hours*60 + req.Minutes
-	if minutes == 0 {
+	if minutes == 0 || minutes > maxUnits {
 		replyError(w, http.StatusBadRequest, APIErrorInvalidBanLength)
 		return
 	}
