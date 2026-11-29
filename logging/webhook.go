@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"reflect"
 	"strings"
+	"time"
 )
 
 type WebhookAuthorConfig struct {
@@ -70,7 +71,7 @@ func (w WebhookConfig) ReportEvent(eventType string, eventData map[string]any) {
 	if err != nil {
 		panic(err)
 	}
-	resp, err := http.Post(w.URL, "application/json", strings.NewReader(string(jsonData)))
+	resp, err := webhookClient.Post(w.URL, "application/json", strings.NewReader(string(jsonData)))
 	if err != nil {
 		Error("LOGGING", "Failed to send webhook request:", err)
 		return
@@ -83,6 +84,9 @@ func (w WebhookConfig) ReportEvent(eventType string, eventData map[string]any) {
 	}
 
 }
+
+// A stalled webhook endpoint must not hold event goroutines forever.
+var webhookClient = &http.Client{Timeout: 10 * time.Second}
 
 func (w WebhookConfig) RegisterWebhook() {
 	if !w.Enabled {

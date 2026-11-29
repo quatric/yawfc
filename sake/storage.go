@@ -44,6 +44,9 @@ const (
 	ResultServiceDisabled     = Result("ServiceDisabled")     // 4xx53
 )
 
+// Sake storage requests are small SOAP documents.
+const maxStorageRequestSize = 1 << 20
+
 type Result string
 
 type StorageRequestEnvelope struct {
@@ -197,9 +200,11 @@ func handleStorageRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	body, err := io.ReadAll(r.Body)
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxStorageRequestSize))
 	if err != nil {
-		panic(err)
+		logging.Error(moduleName, "Failed to read request body:", err)
+		w.WriteHeader(http.StatusBadRequest)
+		return
 	}
 
 	logging.Info("SAKE", "Received storage request with SOAPAction:", aurora.Yellow(headerAction), "and body:", aurora.Cyan(string(body)))
