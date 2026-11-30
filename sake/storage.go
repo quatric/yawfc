@@ -507,7 +507,10 @@ func searchForRecords(moduleName string, profileId uint32, gameInfo common.GameI
 	// Sort the records now. TODO: This can be done more effectively in the database query.
 	sortRecords(records, request.Sort)
 
-	// Enforce the maximum number of records after sorting
+	// Page after sorting: skip offset records, then enforce the maximum
+	if request.Offset > 0 {
+		records = records[min(int(request.Offset), len(records)):]
+	}
 	if request.Max > 0 && len(records) > int(request.Max) {
 		records = records[:request.Max]
 	}
