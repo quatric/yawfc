@@ -1,0 +1,16 @@
+[Unit]
+Description=PMD WFC services (pmdungeon)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Holds PMD_SENTRY_DSN, PMD_DISCORD_TOKEN, PMD_DISCORD_CHANNEL_ID, PMD_SMTP_SERVER,
+# PMD_SMTP_USER and PMD_SMTP_PASSWORD; any left empty disables that integration.
+EnvironmentFile=/etc/pmdungeon.env
+WorkingDirectory=/root/projects/a
+ExecStart=/usr/local/bin/pmdungeon -http 10.126.200.113:80 -tls 10.126.200.113:8686 -dns 10.126.200.113:53 -public 95.217.72.119 -server-addr 95.217.72.119
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
