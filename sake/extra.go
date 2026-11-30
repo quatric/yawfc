@@ -201,7 +201,12 @@ func rateRecord(moduleName string, profileId uint32, gameInfo common.GameInfo, r
 		return StorageResponseBody{RateRecordResponse: &RateRecordResponse{RateRecordResult: r, NumRatings: int32(n), AverageRating: float32(avg)}}
 	}
 
-	table, result := readableTable(moduleName, gameInfo, request.TableID)
+	if _, result := readableTable(moduleName, gameInfo, request.TableID); result != ResultSuccess {
+		return respond(result, 0, 0)
+	}
+	// Rating a level-list view row rates the level itself.
+	tableID := database.SakeRatingTable(gameInfo.GameID, request.TableID)
+	table, result := readableTable(moduleName, gameInfo, tableID)
 	if result != ResultSuccess {
 		return respond(result, 0, 0)
 	}
@@ -209,7 +214,7 @@ func rateRecord(moduleName string, profileId uint32, gameInfo common.GameInfo, r
 		return respond(ResultNotRateable, 0, 0)
 	}
 
-	records, err := db.GetSakeRecords(gameInfo.GameID, nil, request.TableID, []int32{request.RecordID}, nil, "")
+	records, err := db.GetSakeRecords(gameInfo.GameID, nil, tableID, []int32{request.RecordID}, nil, "")
 	if err != nil {
 		logging.Error(moduleName, "Failed to look up record:", err)
 		return respond(ResultDatabaseUnavailable, 0, 0)
@@ -218,7 +223,7 @@ func rateRecord(moduleName string, profileId uint32, gameInfo common.GameInfo, r
 		return respond(ResultRecordNotFound, 0, 0)
 	}
 
-	n, avg, err := db.RateSakeRecord(gameInfo.GameID, request.TableID, request.RecordID, int32(profileId), request.Rating)
+	n, avg, err := db.RateSakeRecord(gameInfo.GameID, tableID, request.RecordID, int32(profileId), request.Rating)
 	if err == database.ErrSakeAlreadyRated {
 		return respond(ResultAlreadyRated, 0, 0)
 	}

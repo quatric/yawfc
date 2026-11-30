@@ -52,3 +52,25 @@ func (c *Connection) RateSakeRecord(gameId int, tableId string, recordId int32, 
 		gameId, tableId, recordId, fields)
 	return numRatings, average, err
 }
+
+// GetSakeRatings returns profileId's ratings of the given records, keyed by record id.
+func (c *Connection) GetSakeRatings(gameId int, tableId string, profileId int32, recordIds []int32) (map[int32]int16, error) {
+	rows, err := c.pool.Query(c.ctx,
+		`SELECT record_id, rating FROM sake_ratings
+		 WHERE game_id = $1 AND table_id = $2 AND profile_id = $3 AND record_id = ANY($4::integer[])`,
+		gameId, tableId, profileId, recordIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int32]int16{}
+	for rows.Next() {
+		var id int32
+		var r int16
+		if err := rows.Scan(&id, &r); err != nil {
+			return nil, err
+		}
+		out[id] = r
+	}
+	return out, rows.Err()
+}
