@@ -79,9 +79,66 @@ type SakeTable struct {
 	SearchForRecordsHandler func(string, StorageRequestCommon) ([]database.SakeRecord, bool)
 	// Field definitions for this table. The key is the field name.
 	Fields map[string]SakeFieldDefinition
+	// Types used only to answer requested fields a record doesn't have with a zero value,
+	// instead of dropping the record. Never used to validate writes.
+	MissingFieldTypes map[string]database.SakeFieldType
 }
 
 var TableDefinitions = map[string]SakeTable{
+	// Mario vs. Donkey Kong: Mini-Land Mayhem. Tables, fields and access patterns from overlay 0.
+	"playgroundds/tblPlayerInfo":         mlmTable(OwnerTypeProfile, 1),
+	"playgroundds/tblMapInfo":            mlmTable(OwnerTypeProfile, 0),
+	"playgroundds/tblApproval":           mlmTable(OwnerTypeProfile, 0),
+	"playgroundds/tblFavorites":          mlmTable(OwnerTypeProfile, 0),
+	"playgroundds/tblOffensiveMap":       mlmTable(OwnerTypeProfile, 0),
+	"playgroundds/tblContestSubmissions": mlmTable(OwnerTypeProfile, 0),
+	"playgroundds/tblContestNotify":      mlmTable(OwnerTypeProfile, 0),
+	// Server-curated content, seeded by hand.
+	"playgroundds/tblRegionInfo":      mlmTable(OwnerTypeBackend, 0),
+	"playgroundds/tblNewsfeed":        mlmTable(OwnerTypeBackend, 0),
+	"playgroundds/tblContestInfo":     mlmTable(OwnerTypeBackend, 0),
+	"playgroundds/tblContestHistory":  mlmTable(OwnerTypeBackend, 0),
+	"playgroundds/tblContestWinners":  mlmTable(OwnerTypeBackend, 0),
+	"playgroundds/tblNintendoMapInfo": mlmTable(OwnerTypeBackend, 0),
+	// Read-only views built in database/sake.go (sakeVirtualTables).
+	"playgroundds/tblJoinMapPlayerInfo":   mlmTable(OwnerTypeBackend, 0),
+	"playgroundds/tblJoinPlayerFavorites": mlmTable(OwnerTypeBackend, 0),
+	"playgroundds/tblJoinPlayerAllStats":  mlmTable(OwnerTypeBackend, 0),
+
+	// Mario vs. Donkey Kong 2: Nintendo's curated levels. Seeded by the server (backend-owned),
+	// readable by everyone, never created/changed/deleted by players.
+	"mmvdkds/tblNintendoMap": {
+		Rateable:         RateableNo,
+		OwnerType:        OwnerTypeBackend,
+		PublicPermCreate: PermissionDenied,
+		PublicPermRead:   PermissionAllowed,
+		OwnerPermUpdate:  PermissionDenied,
+		OwnerPermDelete:  PermissionDenied,
+	},
+
+	// Per-player level/stats data. Field set is not fully known yet, so unknown fields are accepted.
+	"mmvdkds/tblPlayerInfo": {
+		Rateable:         RateableNo,
+		OwnerType:        OwnerTypeProfile,
+		PublicPermCreate: PermissionAllowed,
+		PublicPermRead:   PermissionAllowed,
+		OwnerPermUpdate:  PermissionAllowed,
+		OwnerPermDelete:  PermissionAllowed,
+		LimitPerOwner:    1,
+	},
+
+	// Player-uploaded custom levels (mapid, map_name, crc, ...). Field set is not fully
+	// known yet, so unknown fields are accepted, same as tblPlayerInfo above. Missing
+	// this definition entirely (table == nil) crashed CreateRecord with a nil map panic.
+	"mmvdkds/tblMapInfo": {
+		Rateable:         RateableNo,
+		OwnerType:        OwnerTypeProfile,
+		PublicPermCreate: PermissionAllowed,
+		PublicPermRead:   PermissionAllowed,
+		OwnerPermUpdate:  PermissionAllowed,
+		OwnerPermDelete:  PermissionAllowed,
+	},
+
 	"micchannelwii/userinfo": {
 		Rateable:         RateableYes,
 		OwnerType:        OwnerTypeProfile,
@@ -213,6 +270,53 @@ var TableDefinitions = map[string]SakeTable{
 			},
 		},
 	},
+}
+
+// Field types Mini-Land Mayhem uses, from the types it writes (player_name unicode, name_searchable ascii,
+// region byte, mapN int) and from how it reads each value (ldrsh = short, ldrb = byte, 8-byte = int64,
+// pointer+size = binary, float math = float).
+var mlmFieldTypes = func() map[string]database.SakeFieldType {
+	t := map[string]database.SakeFieldType{
+		"region": database.SakeFieldTypeByte, "my_rating": database.SakeFieldTypeByte,
+		"high_score":         database.SakeFieldTypeShort,
+		"name_searchable":    database.SakeFieldTypeAsciiString,
+		"contest_expiration": database.SakeFieldTypeInt64, "submit_expiration": database.SakeFieldTypeInt64,
+		"map_data": database.SakeFieldTypeBinaryData, "rules_data": database.SakeFieldTypeBinaryData,
+	}
+	for _, f := range []string{"player_name", "map_name", "author_name", "news_title", "news_content"} {
+		t[f] = database.SakeFieldTypeUnicodeString
+	}
+	for _, f := range []string{"average_rating", "contest_average_rating", "cum_average_rating", "lifetime_average_rating"} {
+		t[f] = database.SakeFieldTypeFloat
+	}
+	for _, f := range []string{"num_fans", "num_ratings", "kit", "shape", "time", "private", "approval_recordid",
+		"approval_flag", "stat_fileid", "stat_fileid.downloads", "map_recordid", "num_contestwins", "favoriteid",
+		"winnerid", "offensiveid", "submissionid", "allowed_regions", "min_ratings", "language", "enabled",
+		"expired", "new", "contest_num_ratings", "cum_downloads", "cum_num_ratings", "lifetime_downloads",
+		"lifetime_num_ratings"} {
+		t[f] = database.SakeFieldTypeInt
+	}
+	for i := 1; i <= 20; i++ {
+		t["map"+strconv.Itoa(i)] = database.SakeFieldTypeInt
+	}
+	return t
+}()
+
+func mlmTable(owner OwnerType, limitPerOwner int) SakeTable {
+	perm := Permission(PermissionAllowed)
+	if owner == OwnerTypeBackend {
+		perm = PermissionDenied
+	}
+	return SakeTable{
+		Rateable:          RateableNo, // ratings go through RateRecord, which keeps num_ratings/average_rating itself
+		OwnerType:         owner,
+		PublicPermCreate:  perm,
+		PublicPermRead:    PermissionAllowed,
+		OwnerPermUpdate:   perm,
+		OwnerPermDelete:   perm,
+		LimitPerOwner:     limitPerOwner,
+		MissingFieldTypes: mlmFieldTypes,
+	}
 }
 
 func GetTable(gameName string, tableId string) *SakeTable {

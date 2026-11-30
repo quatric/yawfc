@@ -18,6 +18,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"strings"
 	"time"
 	"wwfc/common"
 	"wwfc/logging"
@@ -43,15 +44,16 @@ var (
 func setupTLS(config common.Config) {
 	privKeyPath := config.KeyPath
 	certsPath := config.CertPath
+	extraSNICerts := config.ExtraSNICerts
 	exploitWii := *config.EnableHTTPSExploitWii
 	exploitDS := *config.EnableHTTPSExploitDS
 
-	setupRealTLS(privKeyPath, certsPath)
+	setupRealTLS(privKeyPath, certsPath, extraSNICerts)
 	// Reread the private key and certs on a regular interval
 	go func() {
 		for {
 			time.Sleep(24 * time.Hour)
-			setupRealTLS(privKeyPath, certsPath)
+			setupRealTLS(privKeyPath, certsPath, extraSNICerts)
 		}
 	}()
 
@@ -66,29 +68,83 @@ func setupTLS(config common.Config) {
 	}
 }
 
-func setupRealTLS(privKeyPath string, certsPath string) {
-	// Read server key and certs
+func setupRealTLS(privKeyPath string, certsPath string, extraSNICerts []common.SNICertConfig) {
+	// Read server key and certs. This default cert is best-effort: it's only used for modern web
+	// browser requests hitting this port directly by IP/unrecognized SNI, so a missing/invalid
+	// file here must not prevent the extraSNICerts below (e.g. for secure Sake) from loading.
+	var certs []tls.Certificate
+	var defaultCert *tls.Certificate
 
 	serverKey, err := os.ReadFile(privKeyPath)
 	if err != nil {
 		logging.Error("NAS-TLS", "Failed to read server key:", err)
-		return
-	}
-
-	serverCerts, err := os.ReadFile(certsPath)
-	if err != nil {
+	} else if serverCerts, err := os.ReadFile(certsPath); err != nil {
 		logging.Error("NAS-TLS", "Failed to read server certs:", err)
-		return
+	} else if cert, err := tls.X509KeyPair(serverCerts, serverKey); err != nil {
+		logging.Error("NAS-TLS", "Failed to parse server certs:", err)
+	} else {
+		certs = append(certs, cert)
+		defaultCert = &certs[0]
 	}
 
-	cert, err := tls.X509KeyPair(serverCerts, serverKey)
-	if err != nil {
-		logging.Error("NAS-TLS", "Failed to parse server certs:", err)
+	// Load any extra SNI-selected certs (e.g. secure.sake.gs.nintendowifi.net), each matched
+	// case-insensitively and exactly against the ClientHello's SNI.
+	byHost := map[string]*tls.Certificate{}
+	for _, sc := range extraSNICerts {
+		if sc.Host == "" || sc.CertPath == "" || sc.KeyPath == "" {
+			continue
+		}
+		snKey, err := os.ReadFile(sc.KeyPath)
+		if err != nil {
+			logging.Error("NAS-TLS", "Failed to read SNI cert key for", sc.Host, ":", err)
+			continue
+		}
+		snCerts, err := os.ReadFile(sc.CertPath)
+		if err != nil {
+			logging.Error("NAS-TLS", "Failed to read SNI cert for", sc.Host, ":", err)
+			continue
+		}
+		snCert, err := tls.X509KeyPair(snCerts, snKey)
+		if err != nil {
+			logging.Error("NAS-TLS", "Failed to parse SNI cert for", sc.Host, ":", err)
+			continue
+		}
+		byHost[strings.ToLower(sc.Host)] = &snCert
+		logging.Notice("NAS-TLS", "Loaded SNI cert for", sc.Host)
+	}
+
+	if len(certs) == 0 && len(byHost) == 0 {
 		return
 	}
 
 	config := tls.Config{
-		Certificates: []tls.Certificate{cert},
+		Certificates: certs,
+		// DS/DSi GameSpy SSL (ghttp/TWL SSL) speaks at most TLS 1.0 with RSA key exchange,
+		// which Go's server defaults (TLS 1.2+, no RSA kex) reject as "unsupported versions".
+		MinVersion: tls.VersionTLS10,
+		CipherSuites: []uint16{
+			tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+			tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, tls.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
+			tls.TLS_RSA_WITH_AES_128_CBC_SHA, tls.TLS_RSA_WITH_AES_256_CBC_SHA,
+			tls.TLS_RSA_WITH_3DES_EDE_CBC_SHA, tls.TLS_RSA_WITH_RC4_128_SHA,
+		},
+		GetConfigForClient: func(hello *tls.ClientHelloInfo) (*tls.Config, error) {
+			logging.Info("NAS-TLS:"+hello.Conn.RemoteAddr().String(), "ClientHello SNI:", hello.ServerName,
+				"versions:", fmt.Sprintf("%x", hello.SupportedVersions), "ciphers:", fmt.Sprintf("%x", hello.CipherSuites))
+			return nil, nil
+		},
+	}
+
+	if len(byHost) != 0 {
+		config.GetCertificate = func(hello *tls.ClientHelloInfo) (*tls.Certificate, error) {
+			if c, ok := byHost[strings.ToLower(hello.ServerName)]; ok {
+				return c, nil
+			}
+			if defaultCert != nil {
+				return defaultCert, nil
+			}
+			return nil, errors.New("no certificate configured for SNI " + hello.ServerName)
+		}
 	}
 
 	realTLSConfig = &config
@@ -289,6 +345,12 @@ func (c *tlsConnection) handleTLSHandshake() (err error) {
 		// Only handle real TLS connections
 		return c.handleRealTLSHandshake(c.Conn)
 	}
+
+	// net/http's Server.ReadTimeout sets a deadline on the raw connection before we ever see it.
+	// Real DS/Wii hardware doing 1024-bit RSA in software (and possibly several overlapping
+	// connections at once) can easily take longer than that to send its key exchange, so clear
+	// the deadline here - from this point on we own the connection's pacing, not net/http.
+	_ = c.Conn.SetDeadline(time.Time{})
 
 	// Read client hello
 	var peekMatchWii, peekMatchDS bool
@@ -650,7 +712,7 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 		var n int
 		n, err = conn.Read(buf[index:])
 		if err != nil {
-			logging.Error(moduleName, "Failed to read client key exchange:", err)
+			logging.Error(moduleName, "Failed to read client key exchange:", err, "bytes received so far:", index, aurora.Cyan(fmt.Sprintf("% X ", buf[:index])))
 			return
 		}
 

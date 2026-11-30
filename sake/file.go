@@ -18,10 +18,14 @@ type FileRequest int
 
 var fileDownloadHandlers = map[int]func(string, http.ResponseWriter, *http.Request){
 	common.GetGameIDOrPanic("mariokartwii"): handleMarioKartWiiFileDownloadRequest,
+	common.GetGameIDOrPanic("mmvdkds"):      handleMvDKFileDownload,
+	common.GetGameIDOrPanic("playgroundds"): handleMvDKFileDownload,
 }
 
 var fileUploadHandlers = map[int]func(string, http.ResponseWriter, *http.Request){
 	common.GetGameIDOrPanic("mariokartwii"): handleMarioKartWiiFileUploadRequest,
+	common.GetGameIDOrPanic("mmvdkds"):      handleMvDKFileUpload,
+	common.GetGameIDOrPanic("playgroundds"): handleMvDKFileUpload,
 }
 
 func handleFileDownloadRequest(w http.ResponseWriter, r *http.Request) {

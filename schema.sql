@@ -164,3 +164,14 @@ CREATE TABLE IF NOT EXISTS public.events (
 -- PostgreSQL database dump complete
 --
 
+
+
+CREATE TABLE IF NOT EXISTS public.sake_ratings (
+    game_id integer NOT NULL,
+    table_id character varying NOT NULL,
+    record_id integer NOT NULL,
+    profile_id integer NOT NULL,
+    rating smallint NOT NULL,
+
+    PRIMARY KEY (game_id, table_id, record_id, profile_id)
+);

@@ -4,7 +4,6 @@ import (
 	"encoding/xml"
 	"io"
 	"net/http"
-	"sort"
 	"strconv"
 	"wwfc/common"
 	"wwfc/database"
@@ -74,6 +73,7 @@ type StorageRequestCommon struct {
 	TargetFilter string        `xml:"targetFilter"`
 	Surrounding  int32         `xml:"surrounding"`
 	OwnerIDs     ArrayOfInt    `xml:"ownerids"`
+	RecordIDs    ArrayOfInt    `xml:"recordids"`
 	CacheFlag    bool          `xml:"cacheFlag"`
 	Rating       byte          `xml:"rating"`
 
@@ -100,6 +100,13 @@ type StorageResponseBody struct {
 	UpdateRecordResponse     *UpdateRecordResponse     `xml:"http://gamespy.net/sake UpdateRecordResponse"`
 	GetMyRecordsResponse     *GetMyRecordsResponse     `xml:"http://gamespy.net/sake GetMyRecordsResponse"`
 	SearchForRecordsResponse *SearchForRecordsResponse `xml:"http://gamespy.net/sake SearchForRecordsResponse"`
+
+	DeleteRecordResponse       *DeleteRecordResponse       `xml:"http://gamespy.net/sake DeleteRecordResponse"`
+	GetSpecificRecordsResponse *GetSpecificRecordsResponse `xml:"http://gamespy.net/sake GetSpecificRecordsResponse"`
+	GetRandomRecordsResponse   *GetRandomRecordsResponse   `xml:"http://gamespy.net/sake GetRandomRecordsResponse"`
+	GetRecordCountResponse     *GetRecordCountResponse     `xml:"http://gamespy.net/sake GetRecordCountResponse"`
+	GetRecordLimitResponse     *GetRecordLimitResponse     `xml:"http://gamespy.net/sake GetRecordLimitResponse"`
+	RateRecordResponse         *RateRecordResponse         `xml:"http://gamespy.net/sake RateRecordResponse"`
 }
 
 type CreateRecordResponse struct {
@@ -171,6 +178,13 @@ var (
 		SakeNamespace + "/UpdateRecord":     updateRecord,
 		SakeNamespace + "/GetMyRecords":     getMyRecords,
 		SakeNamespace + "/SearchForRecords": searchForRecords,
+
+		SakeNamespace + "/DeleteRecord":       deleteRecord,
+		SakeNamespace + "/GetSpecificRecords": getSpecificRecords,
+		SakeNamespace + "/GetRandomRecords":   getRandomRecords,
+		SakeNamespace + "/GetRecordCount":     getRecordCount,
+		SakeNamespace + "/GetRecordLimit":     getRecordLimit,
+		SakeNamespace + "/RateRecord":         rateRecord,
 	}
 )
 
@@ -208,7 +222,9 @@ func handleStorageRequest(w http.ResponseWriter, r *http.Request) {
 
 		handler, ok := storageRequestHandlers[xmlName]
 		if !ok {
-			panic("unknown SOAPAction: " + aurora.Cyan(xmlName).String())
+			logging.Error(moduleName, "Unsupported SOAPAction:", aurora.Cyan(xmlName))
+			http.Error(w, "unsupported SOAPAction", http.StatusInternalServerError)
+			return
 		}
 
 		profileId, gameInfo, result := getRequestIdentity(moduleName, soap.Body.Data)
@@ -245,7 +261,8 @@ func getRequestIdentity(moduleName string, request StorageRequestCommon) (uint32
 		return 0, common.GameInfo{}, ResultDatabaseUnavailable
 	}
 
-	if gameInfo.SecretKey != request.SecretKey {
+	// Some DS titles (e.g. Mario vs. Donkey Kong 2) omit the secret key and rely on the login ticket alone.
+	if request.SecretKey != "" && gameInfo.SecretKey != request.SecretKey {
 		logging.Error(moduleName, "Mismatch", aurora.BrightCyan(gameInfo.Name), "secret key:", aurora.Cyan(request.SecretKey), "!=", aurora.BrightCyan(gameInfo.SecretKey))
 		return 0, common.GameInfo{}, ResultSecretKeyInvalid
 	}
@@ -359,6 +376,13 @@ func getMyRecords(moduleName string, profileId uint32, gameInfo common.GameInfo,
 		return StorageResponseBody{GetMyRecordsResponse: &GetMyRecordsResponse{
 			GetMyRecordsResult: ResultDatabaseUnavailable,
 		}}
+	}
+
+	// MvDK2 never creates its own tblPlayerInfo record; the original backend provisioned one per player.
+	if len(records) == 0 && gameInfo.Name == "mmvdkds" && request.TableID == "tblPlayerInfo" {
+		if _, err := db.InsertSakeRecord(defaultMvDKPlayerInfo(gameInfo.GameID, int32(profileId))); err == nil {
+			records, _ = db.GetSakeRecords(gameInfo.GameID, []int32{int32(profileId)}, request.TableID, nil, request.Fields.String, request.Filter)
+		}
 	}
 
 	responseValues, result := fillResponseValues(moduleName, profileId, table, records, request)
@@ -476,29 +500,7 @@ func searchForRecords(moduleName string, profileId uint32, gameInfo common.GameI
 	}
 
 	// Sort the records now. TODO: This can be done more effectively in the database query.
-	sort.Slice(records, func(l, r int) bool {
-		lVal, lExists := records[l].Fields[request.Sort]
-		rVal, rExists := records[r].Fields[request.Sort]
-		if !lExists || !rExists {
-			// Prioritises the one that exists or goes left if both false
-			return rExists
-		}
-
-		if lVal.Type != database.SakeFieldTypeInt || rVal.Type != database.SakeFieldTypeInt {
-			panic(aurora.Cyan(lVal.Type).String() + " used as sort value")
-		}
-
-		lValInt, err := strconv.ParseInt(lVal.Value, 10, 64)
-		if err != nil {
-			panic(err)
-		}
-		rValInt, err := strconv.ParseInt(rVal.Value, 10, 64)
-		if err != nil {
-			panic(err)
-		}
-
-		return lValInt < rValInt
-	})
+	sortRecords(records, request.Sort)
 
 	// Enforce the maximum number of records after sorting
 	if request.Max > 0 && len(records) > int(request.Max) {
@@ -584,6 +586,11 @@ func fillResponseValues(moduleName string, profileId uint32, table *SakeTable, r
 					break
 				}
 			}
+			if fieldValue == nil && table != nil {
+				if t, ok := table.MissingFieldTypes[field]; ok {
+					fieldValue = &database.SakeField{Type: t, Value: zeroSakeValue(t)}
+				}
+			}
 			if fieldValue == nil {
 				logging.Warn(moduleName, "Field", aurora.Cyan(field), "not found in record", aurora.Cyan(record.RecordId))
 				valueArray = ArrayOfRecordValue{}
@@ -605,6 +612,16 @@ func fillResponseValues(moduleName string, profileId uint32, table *SakeTable, r
 		response.ArrayOfRecordValue = append(response.ArrayOfRecordValue, valueArray)
 	}
 	return response, ResultSuccess
+}
+
+func zeroSakeValue(t database.SakeFieldType) string {
+	switch t {
+	case database.SakeFieldTypeAsciiString, database.SakeFieldTypeUnicodeString, database.SakeFieldTypeBinaryData:
+		return ""
+	case database.SakeFieldTypeBoolean:
+		return "false"
+	}
+	return "0"
 }
 
 func fillValue(valueType database.SakeFieldType, value string) CommonValue {
@@ -630,5 +647,17 @@ func (body *StorageResponseBody) setResultTag(xmlName string, result Result) {
 		}
 	case SakeNamespace + "/SearchForRecords":
 		body.SearchForRecordsResponse = &SearchForRecordsResponse{}
+	case SakeNamespace + "/DeleteRecord":
+		body.DeleteRecordResponse = &DeleteRecordResponse{DeleteRecordResult: result}
+	case SakeNamespace + "/GetSpecificRecords":
+		body.GetSpecificRecordsResponse = &GetSpecificRecordsResponse{GetSpecificRecordsResult: result}
+	case SakeNamespace + "/GetRandomRecords":
+		body.GetRandomRecordsResponse = &GetRandomRecordsResponse{GetRandomRecordsResult: result}
+	case SakeNamespace + "/GetRecordCount":
+		body.GetRecordCountResponse = &GetRecordCountResponse{GetRecordCountResult: result}
+	case SakeNamespace + "/GetRecordLimit":
+		body.GetRecordLimitResponse = &GetRecordLimitResponse{GetRecordLimitResult: result}
+	case SakeNamespace + "/RateRecord":
+		body.RateRecordResponse = &RateRecordResponse{RateRecordResult: result}
 	}
 }
