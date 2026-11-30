@@ -63,6 +63,17 @@ type Config struct {
 	GameRoutes []GameRoute `xml:"gameRoutes>route"`
 
 	EventReporting EventReportingConfig `xml:"eventReporting"`
+
+	// Quazal Rendez-Vous for Ubisoft's Rabbids Channel; off unless Host is set.
+	Rendezvous RendezvousConfig `xml:"rendezvous"`
+}
+
+type RendezvousConfig struct {
+	// Public address clients are sent to for the secure server (rgh-wii-sbx.ubisoft.com must resolve here).
+	Host       string `xml:"host"`
+	AuthPort   int    `xml:"authPort"`   // default 21005 (the game's LOB_Port)
+	SecurePort int    `xml:"securePort"` // default 21006
+	AccessKey  string `xml:"accessKey"`  // default M5Wruj2j (the game's sandbox key)
 }
 
 type SNICertConfig struct {
