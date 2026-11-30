@@ -9,8 +9,12 @@ YAWFC is a server replacement for the late Nintendo Wi-Fi Connection, forked fro
 Currently this covers the online modes of:
 - Mario vs. Donkey Kong: March of the Minis (DS)
 - Mario vs. Donkey Kong: Mini-Land Mayhem! (DS)
-- Pokémon Mystery Dungeon: Explorers of Time/Darkness/Sky (DS) and Adventure Squad (WiiWare), using the
-  [Pelipper Test](https://github.com/irdkwia/pelipper-test) server in [`pmdungeon/`](pmdungeon/) (GPL-3.0) for its game services
+- Pokémon Mystery Dungeon: Adventure Squad (WiiWare), with its game services served by [`pmdungeon/`](pmdungeon/),
+  a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0)
+
+Games that another revival already supports are handed to that revival instead: the `gameRoutes` section of
+`config.xml` maps a game code prefix to an upstream server. A NAS login for a routed game is forwarded there, and
+the console's later HTTP and GameSpy traffic follows it for 30 minutes (see `config_example.xml`).
 
 ## Setup
 You will need:
@@ -21,6 +25,8 @@ You will need:
 3. Copy `config_example.xml` to `config.xml` and insert all the correct data. Set `apiSecret` to a real value, or the API endpoints will refuse all requests.
 4. Run `go build`. The resulting executable `wwfc` is the executable of the server.
 5. For Mini-Land Mayhem, apply `seed_mlm.sql` to the database after the schema.
+6. For PMD: Adventure Squad, build `pmdungeon` with `go build ./pmdungeon` and run it with the flags shown in
+   `pmdungeon/pmdungeon.service`. It creates its SQLite database on first start.
 
 ## License
 AGPL-3.0, the same as the upstream WiiLink WFC server. See `LICENSE`.

@@ -1,43 +1,40 @@
-# Pelipper Test
+# pmdungeon
 
-Python WFC re-implementation for PMD:Explorers.
-And now PMD:WiiWare.
+The game services of Pokémon Mystery Dungeon: Adventure Squad (WiiWare) for YAWFC: team trading, rescue
+(SOS / A-OK / Thank-You) mail, Wonder Mail downloads, notification sign-up, and the NAS login the game uses.
 
-> Vendored into YAWFC from [irdkwia/pelipper-test](https://github.com/irdkwia/pelipper-test) (GPL-3.0, see `LICENSE` in this folder),
-> with YAWFC's local changes. In YAWFC, player logins (GPCM/QR2) go through the Go `wwfc` server instead of `tcpserver.py`/`udpserver.py`,
-> and HTTP NAS traffic for the game's domain is routed here by `tools/l4front`.
->
-> Private keys are not included. Before running the HTTPS servers, provide your own `cert/server.key` and `cert/other/key.pem`
-> matching the certificates in `cert/`. Discord and email notifications are off until you set `DISCORD_TOKEN` and `EMAIL_ACCOUNT`
-> in `structure/constants.py`.
+It is a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0, see `LICENSE`)
+in its Wii mode, including the local changes it had in YAWFC. Player logins (GPCM/QR2) go through the main `wwfc`
+server, and `tools/l4front` routes HTTP for `*.pokewii.net` here. The DS games (Explorers of Time/Darkness/Sky) are
+served by SkyTemple's revival and are routed there by `wwfc`.
 
-## How to use
+## Running
 
-### Pre-config
+```
+go build -o pmdungeon ./pmdungeon
+./pmdungeon -http :80 -db database/pelipper.db
+```
 
-Clone this repository.
-You need python3 installed.
-Once installed, run `pip install -r requirements.txt`.
+Flags: `-http` (comma-separated addresses), `-tls` with `-cert`/`-key` for an HTTPS listener, `-dns` with `-public`
+for the small resolver for `*.pokewii.net`, `-capture` (request/response capture directory, empty disables) and
+`-server-addr`. An empty database is created with the dungeon names on first start. `pmdungeon.service` is the
+systemd unit used in production.
 
-In `structure/constants.py`, change `SERVER_ADDR` to your server's public ip
-(or local ip if you want to test it locally **Note: Never set it as 127.0.0.1 or localhost, use one of your network interface ip instead**)
+Optional integrations are configured through the environment:
 
-**NEW:** In `structure/constants.py`, you can also select `SERVER_MODE` between `MODE_DS` and `MODE_WII` for which game you want to support. **IMPORTANT** This decision must be made at setup time, you cannot support both games with the same setup.
+| Variable | Use |
+| --- | --- |
+| `PMD_SENTRY_DSN` | Report request errors to Sentry |
+| `PMD_DISCORD_TOKEN`, `PMD_DISCORD_CHANNEL_ID` | Discord DMs and the public rescue feed |
+| `PMD_SMTP_SERVER` (`host:port`), `PMD_SMTP_USER`, `PMD_SMTP_PASSWORD` | E-mail notifications (STARTTLS) |
 
-Run `python query/createdb.py` to create a new empty database. You can also run `python query/populatedb.py` to populate your database with some minimal data for Wonder Mail S support.
+## Differential testing
 
-Then run `runservers.sh` or `runservers.bat` according to your operating system.
+`harness/` replays recorded game traffic against the original Python server and this port and requires identical
+responses and identical final databases:
 
-**If you can't run these scripts**
-Then run each of these scripts: 
-- `python dnsserver.py` - Minimal DNS Server
-- `python httpserver.py` - Main HTTP Server
-- `python shttpserver.py` - Main HTTPS Server (forwards to HTTP for DS requests, Second HTTPS for others)
-- `python shttpserver2.py` - Second HTTPS Server
-- `python tcpserver.py` - TCP Server
-- `python tcpserver2.py` - Second TCP Server
-- `python udpserver.py` - UDP Server
+```
+harness/run.sh <pelipper-test checkout with database/ and capture/> <pmdungeon binary> [requests]
+```
 
-Your Nintendo DS system must be connected to your server setting the
-DNS as the ip you set for SERVER_ADDR (which, since the NDS doesn't let
-you configure it as 127.0.0.1, needs to be one of your network interface)
+Both sides run with a fixed random seed and a frozen clock (`PMD_DETERMINISTIC`), and with notifications off.
