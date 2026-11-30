@@ -628,6 +628,8 @@ func zeroSakeValue(t database.SakeFieldType) string {
 		return ""
 	case database.SakeFieldTypeBoolean:
 		return "false"
+	case database.SakeFieldTypeDateAndTime:
+		return "2000-01-01T00:00:00.000"
 	}
 	return "0"
 }

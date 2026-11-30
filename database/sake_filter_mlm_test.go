@@ -21,6 +21,11 @@ var mlmFilters = []string{
 	"(POWER(2, region - 1) & 7 != 0)",
 	"(ownerid=1) or (ownerid=2) or (ownerid=3)",
 	"recordid = 5",
+	// Minis March Again (mvsdk25ds)
+	"(approval_flag & 3 = 1) and (ownerid != 5) and (POWER(2, region - 1) & 7 != 0)",
+	"(approval_flag & 3 = 1) and (ownerid != 5) and (POWER(2, region - 1) & 7 != 0) and (num_ratings >= 5)",
+	"(approval_flag & 3 = 1) and (ownerid != 5) and (POWER(2, region - 1) & 7 != 0) and (kit = 2)",
+	"mapid = 7",
 }
 
 func TestMLMFilters(t *testing.T) {

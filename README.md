@@ -24,7 +24,7 @@ You will need:
 2. Use the `schema.sql` found in the root of this repo and import it into your PostgreSQL database.
 3. Copy `config_example.xml` to `config.xml` and insert all the correct data. Set `apiSecret` to a real value, or the API endpoints will refuse all requests.
 4. Run `go build`. The resulting executable `wwfc` is the executable of the server.
-5. For Mini-Land Mayhem, apply `seed_mlm.sql` to the database after the schema.
+5. For Mini-Land Mayhem, apply `seed_mlm.sql` to the database after the schema (`seed_mma.sql` for Minis March Again!).
    For its Nintendo levels and Challenge, run `tools/seed_mlm_nintendo.py` and `tools/seed_mlm_contest.py` on a save
    that has the WFC levels, apply the SQL they print, and copy the `mvdk-files/` they write next to `wwfc`.
 6. For PMD: Adventure Squad, build `pmdungeon` with `go build ./pmdungeon` and run it with the flags shown in
