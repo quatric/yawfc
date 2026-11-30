@@ -1,9 +1,10 @@
 # YAWFC — Yet Another Wi-Fi Connection Revival
-YAWFC is a server replacement for the late Nintendo Wi-Fi Connection, forked from [WiiLink WFC](https://github.com/WiiLink24/wfc-server).
 
 > [!IMPORTANT]
-> This project is **only** for games and features that are **not** supported by any other revival (Wiimmfi, WiiLink WFC, etc.).
+> **This server will only support games that are NOT supported by other revivals** (Wiimmfi, WiiLink WFC, DIY-Fi, etc.).
 > If your game already works on an existing revival, use that revival instead. Please don't report issues here for games other revivals already support.
+
+YAWFC is a server replacement for the late Nintendo Wi-Fi Connection, forked from [WiiLink WFC](https://github.com/WiiLink24/wfc-server).
 
 Currently this covers the online modes of:
 - Mario vs. Donkey Kong: March of the Minis (DS)
