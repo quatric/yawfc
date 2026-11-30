@@ -1,0 +1,268 @@
+package rv
+
+import (
+	"encoding/binary"
+	"fmt"
+	"net"
+	"sync"
+	"time"
+)
+
+const fragMax = 963
+
+// Request is one decoded RMC call.
+type Request struct {
+	Proto        uint16
+	Call, Method uint32
+	Params       []byte
+	SrcVPort     byte
+}
+
+// Result is a handler's reply. Err != 0 sends an RMC error; Skip sends only the ACK.
+type Result struct {
+	Body []byte
+	Err  uint32
+	Skip bool
+}
+
+type Handler interface {
+	Handle(c *Client, r *Request) *Result
+	// Connect validates a secure CONNECT payload and returns the reply payload.
+	Connect(c *Client, payload []byte) []byte
+}
+
+type Client struct {
+	IDrecv, IDsend uint32
+	Addr           *net.UDPAddr
+	SeqOut         uint16
+	Session        byte
+	SPID           uint32
+	SPort          uint16
+	Player         *Player
+	frag           []byte
+	lastSeq        int
+	last           time.Time
+}
+
+type Server struct {
+	Name    string
+	PID     uint32
+	Port    uint16
+	Key     string
+	Handler Handler
+	Logf    func(level int, format string, a ...any)
+	conn    *net.UDPConn
+	mu      sync.Mutex
+	byID    map[uint32]*Client
+	byAddr  map[string]*Client
+	next    uint32
+	keySum  byte
+}
+
+func NewServer(name string, pid uint32, port uint16, accessKey string, h Handler, logf func(int, string, ...any)) *Server {
+	return &Server{Name: name, PID: pid, Port: port, Key: accessKey, Handler: h, Logf: logf,
+		byID: map[uint32]*Client{}, byAddr: map[string]*Client{}, next: 0x12345678, keySum: AccessKeySum(accessKey)}
+}
+
+func (s *Server) Listen(bind string) error {
+	a, err := net.ResolveUDPAddr("udp", fmt.Sprintf("%s:%d", bind, s.Port))
+	if err != nil {
+		return err
+	}
+	s.conn, err = net.ListenUDP("udp", a)
+	if err == nil && s.Port == 0 {
+		s.Port = uint16(s.conn.LocalAddr().(*net.UDPAddr).Port)
+	}
+	return err
+}
+
+func (s *Server) Close() { s.conn.Close() }
+
+func (s *Server) Serve() error {
+	buf := make([]byte, 65536)
+	for {
+		n, from, err := s.conn.ReadFromUDP(buf)
+		if err != nil {
+			return err
+		}
+		s.process(append([]byte(nil), buf[:n]...), from)
+		s.reap()
+	}
+}
+
+// shortcut: no retransmit queue for our reliable packets, add one if real clients lose responses.
+func (s *Server) send(p *Packet, to *net.UDPAddr) {
+	b := p.Marshal(s.keySum)
+	s.Logf(5, "[%s] -> %v type=%d flags=%02x seq=%d len=%d", s.Name, to, p.Type, p.Flags, p.Seq, len(p.Payload))
+	s.Logf(10, "[%s] -> %x", s.Name, b)
+	s.conn.WriteToUDP(b, to)
+}
+
+func (s *Server) ack(p *Packet, c *Client) *Packet {
+	return &Packet{Src: p.Dst, Dst: p.Src, Type: p.Type, Flags: FlagACK | FlagHasSize, Session: p.Session,
+		Sig: c.IDsend, Seq: p.Seq, ConnSig: p.ConnSig, Part: p.Part}
+}
+
+func (s *Server) reap() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for id, c := range s.byID {
+		if time.Since(c.last) > 60*time.Second {
+			delete(s.byID, id)
+			delete(s.byAddr, c.Addr.String())
+		}
+	}
+}
+
+func (s *Server) process(data []byte, from *net.UDPAddr) {
+	for len(data) > 0 {
+		p, err := Parse(data)
+		if err != nil {
+			s.Logf(1, "[%s] bad packet from %v: %v (%x)", s.Name, from, err, data)
+			return
+		}
+		s.Logf(5, "[%s] <- %v type=%d flags=%02x src=%02x dst=%02x seq=%d part=%d len=%d", s.Name, from, p.Type, p.Flags, p.Src, p.Dst, p.Seq, p.Part, len(p.Payload))
+		s.Logf(10, "[%s] <- %x", s.Name, data[:p.Consumed])
+		s.handle(p, from)
+		data = data[p.Consumed:]
+	}
+}
+
+func (s *Server) client(sig uint32) *Client {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.byID[sig]
+}
+
+func (s *Server) handle(p *Packet, from *net.UDPAddr) {
+	var c *Client
+	if p.Type == TypeSYN {
+		s.mu.Lock()
+		if c = s.byAddr[from.String()]; c == nil {
+			s.next++
+			c = &Client{IDrecv: s.next, Addr: from, SPID: s.PID, SPort: s.Port, lastSeq: -1}
+			s.byID[c.IDrecv], s.byAddr[from.String()] = c, c
+			s.Logf(2, "[%s] new client %v id=%08x", s.Name, from, c.IDrecv)
+		}
+		s.mu.Unlock()
+		c.last = time.Now()
+		r := s.ack(p, c)
+		r.ConnSig = c.IDrecv
+		s.send(r, from)
+		return
+	}
+	if p.Type == TypeNATPING {
+		return // shortcut: NAT traversal pings ignored, add if clients need NAT punch-through
+	}
+	if c = s.client(p.Sig); c == nil {
+		s.Logf(2, "[%s] unknown client sig %08x from %v", s.Name, p.Sig, from)
+		return
+	}
+	c.last = time.Now()
+	switch p.Type {
+	case TypeCONNECT:
+		if p.Has(FlagACK) {
+			return
+		}
+		c.IDsend = p.ConnSig
+		r := s.ack(p, c)
+		if len(p.Payload) > 0 {
+			r.Payload = s.Handler.Connect(c, p.Payload)
+			r.Compressed = true
+		}
+		s.send(r, from)
+	case TypeDISCONNECT:
+		s.send(s.ack(p, c), from)
+		s.mu.Lock()
+		delete(s.byID, c.IDrecv)
+		delete(s.byAddr, from.String())
+		s.mu.Unlock()
+	case TypePING:
+		s.send(s.ack(p, c), from)
+	case TypeDATA:
+		if p.Has(FlagACK) {
+			return
+		}
+		if p.Has(FlagNeedACK) || p.Has(FlagReliable) {
+			s.send(s.ack(p, c), from)
+		}
+		if p.Has(FlagReliable) {
+			if int(p.Seq) == c.lastSeq && p.Part == 0 {
+				return // retransmit of a delivered message
+			}
+			c.frag = append(c.frag, p.Payload...)
+			if p.Part != 0 {
+				return
+			}
+			c.lastSeq = int(p.Seq)
+			p.Payload, c.frag = c.frag, nil
+		}
+		s.dispatch(c, p)
+	}
+}
+
+func (s *Server) dispatch(c *Client, p *Packet) {
+	r := &R{B: p.Payload}
+	r.U32() // size
+	b := r.U8()
+	if b>>7 == 0 {
+		return // a response to one of our calls
+	}
+	req := &Request{Proto: uint16(b & 0x7F), SrcVPort: p.Src}
+	if b&0x7F == 0x7F {
+		req.Proto = r.U16()
+	}
+	req.Call, req.Method = r.U32(), r.U32()
+	if r.Err != nil {
+		s.Logf(1, "[%s] malformed RMC from %v: %x", s.Name, c.Addr, p.Payload)
+		return
+	}
+	req.Params = r.B
+	c.Session = p.Session
+	s.Logf(2, "[%s] RMC proto=%d method=%d call=%d params=%x", s.Name, req.Proto, req.Method, req.Call, req.Params)
+	res := s.Handler.Handle(c, req)
+	if res == nil || res.Skip {
+		return
+	}
+	var w W
+	w.U8(byte(req.Proto))
+	if req.Proto >= 0x7F {
+		w.Reset()
+		w.U8(0x7F)
+		w.U16(req.Proto)
+	}
+	if res.Err == 0 {
+		w.U8(1)
+		w.U32(req.Call)
+		w.U32(req.Method | 0x8000)
+		w.Write(res.Body)
+	} else {
+		w.U8(0)
+		w.U32(res.Err | 0x80000000)
+		w.U32(req.Call)
+	}
+	body := binary.LittleEndian.AppendUint32(nil, uint32(w.Len()))
+	s.sendData(c, p, append(body, w.Bytes()...))
+}
+
+func (s *Server) sendData(c *Client, req *Packet, data []byte) {
+	part := byte(1)
+	multi := len(data) > fragMax
+	for len(data) > 0 {
+		n := len(data)
+		if n <= fragMax {
+			part = 0
+		} else {
+			n = fragMax
+		}
+		c.SeqOut++
+		f := FlagNeedACK | FlagReliable
+		if multi {
+			f |= FlagHasSize
+		}
+		s.send(&Packet{Src: req.Dst, Dst: req.Src, Type: TypeDATA, Flags: byte(f), Session: req.Session, Sig: c.IDsend,
+			Seq: c.SeqOut, Part: part, Payload: data[:n], Compressed: true}, c.Addr)
+		data = data[n:]
+		part++
+	}
+}

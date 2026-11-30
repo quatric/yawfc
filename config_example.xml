@@ -147,4 +147,14 @@
      <gameRoutes>
           <!-- <route gamecd="UOR" upstream="3.22.166.69" /> -->
      </gameRoutes>
+
+     <!--
+          Quazal Rendez-Vous for Ubisoft's Rabbids Channel (UDP). Off unless <host> is set; that is the public
+          address of this server, and rgh-wii-sbx.ubisoft.com must resolve to it.
+     -->
+     <rendezvous>
+          <host></host>
+          <authPort>21005</authPort>
+          <securePort>21006</securePort>
+     </rendezvous>
 </Config>

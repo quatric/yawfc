@@ -33,7 +33,9 @@ You will need:
    reported as the `acww_letter` event (add it to a `<webhook>` to announce them on Discord).
 7. Metal Torrent (DSiWare, `gokuidsi`) uses secure Sake over HTTPS, so players need a ROM patched with
    WfcPatcher in its default NoSSL mode. Its online ranking is the `topscore` table.
-8. For PMD: Adventure Squad, build `pmdungeon` with `go build ./pmdungeon` and run it with the flags shown in
+8. Rabbids Channel (Wii) also needs Ubisoft's Quazal Rendez-Vous: set `<rendezvous><host>` to this server's public
+   address, open UDP 21005 and 21006, and point `rgh-wii-sbx.ubisoft.com` at it (`rv/`).
+9. For PMD: Adventure Squad, build `pmdungeon` with `go build ./pmdungeon` and run it with the flags shown in
    `pmdungeon/pmdungeon.service`. It creates its SQLite database on first start.
 
 ## License

@@ -1,0 +1,178 @@
+package rv
+
+import (
+	"bytes"
+	"crypto/hmac"
+	"crypto/md5"
+	"net"
+	"testing"
+	"time"
+)
+
+func TestPacketRoundTrip(t *testing.T) {
+	for _, src := range []byte{0x2F, 0x3F} { // auth (plain) and secure (RC4)
+		in := &Packet{Src: src, Dst: 0x21, Type: TypeDATA, Flags: FlagReliable | FlagNeedACK, Session: 7, Sig: 0xAABBCCDD,
+			Seq: 9, Part: 0, Payload: bytes.Repeat([]byte("hello rabbids "), 40), Compressed: true}
+		raw := in.Marshal(AccessKeySum("M5Wruj2j"))
+		out, err := Parse(raw)
+		if err != nil || !bytes.Equal(out.Payload, in.Payload) || out.Seq != 9 || out.Sig != 0xAABBCCDD || out.Consumed != len(raw) {
+			t.Fatalf("src %02x round trip failed: %v %+v", src, err, out)
+		}
+	}
+}
+
+func TestChecksumSeedOnlyOnSecure(t *testing.T) {
+	d := []byte{0x21, 1, 2, 3, 4, 5}
+	s := d[:]
+	if Checksum(s, 0x55) != Checksum(s, 0x00) {
+		t.Fatal("auth stream must ignore access key")
+	}
+	sec := []byte{0x31, 1, 2, 3, 4, 5}
+	if Checksum(sec, 0x55) == Checksum(sec, 0x00) {
+		t.Fatal("secure stream must use access key")
+	}
+}
+
+type tclient struct {
+	t    *testing.T
+	c    *net.UDPConn
+	key  byte
+	id   uint32 // server-assigned signature we must send
+	seq  uint16
+	dsrc byte
+}
+
+func (c *tclient) send(p *Packet) {
+	c.c.Write(p.Marshal(c.key))
+}
+
+func (c *tclient) recv() *Packet {
+	c.c.SetReadDeadline(time.Now().Add(2 * time.Second))
+	b := make([]byte, 4096)
+	n, err := c.c.Read(b)
+	if err != nil {
+		c.t.Fatal("recv:", err)
+	}
+	p, err := Parse(b[:n])
+	if err != nil {
+		c.t.Fatal("parse:", err)
+	}
+	return p
+}
+
+func dial(t *testing.T, port uint16, vport byte) *tclient {
+	conn, err := net.DialUDP("udp", nil, &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: int(port)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &tclient{t: t, c: conn, key: AccessKeySum("M5Wruj2j"), dsrc: vport}
+	c.send(&Packet{Src: vport, Dst: 0x21, Type: TypeSYN, Flags: FlagNeedACK})
+	r := c.recv()
+	c.id = r.ConnSig
+	return c
+}
+
+func (c *tclient) connect(payload []byte) *Packet {
+	c.send(&Packet{Src: c.dsrc, Dst: 0x21, Type: TypeCONNECT, Flags: FlagNeedACK, Sig: c.id, ConnSig: 0xCAFE, Payload: payload, Compressed: true})
+	return c.recv()
+}
+
+// rmc sends a call and returns the response body (after callID/method header).
+func (c *tclient) rmc(proto byte, method uint32, params []byte) (body []byte, ok bool) {
+	var w W
+	w.U8(proto | 0x80)
+	w.U32(42)
+	w.U32(method)
+	w.Write(params)
+	var m W
+	m.U32(uint32(w.Len()))
+	m.Write(w.Bytes())
+	c.seq++
+	c.send(&Packet{Src: c.dsrc, Dst: 0x21, Type: TypeDATA, Flags: FlagReliable | FlagNeedACK, Sig: c.id, Seq: c.seq, Payload: m.Bytes(), Compressed: true})
+	if a := c.recv(); !a.Has(FlagACK) {
+		c.t.Fatalf("expected ACK, got %+v", a)
+	}
+	r := c.recv()
+	in := &R{B: r.Payload}
+	in.U32()
+	in.U8()
+	if in.U8() != 1 {
+		return nil, false
+	}
+	in.U32()
+	in.U32()
+	return in.B, true
+}
+
+func TestLoginAndSecureFlow(t *testing.T) {
+	logf := func(int, string, ...any) {}
+	svc := &Services{Players: NewPlayers(), Host: "127.0.0.1", SecurePID: 2, Password: NetZGuestPassword, Logf: logf}
+	auth := NewServer("auth", 1, 0, "M5Wruj2j", svc, logf)
+	sec := NewServer("secure", 2, 0, "M5Wruj2j", svc, logf)
+	for _, s := range []*Server{auth, sec} {
+		if err := s.Listen("127.0.0.1"); err != nil {
+			t.Fatal(err)
+		}
+		go s.Serve()
+		defer s.Close()
+	}
+	svc.SecurePort = sec.Port
+
+	// 1. Login on the auth server.
+	c := dial(t, auth.Port, 0x2F)
+	c.connect(nil)
+	var p W
+	p.Str("rabbid-001")
+	body, ok := c.rmc(ProtoTicketGranting, 1, p.Bytes())
+	if !ok {
+		t.Fatal("login failed")
+	}
+	r := &R{B: body}
+	if r.U32() != CoreNoError {
+		t.Fatal("retVal")
+	}
+	pid := r.U32()
+	ticket := r.Buf()
+	url := r.Str()
+	if r.Err != nil || pid == 0 || len(url) == 0 {
+		t.Fatalf("bad login reply pid=%d url=%q err=%v", pid, url, r.Err)
+	}
+	// ticket = RC4(derivedKey){sessionKey, serverPID, buf} + HMAC
+	key := DeriveKey(pid, NetZGuestPassword)
+	enc, mac := ticket[:len(ticket)-16], ticket[len(ticket)-16:]
+	h := hmac.New(md5.New, key)
+	h.Write(enc)
+	if !bytes.Equal(h.Sum(nil), mac) {
+		t.Fatal("ticket hmac mismatch")
+	}
+	tr := &R{B: RC4(key, enc)}
+	if !bytes.Equal(tr.take(16), SessionKey) || tr.U32() != 2 {
+		t.Fatal("ticket content")
+	}
+
+	// 2. Secure CONNECT with ticket + RC4(sessionKey){pid, cid, code}, then Register.
+	s := dial(t, sec.Port, 0x3F)
+	var inner W
+	inner.U32(pid)
+	inner.U32(7)
+	inner.U32(1000)
+	var cp W
+	cp.Buf(TicketData)
+	cp.Buf(append(RC4(SessionKey, inner.Bytes()), make([]byte, 16)...))
+	rep := s.connect(cp.Bytes())
+	rr := &R{B: rep.Payload}
+	if rr.U32() != 4 || rr.U32() != 1001 {
+		t.Fatalf("connect reply %x", rep.Payload)
+	}
+	var reg W
+	reg.U32(1)
+	reg.Str("prudp:/address=192.168.1.5;port=1234;stream=3;sid=1;PID=2;CID=1;type=2")
+	body, ok = s.rmc(ProtoSecure, 1, reg.Bytes())
+	if !ok {
+		t.Fatal("register failed")
+	}
+	rb := &R{B: body}
+	if rb.U32() != CoreNoError || rb.U32() == 0 || rb.Str() != "prudp:/address=127.0.0.1;port=1234;stream=3;sid=1;PID=2;CID=1;type=3" {
+		t.Fatalf("register reply %x", body)
+	}
+}
