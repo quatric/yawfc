@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Extract the Nintendo WFC levels from a MvDK2 .dsv save into mvdk-files/<fileid> and print SQL seeding them.
-Layout (reverse engineered): 0x700-byte level records from 0x14000, 'User Level' (UTF-16) at +0x1c.
+Layout (reverse engineered): 0x700-byte save slots from 0x14000, 'User Level' (UTF-16) at +0x1c. Each slot is an
+8-byte save header, then the level, then junk. The level is 60 + 4 * (u16 at level+0x34) bytes, the same size the
+game uploads (overlay 1, 0x209a86c); serving the whole slot left the game stuck after the download.
 The game reads tblNintendoMap (one row, map1..map8 = tblMapInfo record ids), then those tblMapInfo
 rows, then downloads each level with fileid = mapid, so mapid must be the file id."""
 import sys, json, os, zlib
@@ -11,7 +13,8 @@ ids = []
 off = 0x14000
 while d[off+0x1c:off+0x1c+len(MARK)] == MARK and len(ids) < 8:
     fid = 1001 + len(ids)
-    data = d[off:off+0x700]
+    n = int.from_bytes(d[off+8+0x34:off+8+0x36], "little")
+    data = d[off+8:off+8+60+4*n]
     open(os.path.join("mvdk-files", str(fid)), "wb").write(data)
     crc = zlib.crc32(data)
     f = {"mapid": {"type": 2, "value": str(fid)},
