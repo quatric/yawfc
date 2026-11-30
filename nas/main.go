@@ -33,9 +33,10 @@ var (
 
 var devSakePath = regexp.MustCompile(`^/[^/]+(/Sake(?:Storage|File)Server/.*)$`)
 
-var hostMuxes = map[*regexp.Regexp]*http.ServeMux{
+var hostMuxes = map[*regexp.Regexp]http.Handler{
 	regexp.MustCompile(`^(nas|naswii)\.`):                         authMux,
 	regexp.MustCompile(`^dls1\.`):                                 dlsMux,
+	regexp.MustCompile(`^axing\.nintendowifi\.net(:\d+)?$`):       http.HandlerFunc(handleAxing),
 	regexp.MustCompile(`(\.|^)gamestats2?\.(gs\.|gamespy\.com$)`): gamestatsMux,
 	regexp.MustCompile(`(\.|^)sake\.(gs\.|gamespy\.com$)`):        sakeMux,
 	regexp.MustCompile(`(\.|^)race\.(gs\.|gamespy\.com$)`):        raceMux,
