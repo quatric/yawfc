@@ -72,8 +72,8 @@ func TestHTTPRouting(t *testing.T) {
 	dwc := "GET /SakeFileServer/download.aspx?fileid=1 HTTP/1.1\r\nHost: x.sake.gs.nintendowifi.net\r\nHost: x.sake.gs.nintendowifi.net\r\n\r\n"
 	c, _ = net.Dial("tcp", front)
 	io.WriteString(c, dwc)
-	if got := wait(t, nasGot); got != dwc {
-		t.Errorf("NAS must get the bytes untouched (duplicate Host kept), got %q", got)
+	if got := wait(t, nasGot); !strings.HasPrefix(got, "PROXY TCP4 127.0.0.1 ") || afterProxy(got) != dwc {
+		t.Errorf("NAS must get a PROXY line, then the bytes untouched (duplicate Host kept), got %q", got)
 	}
 	c.Close()
 
@@ -119,11 +119,20 @@ func TestTLSRouting(t *testing.T) {
 		_ = tls.Client(c, &tls.Config{ServerName: sni, InsecureSkipVerify: true}).Handshake() // fails, we only need the ClientHello out
 	}
 	hello("naswii.nintendowifi.net")
-	if got := wait(t, nasGot); got[0] != 0x16 || strings.HasPrefix(got, "PROXY") {
-		t.Errorf("NAS must get a raw ClientHello, got %q", got[:8])
+	if got := afterProxy(wait(t, nasGot)); got == "" || got[0] != 0x16 {
+		t.Errorf("NAS must get a PROXY line, then a raw ClientHello, got %q", got)
 	}
 	hello("example.com")
 	if got := wait(t, webGot); !strings.HasPrefix(got, "PROXY TCP4 ") {
 		t.Errorf("web must get PROXY header first, got %q", got[:8])
 	}
+}
+
+// afterProxy returns what follows a leading PROXY v1 line, or "" if there is none.
+func afterProxy(s string) string {
+	if !strings.HasPrefix(s, "PROXY ") {
+		return ""
+	}
+	_, rest, _ := strings.Cut(s, "\r\n")
+	return rest
 }

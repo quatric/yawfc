@@ -140,4 +140,11 @@
                </webhook>
           </discord>
      </eventReporting>
+
+     <!-- Games served by another revival. A NAS request whose game code starts with gamecd is
+          forwarded to upstream, and that client's other HTTP/GameSpy TCP traffic follows it for
+          30 minutes. Example: WarioWare: D.I.Y. (UOR*) to DIY-Fi. -->
+     <gameRoutes>
+          <!-- <route gamecd="UOR" upstream="3.22.166.69" /> -->
+     </gameRoutes>
 </Config>

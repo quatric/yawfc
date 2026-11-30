@@ -200,7 +200,8 @@ func serve(listen string, tlsMode bool, nas, pmd, web string) error {
 				backend = routeHTTP(head, nas, pmd)
 			}
 			if backend != "" {
-				pipe(c, backend, false, head)
+				// wwfc reads the PROXY header for the real client IP (per-game routing); pmdungeon can't.
+				pipe(c, backend, backend == nas, head)
 			} else {
 				pipe(c, web, true, head)
 			}
