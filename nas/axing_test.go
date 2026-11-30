@@ -8,17 +8,12 @@ package nas
 import (
 	"net/http/httptest"
 	"os"
-	"path/filepath"
 	"testing"
 )
 
 func TestAxingForestMail(t *testing.T) {
-	dir := t.TempDir()
-	os.Mkdir(filepath.Join(dir, axingDir), 0o755)
-	os.WriteFile(filepath.Join(dir, axingDir, "m.bin"), []byte("letter"), 0o644)
-	t.Chdir(dir)
-
-	for path, want := range map[string]int{"/cgi-bin/forest_mail/US/0001": 200, "/m.bin": 200, "/other": 404} {
+	t.Chdir(t.TempDir())
+	for path, want := range map[string]int{"/axmail/forest_mail_USA.bin?brid=ADME30io38k": 200, "/axmail/forest_bbs_USA.bin": 404, "/m.bin": 404} {
 		r := httptest.NewRequest("GET", "http://axing.nintendowifi.net:80"+path, nil)
 		w := httptest.NewRecorder()
 		matched := false
@@ -28,8 +23,11 @@ func TestAxingForestMail(t *testing.T) {
 				matched = true
 			}
 		}
-		if !matched || w.Code != want || (want == 200 && w.Body.String() != "letter") {
-			t.Errorf("%s: matched=%v code=%d body=%q", path, matched, w.Code, w.Body.String())
+		if !matched || w.Code != want || (want == 200 && w.Body.Len() != 0x108) {
+			t.Errorf("%s: matched=%v code=%d len=%d", path, matched, w.Code, w.Body.Len())
 		}
+	}
+	if _, err := os.Stat("axing/state.json"); err != nil {
+		t.Error("serial state not saved:", err)
 	}
 }

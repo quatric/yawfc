@@ -27,8 +27,10 @@ You will need:
 5. For Mini-Land Mayhem, apply `seed_mlm.sql` to the database after the schema (`seed_mma.sql` for Minis March Again!).
    For its Nintendo levels and Challenge, run `tools/seed_mlm_nintendo.py` and `tools/seed_mlm_contest.py` on a save
    that has the WFC levels, apply the SQL they print, and copy the `mvdk-files/` they write next to `wwfc`.
-6. Copy `axing/` next to `wwfc`. It serves axing.nintendowifi.net: Animal Crossing: City Folk's Nintendo
-   letter (`axing/m.bin`, returned for any path containing `forest_mail`).
+6. axing.nintendowifi.net serves Animal Crossing: Wild World's Nintendo letters (`acww/`): a new letter starts
+   on each date in `acww/schedule.go`, yearly. The letter serial is kept in `axing/state.json`; set it to the
+   last serial players received when moving servers, or they will skip the next letter. New letters are
+   reported as the `acww_letter` event (add it to a `<webhook>` to announce them on Discord).
 7. For PMD: Adventure Squad, build `pmdungeon` with `go build ./pmdungeon` and run it with the flags shown in
    `pmdungeon/pmdungeon.service`. It creates its SQLite database on first start.
 
