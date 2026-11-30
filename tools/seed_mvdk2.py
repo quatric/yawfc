@@ -19,7 +19,8 @@ while d[off+0x1c:off+0x1c+len(MARK)] == MARK and len(ids) < 8:
     crc = zlib.crc32(data)
     f = {"mapid": {"type": 2, "value": str(fid)},
          "crc": {"type": 2, "value": str(crc - (1 << 32) if crc >= 1 << 31 else crc)},
-         "map_name": {"type": 5, "value": "Nintendo Level %d" % (len(ids) + 1)},
+         # the game shows at most 8 characters; the level's own name is UTF-16 at level+4
+         "map_name": {"type": 5, "value": data[4:20].decode("utf-16le").rstrip("\0")},
          "mapid.create_time": {"type": 7, "value": "2007-04-16T18:40:17.270"}}
     print("insert into sake_records(game_id,table_id,record_id,owner_id,fields) values (1374,'tblMapInfo',%d,0,'%s');" % (fid, json.dumps(f)))
     ids.append(fid)
