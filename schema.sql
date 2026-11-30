@@ -175,3 +175,27 @@ CREATE TABLE IF NOT EXISTS public.sake_ratings (
 
     PRIMARY KEY (game_id, table_id, record_id, profile_id)
 );
+
+--
+-- Pokémon Mystery Dungeon GPCM profiles (pmdungeon/ game services, logins through wwfc)
+--
+
+CREATE TABLE IF NOT EXISTS public.pmd_profiles (
+    profile_id bigint NOT NULL PRIMARY KEY,
+    user_id bigint NOT NULL,
+    gbsr character varying NOT NULL,
+    game character varying NOT NULL,
+    token character varying UNIQUE,
+    challenge character varying,
+    nick character varying,
+    unique_nick character varying,
+    email character varying,
+    firstname character varying,
+    lastname character varying
+);
+
+CREATE TABLE IF NOT EXISTS public.pmd_buddies (
+    pid bigint NOT NULL,
+    buddy bigint NOT NULL,
+    PRIMARY KEY (pid, buddy)
+);

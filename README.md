@@ -8,6 +8,8 @@ YAWFC is a server replacement for the late Nintendo Wi-Fi Connection, forked fro
 Currently this covers the online modes of:
 - Mario vs. Donkey Kong: March of the Minis (DS)
 - Mario vs. Donkey Kong: Mini-Land Mayhem! (DS)
+- Pokémon Mystery Dungeon: Explorers of Time/Darkness/Sky (DS) and Adventure Squad (WiiWare), using the
+  [Pelipper Test](https://github.com/irdkwia/pelipper-test) server in [`pmdungeon/`](pmdungeon/) (GPL-3.0) for its game services
 
 ## Setup
 You will need:
@@ -21,3 +23,4 @@ You will need:
 
 ## License
 AGPL-3.0, the same as the upstream WiiLink WFC server. See `LICENSE`.
+`pmdungeon/` is GPL-3.0 (by irdkwia); see `pmdungeon/LICENSE`.
