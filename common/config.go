@@ -59,6 +59,9 @@ type Config struct {
 
 	ServerName string `xml:"serverName,omitempty"`
 
+	// Games served by another revival: their clients are passed through to that server.
+	GameRoutes []GameRoute `xml:"gameRoutes>route"`
+
 	EventReporting EventReportingConfig `xml:"eventReporting"`
 }
 

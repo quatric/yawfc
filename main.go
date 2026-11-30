@@ -228,6 +228,12 @@ func (r *RPCPacket) CloseConnection(args RPCPacket, _ *struct{}) error {
 }
 
 // RPCPacket.Shutdown is called by the frontend to shutdown the backend
+// ClientUpstream reports the revival a client IP is pinned to by <gameRoutes> (pins live in the backend's NAS).
+func (r *RPCPacket) ClientUpstream(ip string, upstream *string) error {
+	*upstream = common.ClientUpstream(ip)
+	return nil
+}
+
 func (r *RPCPacket) Shutdown(stateUuid string, _ *struct{}) error {
 	if stateUuid == "" {
 		os.Exit(0)
@@ -470,6 +476,18 @@ func frontendListen(server serverInfo) {
 			err := conn.(*net.TCPConn).SetKeepAlive(true)
 			if err != nil {
 				logging.Warn("FRONTEND", "Unable to set keepalive", err.Error())
+			}
+		}
+
+		// A client pinned to another revival by <gameRoutes> goes to that server's same port.
+		if server.protocol == "tcp" {
+			var upstream string
+			if rpcClient != nil {
+				_ = rpcClient.Call("RPCPacket.ClientUpstream", common.HostOf(conn.RemoteAddr().String()), &upstream)
+			}
+			if upstream != "" {
+				go common.PipeTCP(conn, net.JoinHostPort(upstream, strconv.Itoa(server.port)))
+				continue
 			}
 		}
 

@@ -126,6 +126,10 @@ func Shutdown() {
 }
 
 func handleRequest(w http.ResponseWriter, r *http.Request) {
+	if forwardRoutedGame(w, r) {
+		return
+	}
+
 	// Check for host-specific muxes
 	for regex, mux := range hostMuxes {
 		if regex.MatchString(r.Host) {

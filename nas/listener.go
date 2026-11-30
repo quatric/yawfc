@@ -20,12 +20,25 @@ type httpListener struct {
 
 type nasInConn struct {
 	net.Conn
-	in io.Reader
+	in     io.Reader
+	ready  chan struct{} // closed once remote is known (after reading an optional PROXY header)
+	remote net.Addr
 }
 
-func (c nasInConn) Read(b []byte) (int, error) { return c.in.Read(b) }
+func (c *nasInConn) Read(b []byte) (int, error) { return c.in.Read(b) }
 
-func (c nasInConn) Close() error {
+// RemoteAddr is first called from net/http's per-connection goroutine, so waiting here never blocks Accept.
+func (c *nasInConn) RemoteAddr() net.Addr {
+	if c.ready != nil {
+		<-c.ready
+	}
+	if c.remote != nil {
+		return c.remote
+	}
+	return c.Conn.RemoteAddr()
+}
+
+func (c *nasInConn) Close() error {
 	err := c.Conn.Close()
 	if closer, ok := c.in.(io.Closer); ok {
 		_ = closer.Close()
@@ -40,8 +53,12 @@ func (l *httpListener) Accept() (net.Conn, error) {
 	}
 
 	pr, pw := io.Pipe()
+	c := &nasInConn{Conn: conn, in: pr, ready: make(chan struct{})}
 	go func() {
-		r := bufio.NewReader(conn)
+		pc := withProxyHeader(conn)
+		c.remote = pc.RemoteAddr()
+		close(c.ready)
+		r := pc.r
 		if err := filterDuplicateHost(pw, r); err != nil {
 			_ = pw.CloseWithError(err)
 			return
@@ -49,10 +66,7 @@ func (l *httpListener) Accept() (net.Conn, error) {
 		_, err := io.Copy(pw, r)
 		_ = pw.CloseWithError(err)
 	}()
-	return &nasInConn{
-		Conn: conn,
-		in:   pr,
-	}, nil
+	return c, nil
 }
 
 func listenAndServe() {
@@ -91,7 +105,7 @@ func (l *tlsListener) acceptLoop() {
 
 		go func() {
 			tlsConn := tlsConnection{
-				Conn: conn,
+				Conn: withProxyHeader(conn),
 			}
 
 			// Do the crypto handshake here, before this connection is ever handed to net/http's
@@ -102,7 +116,7 @@ func (l *tlsListener) acceptLoop() {
 			// the handshake up front, the same way crypto/tls.Listener does, means net/http never
 			// sees the connection until our custom protocol is done with it.
 			if err := tlsConn.handleTLSHandshake(); err != nil {
-				logging.Error("NAS-TLS:"+conn.RemoteAddr().String(), "TLS handshake failed:", err)
+				logging.Error("NAS-TLS:"+tlsConn.RemoteAddr().String(), "TLS handshake failed:", err)
 				_ = conn.Close()
 				return
 			}

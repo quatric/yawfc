@@ -381,7 +381,7 @@ func (c *tlsConnection) handleTLSHandshake() (err error) {
 		version = VersionSSL30
 
 	case err == errUnexpectedBytes:
-		return c.handleRealTLSHandshake(nasInConn{
+		return c.handleRealTLSHandshake(&nasInConn{
 			Conn: c.Conn,
 			in:   io.MultiReader(bytes.NewReader(consumed), c.Conn),
 		})
