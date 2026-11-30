@@ -105,6 +105,14 @@ var TableDefinitions = map[string]SakeTable{
 	"playgroundds/tblJoinPlayerFavorites": mlmTable(OwnerTypeBackend, 0),
 	"playgroundds/tblJoinPlayerAllStats":  mlmTable(OwnerTypeBackend, 0),
 
+	// Mario vs. Donkey Kong: Minis March Again! (DSiWare). Tables and fields from the ROM's Sake strings.
+	"mvsdk25ds/tblPlayerInfo":   mlmTable(OwnerTypeProfile, 1),
+	"mvsdk25ds/tblMapInfo":      mlmTable(OwnerTypeProfile, 0),
+	"mvsdk25ds/tblApproval":     mlmTable(OwnerTypeProfile, 0),
+	"mvsdk25ds/tblOffensiveMap": mlmTable(OwnerTypeProfile, 0),
+	"mvsdk25ds/tblRegionInfo":   mlmTable(OwnerTypeBackend, 0),
+	"mvsdk25ds/tblNintendoMap":  mlmTable(OwnerTypeBackend, 0),
+
 	// Mario vs. Donkey Kong 2: Nintendo's curated levels. Seeded by the server (backend-owned),
 	// readable by everyone, never created/changed/deleted by players.
 	"mmvdkds/tblNintendoMap": {
@@ -282,8 +290,9 @@ var mlmFieldTypes = func() map[string]database.SakeFieldType {
 		"name_searchable":    database.SakeFieldTypeAsciiString,
 		"contest_expiration": database.SakeFieldTypeInt64, "submit_expiration": database.SakeFieldTypeInt64,
 		"map_data": database.SakeFieldTypeBinaryData, "rules_data": database.SakeFieldTypeBinaryData,
+		"mapid.create_time": database.SakeFieldTypeDateAndTime,
 	}
-	for _, f := range []string{"player_name", "map_name", "author_name", "news_title", "news_content"} {
+	for _, f := range []string{"player_name", "map_name", "author_name", "news_title", "news_content", "nintendo_name"} {
 		t[f] = database.SakeFieldTypeUnicodeString
 	}
 	for _, f := range []string{"average_rating", "contest_average_rating", "cum_average_rating", "lifetime_average_rating"} {
@@ -293,7 +302,7 @@ var mlmFieldTypes = func() map[string]database.SakeFieldType {
 		"approval_flag", "stat_fileid", "stat_fileid.downloads", "map_recordid", "num_contestwins", "favoriteid",
 		"winnerid", "offensiveid", "submissionid", "allowed_regions", "min_ratings", "language", "enabled",
 		"expired", "new", "contest_num_ratings", "cum_downloads", "cum_num_ratings", "lifetime_downloads",
-		"lifetime_num_ratings"} {
+		"lifetime_num_ratings", "mapid", "crc"} {
 		t[f] = database.SakeFieldTypeInt
 	}
 	for i := 1; i <= 20; i++ {

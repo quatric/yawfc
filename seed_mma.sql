@@ -1,0 +1,11 @@
+-- Minis March Again! (mvsdk25ds, Sake game id 2448) server-owned rows. Safe to re-run.
+-- tblRegionInfo: same "region = <its region>" lookup and allowed_regions/min_ratings use as Mini-Land Mayhem
+-- (seed_mlm.sql), so it gets the same values.
+-- shortcut: every region sees every other region's maps (mask 127 = regions 1-7).
+DELETE FROM sake_records WHERE game_id = 2448 AND table_id = 'tblRegionInfo' AND owner_id = 0;
+INSERT INTO sake_records (game_id, table_id, owner_id, fields)
+SELECT 2448, 'tblRegionInfo', 0, jsonb_build_object(
+	'region',          jsonb_build_object('type', 0, 'value', r::text),
+	'allowed_regions', jsonb_build_object('type', 2, 'value', (x'8000007F'::int)::text),
+	'min_ratings',     jsonb_build_object('type', 2, 'value', '1'))
+FROM generate_series(1, 7) AS r;
