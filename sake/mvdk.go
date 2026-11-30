@@ -1,0 +1,82 @@
+package sake
+
+import (
+	"io"
+	"math/rand"
+	"mime/multipart"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"wwfc/database"
+	"wwfc/logging"
+)
+
+func defaultMvDKPlayerInfo(gameID int, owner int32) database.SakeRecord {
+	f := map[string]database.SakeField{
+		"player_name":               {Type: database.SakeFieldTypeUnicodeString},
+		"allowed_pids":              {Type: database.SakeFieldTypeAsciiString},
+		"nintendowifi_dot_com_love": {Type: database.SakeFieldTypeInt, Value: "0"},
+		"sp_stats":                  {Type: database.SakeFieldTypeInt, Value: "0"},
+	}
+	for _, n := range []string{"map1", "map2", "map3", "map4", "map5", "map6", "map7", "map8"} {
+		f[n] = database.SakeField{Type: database.SakeFieldTypeInt, Value: "0"}
+	}
+	return database.SakeRecord{GameId: gameID, OwnerId: owner, TableId: "tblPlayerInfo", Fields: f}
+}
+
+// File store for MvDK level files: mvdk-files/<fileid>. shortcut: local disk, move to the DB if the server is ever multi-node.
+const mvdkFileDir = "mvdk-files"
+
+func handleMvDKFileDownload(moduleName string, w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseUint(r.URL.Query().Get("fileid"), 10, 32)
+	if err != nil {
+		w.Header().Set(SakeFileResultHeader, strconv.Itoa(SakeFileResultMissingParameter))
+		return
+	}
+	data, err := os.ReadFile(filepath.Join(mvdkFileDir, strconv.FormatUint(id, 10)))
+	if err != nil {
+		logging.Warn(moduleName, "File", id, "not found")
+		w.Header().Set(SakeFileResultHeader, strconv.Itoa(SakeFileResultFileNotFound))
+		return
+	}
+	w.Header().Set(SakeFileResultHeader, strconv.Itoa(SakeFileResultSuccess))
+	w.Header().Set("Content-Length", strconv.Itoa(len(data)))
+	_, _ = w.Write(data)
+}
+
+func handleMvDKFileUpload(moduleName string, w http.ResponseWriter, r *http.Request) {
+	// GameSpy ghttp sends an unquoted boundary with '<' '>' ("Qr4G823s23d---<<><><<<>--7d118e0536"),
+	// which mime.ParseMediaType (and so ParseMultipartForm) rejects, so take the boundary verbatim.
+	_, boundary, _ := strings.Cut(r.Header.Get("Content-Type"), "boundary=")
+	boundary, _, _ = strings.Cut(boundary, ";")
+	boundary = strings.Trim(strings.TrimSpace(boundary), `"`)
+	var data []byte
+	if boundary != "" {
+		mr := multipart.NewReader(io.LimitReader(r.Body, 2<<20), boundary)
+		for {
+			p, err := mr.NextPart()
+			if err != nil {
+				break
+			}
+			if p.FileName() != "" {
+				data, _ = io.ReadAll(io.LimitReader(p, 1<<20))
+				break
+			}
+		}
+	}
+	if len(data) == 0 {
+		logging.Warn(moduleName, "Upload has no file part; Content-Type:", r.Header.Get("Content-Type"))
+		w.Header().Set(SakeFileResultHeader, strconv.Itoa(SakeFileResultMissingParameter))
+		return
+	}
+	id := rand.Int31()
+	if os.MkdirAll(mvdkFileDir, 0o755) != nil || os.WriteFile(filepath.Join(mvdkFileDir, strconv.Itoa(int(id))), data, 0o644) != nil {
+		w.Header().Set(SakeFileResultHeader, strconv.Itoa(SakeFileResultServerError))
+		return
+	}
+	logging.Info(moduleName, "Stored file", id, "(", len(data), "bytes )")
+	w.Header().Set(SakeFileResultHeader, strconv.Itoa(SakeFileResultSuccess))
+	w.Header().Set("Sake-File-Id", strconv.Itoa(int(id)))
+}

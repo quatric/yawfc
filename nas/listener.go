@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"wwfc/common"
 	"wwfc/logging"
 
@@ -73,32 +74,68 @@ func listenAndServe() {
 
 type tlsListener struct {
 	net.Listener
+	ready    chan net.Conn
+	startRun sync.Once
+}
+
+// acceptLoop keeps pulling raw connections off the underlying listener and, for each one, starts
+// its crypto handshake in its own goroutine so a slow or stalled handshake (real DS/Wii hardware
+// doing 1024-bit RSA in software, several at once) never blocks accepting the next connection.
+func (l *tlsListener) acceptLoop() {
+	for {
+		conn, err := l.Listener.Accept()
+		if err != nil {
+			close(l.ready)
+			return
+		}
+
+		go func() {
+			tlsConn := tlsConnection{
+				Conn: conn,
+			}
+
+			// Do the crypto handshake here, before this connection is ever handed to net/http's
+			// Serve() loop. net/http's own connReader sets/re-arms read deadlines on the raw
+			// socket in the background for its own idle/timeout bookkeeping, independently of
+			// anything we do once a request is being handled - that raced against (and silently
+			// undid) an attempt to clear the deadline from within the handshake itself. Finishing
+			// the handshake up front, the same way crypto/tls.Listener does, means net/http never
+			// sees the connection until our custom protocol is done with it.
+			if err := tlsConn.handleTLSHandshake(); err != nil {
+				logging.Error("NAS-TLS:"+conn.RemoteAddr().String(), "TLS handshake failed:", err)
+				_ = conn.Close()
+				return
+			}
+
+			pr, pw := io.Pipe()
+			go func() {
+				r := bufio.NewReader(&tlsConn)
+				if err := filterDuplicateHost(pw, r); err != nil {
+					_ = pw.CloseWithError(err)
+					return
+				}
+				_, err := io.Copy(pw, r)
+				_ = pw.CloseWithError(err)
+			}()
+			l.ready <- &nasInConn{
+				Conn: &tlsConn,
+				in:   pr,
+			}
+		}()
+	}
 }
 
 func (l *tlsListener) Accept() (net.Conn, error) {
-	conn, err := l.Listener.Accept()
-	if err != nil {
-		return nil, err
-	}
+	l.startRun.Do(func() {
+		l.ready = make(chan net.Conn)
+		go l.acceptLoop()
+	})
 
-	tlsConn := tlsConnection{
-		Conn: conn,
+	conn, ok := <-l.ready
+	if !ok {
+		return nil, io.EOF
 	}
-
-	pr, pw := io.Pipe()
-	go func() {
-		r := bufio.NewReader(&tlsConn)
-		if err := filterDuplicateHost(pw, r); err != nil {
-			_ = pw.CloseWithError(err)
-			return
-		}
-		_, err := io.Copy(pw, r)
-		_ = pw.CloseWithError(err)
-	}()
-	return &nasInConn{
-		Conn: &tlsConn,
-		in:   pr,
-	}, nil
+	return conn, nil
 }
 
 func listenAndServeTLS() {

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 	"wwfc/api"
 	"wwfc/common"
@@ -29,6 +30,8 @@ var (
 	gamestatsMux = http.NewServeMux()
 	raceMux      = http.NewServeMux()
 )
+
+var devSakePath = regexp.MustCompile(`^/[^/]+(/Sake(?:Storage|File)Server/.*)$`)
 
 var hostMuxes = map[*regexp.Regexp]*http.ServeMux{
 	regexp.MustCompile(`^(nas|naswii)\.`):                         authMux,
@@ -129,6 +132,24 @@ func handleRequest(w http.ResponseWriter, r *http.Request) {
 			mux.ServeHTTP(w, r)
 			return
 		}
+	}
+
+	// Fallback for ROMs patched to use a raw IP instead of a hostname (emulator testing): route by path.
+	// A ROM patched to "http://IP/%s/SakeStorageServer/..." keeps the gamename argument; strip that segment.
+	if m := devSakePath.FindStringSubmatch(r.URL.Path); m != nil {
+		r.URL.Path = m[1]
+	}
+
+	switch {
+	case strings.HasPrefix(r.URL.Path, "/SakeStorageServer/"), strings.HasPrefix(r.URL.Path, "/SakeFileServer/"):
+		sakeMux.ServeHTTP(w, r)
+		return
+	case r.URL.Path == "/ac" || r.URL.Path == "/pr":
+		authMux.ServeHTTP(w, r)
+		return
+	case r.Method == http.MethodGet && r.URL.Path == "/":
+		handleConnectionTest(w, r) // patched conntest URL
+		return
 	}
 
 	http.DefaultServeMux.ServeHTTP(w, r)

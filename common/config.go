@@ -42,6 +42,11 @@ type Config struct {
 	WiiCertPathDS string `xml:"wiiCertDerPathDS"`
 	KeyPathDS     string `xml:"keyPathDS"`
 
+	// Extra SNI-selected certs served on the same real-TLS fallback path as CertPath/KeyPath above
+	// (e.g. for secure.sake.gs.nintendowifi.net / secure2.sake.gs.nintendowifi.net). Host match is a
+	// case-insensitive exact match against the ClientHello SNI. Empty = none configured.
+	ExtraSNICerts []SNICertConfig `xml:"extraSNICert"`
+
 	APISecret string `xml:"apiSecret"`
 
 	AllowDefaultDolphinKeys     bool   `xml:"allowDefaultDolphinKeys"`
@@ -51,6 +56,12 @@ type Config struct {
 	ServerName string `xml:"serverName,omitempty"`
 
 	EventReporting EventReportingConfig `xml:"eventReporting"`
+}
+
+type SNICertConfig struct {
+	Host     string `xml:"host"`
+	CertPath string `xml:"certPath"`
+	KeyPath  string `xml:"keyPath"`
 }
 
 type EventReportingConfig struct {

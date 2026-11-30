@@ -1,0 +1,291 @@
+package sake
+
+import (
+	"math/rand"
+	"sort"
+	"strconv"
+	"strings"
+	"wwfc/common"
+	"wwfc/database"
+	"wwfc/logging"
+
+	"github.com/logrusorgru/aurora/v3"
+)
+
+// Sake operations beyond the original Create/Update/GetMy/Search set,
+// needed by DS titles such as Mario vs. Donkey Kong.
+
+type DeleteRecordResponse struct {
+	DeleteRecordResult Result
+}
+
+type GetSpecificRecordsResponse struct {
+	GetSpecificRecordsResult Result
+	Values                   ArrayOfArrayOfRecordValue `xml:"values"`
+}
+
+type GetRandomRecordsResponse struct {
+	GetRandomRecordsResult Result
+	Values                 ArrayOfArrayOfRecordValue `xml:"values"`
+}
+
+type GetRecordCountResponse struct {
+	GetRecordCountResult Result
+	Count                int32 `xml:"count"`
+}
+
+type GetRecordLimitResponse struct {
+	GetRecordLimitResult Result
+	LimitPerOwner        int32 `xml:"limitPerOwner"`
+	NumOwned             int32 `xml:"numOwned"`
+}
+
+type RateRecordResponse struct {
+	RateRecordResult Result
+	NumRatings       int32   `xml:"numRatings"`
+	AverageRating    float32 `xml:"averageRating"`
+}
+
+// publicTable looks up the table and reports whether it may be read by this request.
+func readableTable(moduleName string, gameInfo common.GameInfo, tableID string) (*SakeTable, Result) {
+	if tableID == "" {
+		logging.Error(moduleName, "No table ID provided")
+		return nil, ResultTableNotFound
+	}
+	table := GetTable(gameInfo.Name, tableID)
+	if table != nil && table.Reserved {
+		logging.Error(moduleName, "Attempt to access reserved table", aurora.Cyan(tableID))
+		return nil, ResultTableNotFound
+	}
+	return table, ResultSuccess
+}
+
+func deleteRecord(moduleName string, profileId uint32, gameInfo common.GameInfo, request StorageRequestCommon) StorageResponseBody {
+	respond := func(r Result) StorageResponseBody {
+		return StorageResponseBody{DeleteRecordResponse: &DeleteRecordResponse{DeleteRecordResult: r}}
+	}
+
+	table, result := readableTable(moduleName, gameInfo, request.TableID)
+	if result != ResultSuccess {
+		return respond(result)
+	}
+	if !table.AllowsOwnerDelete() {
+		return respond(ResultNoPermission)
+	}
+
+	records, err := db.GetSakeRecords(gameInfo.GameID, nil, request.TableID, []int32{request.RecordID}, nil, "")
+	if err != nil {
+		logging.Error(moduleName, "Failed to look up record:", err)
+		return respond(ResultDatabaseUnavailable)
+	}
+	if len(records) == 0 {
+		return respond(ResultRecordNotFound)
+	}
+	if records[0].OwnerId != int32(profileId) {
+		return respond(ResultNotOwned)
+	}
+
+	if _, err := db.DeleteSakeRecord(gameInfo.GameID, request.TableID, request.RecordID, int32(profileId)); err != nil {
+		logging.Error(moduleName, "Failed to delete record:", err)
+		return respond(ResultDatabaseUnavailable)
+	}
+
+	logging.Info(moduleName, "Deleted record", aurora.Cyan(request.RecordID), "in table", aurora.Cyan(request.TableID), "for profile", aurora.Cyan(profileId))
+	return respond(ResultSuccess)
+}
+
+func getSpecificRecords(moduleName string, profileId uint32, gameInfo common.GameInfo, request StorageRequestCommon) StorageResponseBody {
+	respond := func(r Result, v ArrayOfArrayOfRecordValue) StorageResponseBody {
+		return StorageResponseBody{GetSpecificRecordsResponse: &GetSpecificRecordsResponse{GetSpecificRecordsResult: r, Values: v}}
+	}
+
+	table, result := readableTable(moduleName, gameInfo, request.TableID)
+	if result != ResultSuccess {
+		return respond(result, ArrayOfArrayOfRecordValue{})
+	}
+	if len(request.Fields.String) == 0 {
+		return respond("BadNumFields", ArrayOfArrayOfRecordValue{})
+	}
+	if len(request.RecordIDs.Int) == 0 {
+		return respond(ResultSuccess, ArrayOfArrayOfRecordValue{})
+	}
+
+	records, err := db.GetSakeRecords(gameInfo.GameID, nil, request.TableID, request.RecordIDs.Int, request.Fields.String, "")
+	if err != nil {
+		logging.Error(moduleName, "Failed to get sake records from the database:", err)
+		return respond(ResultDatabaseUnavailable, ArrayOfArrayOfRecordValue{})
+	}
+	records = visibleRecords(table, profileId, records)
+
+	values, result := fillResponseValues(moduleName, profileId, table, records, request)
+	logging.Info(moduleName, "Returning", aurora.Cyan(len(records)), "specific records from table", aurora.Cyan(request.TableID))
+	return respond(result, values)
+}
+
+func getRandomRecords(moduleName string, profileId uint32, gameInfo common.GameInfo, request StorageRequestCommon) StorageResponseBody {
+	respond := func(r Result, v ArrayOfArrayOfRecordValue) StorageResponseBody {
+		return StorageResponseBody{GetRandomRecordsResponse: &GetRandomRecordsResponse{GetRandomRecordsResult: r, Values: v}}
+	}
+
+	table, result := readableTable(moduleName, gameInfo, request.TableID)
+	if result != ResultSuccess {
+		return respond(result, ArrayOfArrayOfRecordValue{})
+	}
+	if len(request.Fields.String) == 0 {
+		return respond("BadNumFields", ArrayOfArrayOfRecordValue{})
+	}
+
+	records, err := db.GetSakeRecords(gameInfo.GameID, nil, request.TableID, nil, request.Fields.String, "")
+	if err != nil {
+		logging.Error(moduleName, "Failed to get sake records from the database:", err)
+		return respond(ResultDatabaseUnavailable, ArrayOfArrayOfRecordValue{})
+	}
+	records = visibleRecords(table, profileId, records)
+
+	rand.Shuffle(len(records), func(i, j int) { records[i], records[j] = records[j], records[i] })
+	if request.Max > 0 && len(records) > int(request.Max) {
+		records = records[:request.Max]
+	}
+
+	values, result := fillResponseValues(moduleName, profileId, table, records, request)
+	logging.Info(moduleName, "Returning", aurora.Cyan(len(records)), "random records from table", aurora.Cyan(request.TableID))
+	return respond(result, values)
+}
+
+func getRecordCount(moduleName string, profileId uint32, gameInfo common.GameInfo, request StorageRequestCommon) StorageResponseBody {
+	respond := func(r Result, n int) StorageResponseBody {
+		return StorageResponseBody{GetRecordCountResponse: &GetRecordCountResponse{GetRecordCountResult: r, Count: int32(n)}}
+	}
+
+	table, result := readableTable(moduleName, gameInfo, request.TableID)
+	if result != ResultSuccess {
+		return respond(result, 0)
+	}
+
+	records, err := db.GetSakeRecords(gameInfo.GameID, nil, request.TableID, nil, nil, request.Filter)
+	if err != nil {
+		logging.Error(moduleName, "Failed to count sake records:", err)
+		return respond(ResultDatabaseUnavailable, 0)
+	}
+	records = visibleRecords(table, profileId, records)
+
+	return respond(ResultSuccess, len(records))
+}
+
+func getRecordLimit(moduleName string, profileId uint32, gameInfo common.GameInfo, request StorageRequestCommon) StorageResponseBody {
+	respond := func(r Result, limit, owned int) StorageResponseBody {
+		return StorageResponseBody{GetRecordLimitResponse: &GetRecordLimitResponse{GetRecordLimitResult: r, LimitPerOwner: int32(limit), NumOwned: int32(owned)}}
+	}
+
+	table, result := readableTable(moduleName, gameInfo, request.TableID)
+	if result != ResultSuccess {
+		return respond(result, 0, 0)
+	}
+
+	limit := MaxSakeRecordsPerProfile
+	if table != nil && table.LimitPerOwner > 0 {
+		limit = table.LimitPerOwner
+	}
+
+	owned, err := db.GetSakeRecords(gameInfo.GameID, []int32{int32(profileId)}, request.TableID, nil, nil, "")
+	if err != nil {
+		logging.Error(moduleName, "Failed to count owned sake records:", err)
+		return respond(ResultDatabaseUnavailable, 0, 0)
+	}
+
+	return respond(ResultSuccess, limit, len(owned))
+}
+
+func rateRecord(moduleName string, profileId uint32, gameInfo common.GameInfo, request StorageRequestCommon) StorageResponseBody {
+	respond := func(r Result, n int, avg float64) StorageResponseBody {
+		return StorageResponseBody{RateRecordResponse: &RateRecordResponse{RateRecordResult: r, NumRatings: int32(n), AverageRating: float32(avg)}}
+	}
+
+	table, result := readableTable(moduleName, gameInfo, request.TableID)
+	if result != ResultSuccess {
+		return respond(result, 0, 0)
+	}
+	if table == nil || table.Rateable != RateableYes {
+		return respond(ResultNotRateable, 0, 0)
+	}
+
+	records, err := db.GetSakeRecords(gameInfo.GameID, nil, request.TableID, []int32{request.RecordID}, nil, "")
+	if err != nil {
+		logging.Error(moduleName, "Failed to look up record:", err)
+		return respond(ResultDatabaseUnavailable, 0, 0)
+	}
+	if len(records) == 0 {
+		return respond(ResultRecordNotFound, 0, 0)
+	}
+
+	n, avg, err := db.RateSakeRecord(gameInfo.GameID, request.TableID, request.RecordID, int32(profileId), request.Rating)
+	if err == database.ErrSakeAlreadyRated {
+		return respond(ResultAlreadyRated, 0, 0)
+	}
+	if err != nil {
+		logging.Error(moduleName, "Failed to rate record:", err)
+		return respond(ResultDatabaseUnavailable, 0, 0)
+	}
+
+	logging.Info(moduleName, "Profile", aurora.Cyan(profileId), "rated record", aurora.Cyan(request.RecordID), "with", aurora.Cyan(request.Rating))
+	return respond(ResultSuccess, n, avg)
+}
+
+// visibleRecords drops other owners' records when the table is not publicly readable.
+func visibleRecords(table *SakeTable, profileId uint32, records []database.SakeRecord) []database.SakeRecord {
+	if table.AllowsPublicRead() {
+		return records
+	}
+	var out []database.SakeRecord
+	for _, r := range records {
+		if r.OwnerId == int32(profileId) {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// sortRecords orders records by a Sake sort expression: "field [asc|desc]".
+// Integers/floats compare numerically, everything else (strings, timestamps) lexically.
+func sortRecords(records []database.SakeRecord, expr string) {
+	parts := strings.Fields(expr)
+	if len(parts) == 0 {
+		return
+	}
+	field := parts[0]
+	desc := len(parts) > 1 && strings.EqualFold(parts[1], "desc")
+
+	value := func(r database.SakeRecord) (string, bool) {
+		switch field {
+		case "ownerid":
+			return strconv.Itoa(int(r.OwnerId)), true
+		case "recordid":
+			return strconv.Itoa(int(r.RecordId)), true
+		}
+		f, ok := r.Fields[field]
+		return f.Value, ok
+	}
+
+	sort.SliceStable(records, func(l, r int) bool {
+		lv, lok := value(records[l])
+		rv, rok := value(records[r])
+		if !lok || !rok {
+			// Records missing the field sort last regardless of direction.
+			return lok && !rok
+		}
+		less := lv < rv
+		if lf, err := strconv.ParseFloat(lv, 64); err == nil {
+			if rf, err := strconv.ParseFloat(rv, 64); err == nil {
+				less = lf < rf
+				if desc {
+					return lf > rf
+				}
+				return less
+			}
+		}
+		if desc {
+			return lv > rv
+		}
+		return less
+	})
+}

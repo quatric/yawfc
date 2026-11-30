@@ -3,6 +3,7 @@ package database
 import (
 	"encoding/json"
 	"errors"
+	"strings"
 	"wwfc/common"
 	"wwfc/filter"
 
@@ -76,6 +77,58 @@ const (
 		WHERE owner_id = $1`
 )
 
+// Virtual "join" tables Mini-Land Mayhem (playgroundds) searches. GameSpy served these as server-side
+// views; here each is a subquery over sake_records with the same columns, so the normal filter, sort
+// and paging code applies unchanged. $1 = game id, $2 = the virtual table name.
+// shortcut: approval_flag defaults to 1 (approved) because there is no moderation queue yet.
+var sakeVirtualTables = map[string]string{
+	"tblJoinMapPlayerInfo": `
+		SELECT m.game_id, $2::varchar AS table_id, m.record_id, m.owner_id,
+			'{"approval_flag": {"type": 2, "value": "1"}, "num_contestwins": {"type": 2, "value": "0"}}'::jsonb
+			|| COALESCE(p.fields, '{}'::jsonb)
+			|| jsonb_strip_nulls(jsonb_build_object('author_name', p.fields->'player_name'))
+			|| m.fields
+			|| jsonb_strip_nulls(jsonb_build_object('approval_flag', a.fields->'approval_flag')) AS fields
+		FROM sake_records m
+		LEFT JOIN sake_records p ON p.game_id = m.game_id AND p.table_id = 'tblPlayerInfo' AND p.owner_id = m.owner_id
+		LEFT JOIN sake_records a ON a.game_id = m.game_id AND a.table_id = 'tblApproval'
+			AND a.record_id::text = m.fields->'approval_recordid'->>'value'
+		WHERE m.game_id = $1 AND m.table_id = 'tblMapInfo'`,
+
+	"tblJoinPlayerFavorites": `
+		SELECT p.game_id, $2::varchar AS table_id, p.record_id, p.owner_id,
+			'{"num_contestwins": {"type": 2, "value": "0"}}'::jsonb || p.fields
+			|| jsonb_build_object('num_fans', jsonb_build_object('type', 2, 'value', (
+				SELECT COUNT(*) FROM sake_records f
+				WHERE f.game_id = p.game_id AND f.table_id = 'tblFavorites'
+				  AND f.fields->'favoriteid'->>'value' = p.owner_id::text)::text)) AS fields
+		FROM sake_records p
+		WHERE p.game_id = $1 AND p.table_id = 'tblPlayerInfo'`,
+
+	// shortcut: download counts are not tracked yet, so *_downloads are 0 and lifetime_* equal cum_*.
+	"tblJoinPlayerAllStats": `
+		SELECT p.game_id, $2::varchar AS table_id, p.record_id, p.owner_id,
+			'{"num_contestwins": {"type": 2, "value": "0"}}'::jsonb || p.fields || jsonb_build_object(
+				'cum_num_ratings', jsonb_build_object('type', 2, 'value', s.n::text),
+				'cum_average_rating', jsonb_build_object('type', 3, 'value', s.avg::text),
+				'cum_downloads', jsonb_build_object('type', 2, 'value', '0'),
+				'lifetime_num_ratings', jsonb_build_object('type', 2, 'value', s.n::text),
+				'lifetime_average_rating', jsonb_build_object('type', 3, 'value', s.avg::text),
+				'lifetime_downloads', jsonb_build_object('type', 2, 'value', '0')) AS fields
+		FROM sake_records p
+		CROSS JOIN LATERAL (
+			SELECT COALESCE(SUM(r.n), 0)::bigint AS n,
+				ROUND(COALESCE(SUM(r.n * r.avg) / NULLIF(SUM(r.n), 0), 0), 4)::float8 AS avg
+			FROM (
+				SELECT CASE WHEN m.fields->'num_ratings'->>'value' ~ '^[0-9]+$' THEN (m.fields->'num_ratings'->>'value')::numeric ELSE 0 END AS n,
+					CASE WHEN m.fields->'average_rating'->>'value' ~ '^-?[0-9.]+$' THEN (m.fields->'average_rating'->>'value')::numeric ELSE 0 END AS avg
+				FROM sake_records m
+				WHERE m.game_id = p.game_id AND m.table_id = 'tblMapInfo' AND m.owner_id = p.owner_id
+			) r
+		) s
+		WHERE p.game_id = $1 AND p.table_id = 'tblPlayerInfo'`,
+}
+
 var (
 	ErrSakeNotOwned           = errors.New("record is not owned by the specified owner ID")
 	ErrSakeFieldLimitExceeded = errors.New("record has too many fields")
@@ -106,6 +159,9 @@ func (c *Connection) GetSakeRecords(gameId int, ownerIds []int32, tableId string
 	}
 
 	query := getSakeRecordsQuery
+	if sub, ok := sakeVirtualTables[tableId]; ok {
+		query = strings.Replace(query, "FROM sake_records", "FROM ("+sub+") sake_records", 1)
+	}
 	if filterExpr != "" {
 		tree, err := filter.Parse(filterExpr)
 		if err != nil {

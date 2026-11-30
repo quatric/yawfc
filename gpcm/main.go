@@ -244,7 +244,13 @@ func HandlePacket(index uint64, data []byte) {
 	commands = session.handleCommand("ka", commands, func(command common.GameSpyCommand) {
 		_ = common.SendPacket(ServerName, session.ConnIndex, []byte(`\ka\\final\`))
 	})
-	commands = session.handleCommand("login", commands, session.login)
+	commands = session.handleCommand("login", commands, func(command common.GameSpyCommand) {
+		if command.OtherValues["gamename"] == PMDGameName {
+			session.pmdLogin(command)
+			return
+		}
+		session.login(command)
+	})
 	commands = session.handleCommand("wl:exlogin", commands, session.exLogin)
 	commands = session.ignoreCommand("logout", commands)
 
