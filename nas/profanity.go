@@ -122,42 +122,25 @@ func handleAuthProfanityEndpoint(w http.ResponseWriter, r *http.Request) {
 		wordsDefaultEncoding = "UTF-16LE"
 	}
 
-	if wencValues, ok := form["wenc"]; ok {
-		// It's okay for this to error, the real server
-		// just falls back to the default encoding in
-		// this case even if it cant properly handle it
-		wencDecoded, err := common.Base64DwcEncoding.DecodeString(string(wencValues[0]))
-		if err == nil {
-			wordsEncoding = string(wencDecoded)
-		}
+	// parseAuthRequest has already base64-decoded every field.
+	if wenc, ok := form["wenc"]; ok {
+		// The real server falls back to the default encoding for unknown values
+		wordsEncoding = string(wenc)
 	}
 
 	if wordsEncoding != "UTF-8" && wordsEncoding != "UTF-16LE" && wordsEncoding != "UTF-16BE" {
 		wordsEncoding = wordsDefaultEncoding
 	}
 
-	// It's okay for this to not exist/be valid, the real
-	// server will just treat the missing input as a single
-	// non-profane word
-	wordsBytes := []byte{}
-	if wordsValues, ok := form["words"]; ok {
-		wordsDecoded, err := common.Base64DwcEncoding.DecodeString(string(wordsValues[0]))
-		if err == nil {
-			wordsBytes = wordsDecoded
-		}
-	}
+	// It's okay for this to not exist, the real server will
+	// just treat the missing input as a single non-profane word
+	wordsBytes := form["words"]
 
 	// This field is entirely optional, unsure what
 	// specifically it does. Adds extra data to the
 	// reply, probably used for handling the word
 	// list differently for different regions?
-	var wordsRegion string
-	if wordsRegionValues, ok := form["wregion"]; ok {
-		wordsRegionDecoded, err := common.Base64DwcEncoding.DecodeString(string(wordsRegionValues[0]))
-		if err == nil {
-			wordsRegion = string(wordsRegionDecoded)
-		}
-	}
+	wordsRegion := string(form["wregion"])
 
 	var words string
 	switch wordsEncoding {
