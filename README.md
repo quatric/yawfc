@@ -31,7 +31,9 @@ You will need:
    on each date in `acww/schedule.go`, yearly. The letter serial is kept in `axing/state.json`; set it to the
    last serial players received when moving servers, or they will skip the next letter. New letters are
    reported as the `acww_letter` event (add it to a `<webhook>` to announce them on Discord).
-7. For PMD: Adventure Squad, build `pmdungeon` with `go build ./pmdungeon` and run it with the flags shown in
+7. Metal Torrent (DSiWare, `gokuidsi`) uses secure Sake over HTTPS, so players need a ROM patched with
+   WfcPatcher in its default NoSSL mode. Its online ranking is the `topscore` table.
+8. For PMD: Adventure Squad, build `pmdungeon` with `go build ./pmdungeon` and run it with the flags shown in
    `pmdungeon/pmdungeon.service`. It creates its SQLite database on first start.
 
 ## License
