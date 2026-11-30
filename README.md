@@ -1,5 +1,13 @@
-# WiiLink WFC
-WiiLink Wi-Fi Connection is an open source server replacement for the late Nintendo Wi-Fi Connection, supporting both Nintendo DS and Wii games. This repository contains the server-side source code.
+# YAWFC — Yet Another Wi-Fi Connection Revival
+YAWFC is a server replacement for the late Nintendo Wi-Fi Connection, forked from [WiiLink WFC](https://github.com/WiiLink24/wfc-server).
+
+> [!IMPORTANT]
+> This project is **only** for games and features that are **not** supported by any other revival (Wiimmfi, WiiLink WFC, etc.).
+> If your game already works on an existing revival, use that revival instead. Please don't report issues here for games other revivals already support.
+
+Currently this covers the online modes of:
+- Mario vs. Donkey Kong: March of the Minis (DS)
+- Mario vs. Donkey Kong: Mini-Land Mayhem! (DS)
 
 ## Setup
 You will need:
@@ -7,5 +15,9 @@ You will need:
 
 1. Create a PostgreSQL database. Note the database name, username, and password.
 2. Use the `schema.sql` found in the root of this repo and import it into your PostgreSQL database.
-3. Copy `config-example.xml` to `config.xml` and insert all the correct data.
+3. Copy `config_example.xml` to `config.xml` and insert all the correct data. Set `apiSecret` to a real value, or the API endpoints will refuse all requests.
 4. Run `go build`. The resulting executable `wwfc` is the executable of the server.
+5. For Mini-Land Mayhem, apply `seed_mlm.sql` to the database after the schema.
+
+## License
+AGPL-3.0, the same as the upstream WiiLink WFC server. See `LICENSE`.

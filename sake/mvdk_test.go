@@ -1,3 +1,8 @@
+//go:build integration
+
+// The sake package loads game_list.tsv at init, so run from the repo root:
+//   go test -tags integration -c -o sake.test ./sake && ./sake.test
+
 package sake
 
 import (
