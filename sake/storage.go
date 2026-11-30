@@ -4,6 +4,7 @@ import (
 	"encoding/xml"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"wwfc/common"
 	"wwfc/database"
@@ -569,9 +570,27 @@ func getInputFields(moduleName string, request StorageRequestCommon, table *Sake
 
 func fillResponseValues(moduleName string, profileId uint32, table *SakeTable, records []database.SakeRecord, request StorageRequestCommon) (ArrayOfArrayOfRecordValue, Result) {
 	var response ArrayOfArrayOfRecordValue
+	var myRatings map[int32]int16
+	if slices.Contains(request.Fields.String, "my_rating") && len(records) > 0 {
+		ids := make([]int32, len(records))
+		for i, r := range records {
+			ids[i] = r.RecordId
+		}
+		var err error
+		if myRatings, err = db.GetSakeRatings(int(request.GameID), database.SakeRatingTable(int(request.GameID), request.TableID), int32(profileId), ids); err != nil {
+			logging.Error(moduleName, "Failed to look up my_rating:", err)
+		}
+	}
 	for _, record := range records {
 		valueArray := ArrayOfRecordValue{}
 		for _, field := range request.Fields.String {
+			if field == "my_rating" && myRatings != nil {
+				valueArray.RecordValues = append(valueArray.RecordValues, RecordValue{Value: CommonValue{
+					XMLName: xml.Name{Local: "byteValue"},
+					Value:   strconv.Itoa(int(myRatings[record.RecordId])),
+				}})
+				continue
+			}
 			if field == "ownerid" {
 				valueArray.RecordValues = append(valueArray.RecordValues, RecordValue{Value: CommonValue{
 					XMLName: xml.Name{Local: "intValue"},

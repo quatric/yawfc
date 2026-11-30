@@ -87,7 +87,7 @@ type SakeTable struct {
 var TableDefinitions = map[string]SakeTable{
 	// Mario vs. Donkey Kong: Mini-Land Mayhem. Tables, fields and access patterns from overlay 0.
 	"playgroundds/tblPlayerInfo":         mlmTable(OwnerTypeProfile, 1),
-	"playgroundds/tblMapInfo":            mlmTable(OwnerTypeProfile, 0),
+	"playgroundds/tblMapInfo":            mlmMapTable(),
 	"playgroundds/tblApproval":           mlmTable(OwnerTypeProfile, 0),
 	"playgroundds/tblFavorites":          mlmTable(OwnerTypeProfile, 0),
 	"playgroundds/tblOffensiveMap":       mlmTable(OwnerTypeProfile, 0),
@@ -107,7 +107,7 @@ var TableDefinitions = map[string]SakeTable{
 
 	// Mario vs. Donkey Kong: Minis March Again! (DSiWare). Tables and fields from the ROM's Sake strings.
 	"mvsdk25ds/tblPlayerInfo":   mlmTable(OwnerTypeProfile, 1),
-	"mvsdk25ds/tblMapInfo":      mlmTable(OwnerTypeProfile, 0),
+	"mvsdk25ds/tblMapInfo":      mlmMapTable(),
 	"mvsdk25ds/tblApproval":     mlmTable(OwnerTypeProfile, 0),
 	"mvsdk25ds/tblOffensiveMap": mlmTable(OwnerTypeProfile, 0),
 	"mvsdk25ds/tblRegionInfo":   mlmTable(OwnerTypeBackend, 0),
@@ -311,13 +311,20 @@ var mlmFieldTypes = func() map[string]database.SakeFieldType {
 	return t
 }()
 
+// Level tables take ratings through RateRecord, which keeps num_ratings/average_rating itself.
+func mlmMapTable() SakeTable {
+	t := mlmTable(OwnerTypeProfile, 0)
+	t.Rateable = RateableYes
+	return t
+}
+
 func mlmTable(owner OwnerType, limitPerOwner int) SakeTable {
 	perm := Permission(PermissionAllowed)
 	if owner == OwnerTypeBackend {
 		perm = PermissionDenied
 	}
 	return SakeTable{
-		Rateable:          RateableNo, // ratings go through RateRecord, which keeps num_ratings/average_rating itself
+		Rateable:          RateableNo,
 		OwnerType:         owner,
 		PublicPermCreate:  perm,
 		PublicPermRead:    PermissionAllowed,

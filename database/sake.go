@@ -3,6 +3,7 @@ package database
 import (
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"wwfc/common"
 	"wwfc/filter"
@@ -77,14 +78,16 @@ const (
 		WHERE owner_id = $1`
 )
 
-// Virtual "join" tables Mini-Land Mayhem (playgroundds) searches. GameSpy served these as server-side
-// views; here each is a subquery over sake_records with the same columns, so the normal filter, sort
-// and paging code applies unchanged. $1 = game id, $2 = the virtual table name.
+// Virtual tables GameSpy served as server-side views, keyed "<game id>/<table>"; here each is a subquery
+// over sake_records with the same columns, so the normal filter, sort and paging code applies unchanged.
+// $1 = game id, $2 = the virtual table name.
 // shortcut: approval_flag defaults to 1 (approved) because there is no moderation queue yet.
 var sakeVirtualTables = map[string]string{
-	"tblJoinMapPlayerInfo": `
+	// Mini-Land Mayhem (playgroundds)
+	"2999/tblJoinMapPlayerInfo": `
 		SELECT m.game_id, $2::varchar AS table_id, m.record_id, m.owner_id,
-			'{"approval_flag": {"type": 2, "value": "1"}, "num_contestwins": {"type": 2, "value": "0"}}'::jsonb
+			'{"approval_flag": {"type": 2, "value": "1"}, "num_contestwins": {"type": 2, "value": "0"},
+			  "num_ratings": {"type": 2, "value": "0"}, "average_rating": {"type": 3, "value": "0"}}'::jsonb
 			|| COALESCE(p.fields, '{}'::jsonb)
 			|| jsonb_strip_nulls(jsonb_build_object('author_name', p.fields->'player_name'))
 			|| m.fields
@@ -95,7 +98,7 @@ var sakeVirtualTables = map[string]string{
 			AND a.record_id::text = m.fields->'approval_recordid'->>'value'
 		WHERE m.game_id = $1 AND m.table_id = 'tblMapInfo'`,
 
-	"tblJoinPlayerFavorites": `
+	"2999/tblJoinPlayerFavorites": `
 		SELECT p.game_id, $2::varchar AS table_id, p.record_id, p.owner_id,
 			'{"num_contestwins": {"type": 2, "value": "0"}}'::jsonb || p.fields
 			|| jsonb_build_object('num_fans', jsonb_build_object('type', 2, 'value', (
@@ -106,7 +109,7 @@ var sakeVirtualTables = map[string]string{
 		WHERE p.game_id = $1 AND p.table_id = 'tblPlayerInfo'`,
 
 	// shortcut: download counts are not tracked yet, so *_downloads are 0 and lifetime_* equal cum_*.
-	"tblJoinPlayerAllStats": `
+	"2999/tblJoinPlayerAllStats": `
 		SELECT p.game_id, $2::varchar AS table_id, p.record_id, p.owner_id,
 			'{"num_contestwins": {"type": 2, "value": "0"}}'::jsonb || p.fields || jsonb_build_object(
 				'cum_num_ratings', jsonb_build_object('type', 2, 'value', s.n::text),
@@ -127,6 +130,30 @@ var sakeVirtualTables = map[string]string{
 			) r
 		) s
 		WHERE p.game_id = $1 AND p.table_id = 'tblPlayerInfo'`,
+
+	// Minis March Again! (mvsdk25ds) lists other players' levels through tblApproval rows, which GameSpy
+	// created on approval; the game never creates them. One row per level, same record id as the level.
+	"2448/tblApproval": `
+		SELECT m.game_id, $2::varchar AS table_id, m.record_id, m.owner_id,
+			'{"num_ratings": {"type": 2, "value": "0"}, "average_rating": {"type": 3, "value": "0"}}'::jsonb
+			|| m.fields
+			|| jsonb_build_object(
+				'map_recordid', jsonb_build_object('type', 2, 'value', m.record_id::text),
+				'approval_flag', jsonb_build_object('type', 2, 'value',
+					CASE WHEN m.fields->'private'->>'value' IN ('1', 'true') THEN '0' ELSE '1' END)) AS fields
+		FROM sake_records m
+		WHERE m.game_id = $1 AND m.table_id = 'tblMapInfo'`,
+}
+
+// Virtual tables whose record ids are tblMapInfo record ids, so rating one rates the level.
+var sakeRatesMapInfo = map[string]bool{"2999/tblJoinMapPlayerInfo": true, "2448/tblApproval": true}
+
+// SakeRatingTable is the table a RateRecord on tableId actually rates.
+func SakeRatingTable(gameId int, tableId string) string {
+	if sakeRatesMapInfo[strconv.Itoa(gameId)+"/"+tableId] {
+		return "tblMapInfo"
+	}
+	return tableId
 }
 
 var (
@@ -159,7 +186,7 @@ func (c *Connection) GetSakeRecords(gameId int, ownerIds []int32, tableId string
 	}
 
 	query := getSakeRecordsQuery
-	if sub, ok := sakeVirtualTables[tableId]; ok {
+	if sub, ok := sakeVirtualTables[strconv.Itoa(gameId)+"/"+tableId]; ok {
 		query = strings.Replace(query, "FROM sake_records", "FROM ("+sub+") sake_records", 1)
 	}
 	if filterExpr != "" {
