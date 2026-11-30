@@ -26,6 +26,9 @@ var mlmFilters = []string{
 	"(approval_flag & 3 = 1) and (ownerid != 5) and (POWER(2, region - 1) & 7 != 0) and (num_ratings >= 5)",
 	"(approval_flag & 3 = 1) and (ownerid != 5) and (POWER(2, region - 1) & 7 != 0) and (kit = 2)",
 	"mapid = 7",
+	// Metal Torrent (gokuidsi): ranking per game type, "%s%03d"
+	"gametype = 001",
+	"gametype = 012",
 }
 
 func TestMLMFilters(t *testing.T) {

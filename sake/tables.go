@@ -113,6 +113,19 @@ var TableDefinitions = map[string]SakeTable{
 	"mvsdk25ds/tblRegionInfo":   mlmTable(OwnerTypeBackend, 0),
 	"mvsdk25ds/tblNintendoMap":  mlmTable(OwnerTypeBackend, 0),
 
+	// Metal Torrent (DSiWare, secure Sake: needs a NoSSL-patched ROM). Online rankings: one table,
+	// written with gametype and score (score + 0x80000000, so signed order is score order),
+	// read per game type. Other fields the game asks for are accepted and default to 0.
+	"gokuidsi/topscore": {
+		Rateable:          RateableNo,
+		OwnerType:         OwnerTypeProfile,
+		PublicPermCreate:  PermissionAllowed,
+		PublicPermRead:    PermissionAllowed,
+		OwnerPermUpdate:   PermissionAllowed,
+		OwnerPermDelete:   PermissionAllowed,
+		MissingFieldTypes: map[string]database.SakeFieldType{"gametype": database.SakeFieldTypeInt, "score": database.SakeFieldTypeInt},
+	},
+
 	// Mario vs. Donkey Kong 2: Nintendo's curated levels. Seeded by the server (backend-owned),
 	// readable by everyone, never created/changed/deleted by players.
 	"mmvdkds/tblNintendoMap": {
