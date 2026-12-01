@@ -13,8 +13,10 @@ type GameInfo struct {
 	Name             string
 	SecretKey        string
 	GameStatsVersion int
-	GameStatsKey     string
-	Description      string
+	GameStatsKey     string // 20-character salt
+	// Hex x, y, z and checksum secret (8 digits each) that scramble get2/put2 data; may be empty.
+	GameStatsConstants string
+	Description        string
 }
 
 var (
@@ -112,13 +114,20 @@ func ReadGameList() {
 			}
 		}
 
+		// Column 6 is the 20-character key, optionally followed by the 32 hex digits of constants.
+		gsKey, gsConstants := entry[5], ""
+		if len(gsKey) > 20 {
+			gsKey, gsConstants = gsKey[:20], gsKey[20:]
+		}
+
 		gameList = append(gameList, GameInfo{
-			GameID:           gameId,
-			Name:             entry[1],
-			SecretKey:        entry[3],
-			GameStatsVersion: gameStatsVer,
-			GameStatsKey:     entry[5],
-			Description:      entry[0],
+			GameID:             gameId,
+			Name:               entry[1],
+			SecretKey:          entry[3],
+			GameStatsVersion:   gameStatsVer,
+			GameStatsKey:       gsKey,
+			GameStatsConstants: gsConstants,
+			Description:        entry[0],
 		})
 
 		// Create lookup tables
