@@ -50,6 +50,7 @@ func HandleWebRequest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var response []byte
+	exact := false
 
 	hash := query.Get("hash")
 	token := calculateToken(r.URL, r.Host)
@@ -70,14 +71,16 @@ func HandleWebRequest(w http.ResponseWriter, r *http.Request) {
 
 		switch subPath {
 		case "/web/client/get2.asp":
-			response = handleGet2(game, query)
+			response, exact = handleGet2(game, query)
 
 		default:
 			logging.Warn(moduleName, "Unhandled path:", aurora.Cyan(subPath))
 		}
 
-		// Padding to appease DWC
-		response = append(response, make([]byte, 13)...)
+		// Padding to appease DWC, unless the reply already follows the real server's format
+		if !exact {
+			response = append(response, make([]byte, 13)...)
+		}
 
 		if game.GameStatsVersion > 1 {
 			// SHA-1 hash GamestatsKey + base64(data) + GameStatsKey
@@ -151,16 +154,17 @@ func decodeWebData(game *common.GameInfo, b64 string) []byte {
 
 // get2 request: checksum, pid, length, region, category, mode, mode data size, mode data.
 // shortcut: no rankings are stored yet, so every get2 answers with zero rows.
-func handleGet2(game *common.GameInfo, query url.Values) []byte {
+func handleGet2(game *common.GameInfo, query url.Values) (reply []byte, exact bool) {
 	mode := uint32(1)
 	if data := decodeWebData(game, query.Get("data")); len(data) >= 28 {
 		mode = binary.LittleEndian.Uint32(data[20:])
+		exact = true
 	}
 
 	data := binary.LittleEndian.AppendUint32([]byte{}, mode)
 	data = binary.LittleEndian.AppendUint32(data, 0) // row count
 	data = binary.LittleEndian.AppendUint32(data, 0) // total rows
-	return data
+	return data, exact
 }
 
 func replyHTTPError(w http.ResponseWriter, errorCode int, errorString string) {
