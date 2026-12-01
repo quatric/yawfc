@@ -155,16 +155,28 @@ func decodeWebData(game *common.GameInfo, b64 string) []byte {
 // get2 request: checksum, pid, length, region, category, mode, mode data size, mode data.
 // shortcut: no rankings are stored yet, so every get2 answers with zero rows.
 func handleGet2(game *common.GameInfo, query url.Values) (reply []byte, exact bool) {
-	mode := uint32(1)
+	mode, pid := uint32(1), uint32(0)
 	if data := decodeWebData(game, query.Get("data")); len(data) >= 28 {
+		pid = binary.LittleEndian.Uint32(data[4:])
 		mode = binary.LittleEndian.Uint32(data[20:])
 		exact = true
 	}
 
+	// Modes 2 to 5 ("nearby", "friends", ...) always lead with the player's own row, a blank one when
+	// they have no score: order 1, pid, score 0, region 0xFFFFFFFF, updated 0, no data.
+	rows := uint32(0)
+	var own []byte
+	if exact && mode >= 2 && mode <= 5 {
+		rows = 1
+		for _, v := range []uint32{1, pid, 0, 0xFFFFFFFF, 0, 0} {
+			own = binary.LittleEndian.AppendUint32(own, v)
+		}
+	}
+
 	data := binary.LittleEndian.AppendUint32([]byte{}, mode)
-	data = binary.LittleEndian.AppendUint32(data, 0) // row count
-	data = binary.LittleEndian.AppendUint32(data, 0) // total rows
-	return data, exact
+	data = binary.LittleEndian.AppendUint32(data, rows) // row count
+	data = binary.LittleEndian.AppendUint32(data, 0)    // total rows, not counting the player's own
+	return append(data, own...), exact
 }
 
 func replyHTTPError(w http.ResponseWriter, errorCode int, errorString string) {
