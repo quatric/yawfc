@@ -393,8 +393,39 @@ def yaz0_decompress(src):
 
 
 # code files, also when stored compressed under their own extension (StaticR.rel.szs etc.)
-WII_CODE = re.compile(r"\.(rel|dol|rso|sel)(\.(szs|yaz0))?$", re.I)
-WII_DONE = ".done-wii3"  # bumped when Yaz0/.szs/.rso support came in, so older dumps get a top-up pass
+WII_CODE = re.compile(r"\.(rel|dol|rso|sel|elf)(\.(szs|yaz0))?$", re.I)
+# archives that may hold RELs: "rel" in the name (RELS.arc, rels.arc) or inside a rels/ folder
+WII_REL_ARC = re.compile(r"(rel[^/]*|(^|/)rels?/[^/]*)\.(arc|szs|carc|u8|rarc)$", re.I)
+WII_DONE = ".done-wii4"  # bumped with each new kind of file, so older dumps get a top-up pass
+
+
+def is_rel(b):
+    """REL module header: unlinked (next/prev 0), sane section table, version 1-3."""
+    if len(b) < 0x40:
+        return False
+    _, nxt, prv, nsec, soff, _, _, ver = struct.unpack_from(">8I", b)
+    return nxt == prv == 0 and 1 <= nsec <= 0x100 and 1 <= ver <= 3 and 0x40 <= soff <= len(b) - nsec * 8
+
+
+def arc_files(b):
+    """(name, data) for every file in a U8 or RARC archive (Yaz0 already removed)."""
+    if b[:4] == b"\x55\xAA\x38\x2D":  # U8
+        root = struct.unpack_from(">I", b, 4)[0]
+        count = struct.unpack_from(">I", b, root + 8)[0]
+        names = root + count * 12
+        for i in range(1, count):
+            t, off, size = struct.unpack_from(">III", b, root + i * 12)
+            if not t >> 24:
+                yield b[names + (t & 0xFFFFFF):].split(b"\0", 1)[0].decode("latin-1"), b[off:off + size]
+    elif b[:4] == b"RARC":
+        data = 0x20 + struct.unpack_from(">I", b, 0x0C)[0]
+        _, _, count, ents, _, strs = struct.unpack_from(">6I", b, 0x20)
+        for i in range(count):
+            _, _, flags, name, off, size = struct.unpack_from(">HHHHII", b, 0x20 + ents + i * 20)
+            if not flags >> 8 & 2:  # not a directory
+                blob = b[data + off:data + off + size]
+                yield b[0x20 + strs + name:].split(b"\0", 1)[0].decode("latin-1"), \
+                    yaz0_decompress(blob) if blob[:4] == b"Yaz0" else blob
 
 
 def dump_wii(parts, rel, out, ckey):
@@ -416,16 +447,24 @@ def dump_wii(parts, rel, out, ckey):
     n = 0
     for path, off, size in files:
         m = WII_CODE.search(path)
-        if not m:
-            continue
-        dest = os.path.join(d, safe(path[:m.end(1)]))  # foo.rel.szs is saved as foo.rel
-        n += 1
-        if os.path.exists(dest):
-            continue
-        data = read(off, size)
-        write_atomic(dest, yaz0_decompress(data) if data[:4] == b"Yaz0" else data)
+        if m:
+            dest = os.path.join(d, safe(path[:m.end(1)]))  # foo.rel.szs is saved as foo.rel
+            if not os.path.exists(dest):
+                data = read(off, size)
+                data = yaz0_decompress(data) if data[:4] == b"Yaz0" else data
+                if m.group(1).lower() == "elf" and data[:4] != b"\x7fELF":
+                    continue
+                write_atomic(dest, data)
+            n += 1
+        elif WII_REL_ARC.search(path):
+            data = read(off, size)
+            data = yaz0_decompress(data) if data[:4] == b"Yaz0" else data
+            for name, blob in arc_files(data):
+                if name.lower().endswith(".rel") and is_rel(blob):  # only real RELs out of archives
+                    write_atomic(os.path.join(d, safe(f"{path}__{name}")), blob)
+                    n += 1
     finish(d, WII_DONE)
-    return f"{gid} main.dol + {n} rel/dol"
+    return f"{gid} main.dol + {n} code files"
 
 
 # ---------- WADs (WiiWare, Virtual Console, channels) ----------
