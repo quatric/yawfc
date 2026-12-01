@@ -250,17 +250,25 @@ func visibleRecords(table *SakeTable, profileId uint32, records []database.SakeR
 	return out
 }
 
-// sortRecords orders records by a Sake sort expression: "field [asc|desc]".
+// sortRecords orders records by a Sake sort expression: "field [asc|desc][, field [asc|desc]...]".
 // Integers/floats compare numerically, everything else (strings, timestamps) lexically.
 func sortRecords(records []database.SakeRecord, expr string) {
-	parts := strings.Fields(expr)
-	if len(parts) == 0 {
+	type key struct {
+		field string
+		desc  bool
+	}
+	var keys []key
+	for _, part := range strings.Split(expr, ",") {
+		p := strings.Fields(part)
+		if len(p) > 0 {
+			keys = append(keys, key{p[0], len(p) > 1 && strings.EqualFold(p[1], "desc")})
+		}
+	}
+	if len(keys) == 0 {
 		return
 	}
-	field := parts[0]
-	desc := len(parts) > 1 && strings.EqualFold(parts[1], "desc")
 
-	value := func(r database.SakeRecord) (string, bool) {
+	value := func(r database.SakeRecord, field string) (string, bool) {
 		switch field {
 		case "ownerid":
 			return strconv.Itoa(int(r.OwnerId)), true
@@ -271,26 +279,42 @@ func sortRecords(records []database.SakeRecord, expr string) {
 		return f.Value, ok
 	}
 
-	sort.SliceStable(records, func(l, r int) bool {
-		lv, lok := value(records[l])
-		rv, rok := value(records[r])
-		if !lok || !rok {
-			// Records missing the field sort last regardless of direction.
-			return lok && !rok
+	// cmp returns <0, 0 or >0; records missing the field sort last regardless of direction.
+	cmp := func(a, b database.SakeRecord, k key) int {
+		av, aok := value(a, k.field)
+		bv, bok := value(b, k.field)
+		if !aok || !bok {
+			switch {
+			case aok:
+				return -1
+			case bok:
+				return 1
+			}
+			return 0
 		}
-		less := lv < rv
-		if lf, err := strconv.ParseFloat(lv, 64); err == nil {
-			if rf, err := strconv.ParseFloat(rv, 64); err == nil {
-				less = lf < rf
-				if desc {
-					return lf > rf
+		c := strings.Compare(av, bv)
+		if af, err := strconv.ParseFloat(av, 64); err == nil {
+			if bf, err := strconv.ParseFloat(bv, 64); err == nil {
+				c = 0
+				if af < bf {
+					c = -1
+				} else if af > bf {
+					c = 1
 				}
-				return less
 			}
 		}
-		if desc {
-			return lv > rv
+		if k.desc {
+			c = -c
 		}
-		return less
+		return c
+	}
+
+	sort.SliceStable(records, func(l, r int) bool {
+		for _, k := range keys {
+			if c := cmp(records[l], records[r], k); c != 0 {
+				return c < 0
+			}
+		}
+		return false
 	})
 }

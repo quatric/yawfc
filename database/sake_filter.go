@@ -84,6 +84,9 @@ func (e *expression) filterSwitchOperator(node *filter.TreeNode, val1 *filter.Op
 	case ">", "<", ">=", "<=", "+", "-", "&", "|", "^", "<<", ">>":
 		e.filterAppendMathOperator(strings.ToLower(val1.Operator), node.Items())
 
+	case "like":
+		e.filterAppendLike(node.Items())
+
 	case "and":
 		e.filterAppendAnd(node.Items())
 	case "or":
@@ -154,16 +157,40 @@ func (e *expression) filterAppendOperator(operator string, args []*filter.TreeNo
 	e.query += " )"
 }
 
+// SQL LIKE is case-insensitive in the GameSpy backend, so use ILIKE.
+func (e *expression) filterAppendLike(args []*filter.TreeNode) {
+	if len(args) != 2 {
+		panic("operator requires exactly 2 arguments")
+	}
+	e.query += "( ("
+	e.filterAppendNode(args[0])
+	e.query += ")::varchar ILIKE ("
+	e.filterAppendNode(args[1])
+	e.query += ")::varchar )"
+}
+
 func (e *expression) filterAppendMathOperator(operator string, args []*filter.TreeNode) {
 	cnt := len(args)
 	if cnt != 2 {
 		panic("operator requires exactly 2 arguments")
 	}
 	e.query += "( ("
-	e.filterAppendNode(args[0])
+	e.filterAppendMathArg(args[0])
 	e.query += ")::bigint " + operator + " ("
-	e.filterAppendNode(args[1])
+	e.filterAppendMathArg(args[1])
 	e.query += ")::bigint )"
+}
+
+// A SUBSTRING operand is a byte of a bitmap string ("SUBSTRING(country, 5, 1) & 32"), so use its
+// character code rather than parsing it as a number.
+func (e *expression) filterAppendMathArg(node *filter.TreeNode) {
+	if f, ok := node.Value.(*filter.FuncToken); ok && strings.EqualFold(f.Name, "substring") {
+		e.query += "ascii("
+		e.filterAppendNode(node)
+		e.query += ")"
+		return
+	}
+	e.filterAppendNode(node)
 }
 
 func (e *expression) filterAppendFuncSubstring(token *filter.FuncToken) {
@@ -175,9 +202,9 @@ func (e *expression) filterAppendFuncSubstring(token *filter.FuncToken) {
 	e.filterAppendRoot(token.Arguments[0])
 	e.query += ", ("
 	e.filterAppendRoot(token.Arguments[1])
-	e.query += ")::bigint, ("
+	e.query += ")::integer, ("
 	e.filterAppendRoot(token.Arguments[2])
-	e.query += ")::bigint )"
+	e.query += ")::integer )"
 }
 
 // POWER(base, exp), used by Mini-Land Mayhem for region bitmasks: "POWER(2, region - 1) & 7 != 0".

@@ -2,6 +2,7 @@ package database
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"wwfc/filter"
 )
@@ -35,4 +36,20 @@ func TestSakeFilter(t *testing.T) {
 
 	// Random complex filter I made up
 	testGenerateFilter(t, "gameid = 1687 and (test = 'aaa' or (DROP = 100000) and ((((UPDATE != 4))))) or (1 = 2 + 7  &   SELECT - 9)")
+}
+
+func TestSakeFilterJam(t *testing.T) {
+	for expr, want := range map[string]string{
+		"song_name like '%%abc%%' AND SUBSTRING(country, 5, 1) & 32 > 0": "ILIKE",
+		"SUBSTRING(country, 5, 1) & 32 > 0":                              "ascii(SUBSTRING(",
+	} {
+		tree, err := filter.Parse(expr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		q, err := createSqlFilter(nil, tree)
+		if err != nil || !strings.Contains(q, want) {
+			t.Errorf("%q -> %q, %v; want %q", expr, q, err, want)
+		}
+	}
 }
