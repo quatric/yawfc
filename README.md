@@ -7,11 +7,16 @@
 YAWFC is a server replacement for the late Nintendo Wi-Fi Connection, forked from [WiiLink WFC](https://github.com/WiiLink24/wfc-server).
 
 Currently this covers the online modes of:
+- Animal Crossing: Wild World (DS): Nintendo's letters
 - Mario vs. Donkey Kong: March of the Minis (DS)
 - Mario vs. Donkey Kong: Mini-Land Mayhem! (DS)
+- Mario vs. Donkey Kong: Minis March Again! (DSiWare)
+- Metal Torrent (DSiWare): online ranking
 - MotoHeroz (WiiWare): online events, leaderboards and ghosts
 - Pokémon Mystery Dungeon: Adventure Squad (WiiWare), with its game services served by [`pmdungeon/`](pmdungeon/),
   a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0)
+- Rabbids Channel (Wii), through Ubisoft's Quazal Rendez-Vous ([`rv/`](rv/))
+- Raving Rabbids: Travel in Time (Wii): login only so far, friends and matchmaking are not done yet
 
 Games that another revival already supports are handed to that revival instead: the `gameRoutes` section of
 `config.xml` maps a game code prefix to an upstream server. A NAS login for a routed game is forwarded there, and
