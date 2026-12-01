@@ -128,6 +128,48 @@ def write_atomic(dest, data):
 
 # ---------- DS ----------
 
+def lz_decompress(src):
+    """Forward LZ77 type 0x10 (LZ10) or 0x11 (LZ11), as some games use for whole overlays
+    (Clubhouse Games / 42 All-Time Classics). Returns None unless src is exactly such a stream,
+    so plain code that merely starts with 0x10/0x11 is left alone."""
+    if len(src) < 8 or src[0] not in (0x10, 0x11):
+        return None
+    t, n, i = src[0], int.from_bytes(src[1:4], "little"), 4
+    if n == 0:
+        n, i = int.from_bytes(src[4:8], "little"), 8
+    if not len(src) < n <= len(src) * 16:
+        return None
+    out = bytearray()
+    try:
+        while len(out) < n:
+            flags = src[i]
+            i += 1
+            for b in range(8):
+                if len(out) >= n:
+                    break
+                if not flags & (0x80 >> b):
+                    out.append(src[i])
+                    i += 1
+                    continue
+                if t == 0x10:
+                    ln, d, i = (src[i] >> 4) + 3, ((src[i] & 0xF) << 8 | src[i + 1]) + 1, i + 2
+                elif src[i] >> 4 == 0:
+                    ln = ((src[i] & 0xF) << 4 | src[i + 1] >> 4) + 0x11
+                    d, i = ((src[i + 1] & 0xF) << 8 | src[i + 2]) + 1, i + 3
+                elif src[i] >> 4 == 1:
+                    ln = ((src[i] & 0xF) << 12 | src[i + 1] << 4 | src[i + 2] >> 4) + 0x111
+                    d, i = ((src[i + 2] & 0xF) << 8 | src[i + 3]) + 1, i + 4
+                else:
+                    ln, d, i = (src[i] >> 4) + 1, ((src[i] & 0xF) << 8 | src[i + 1]) + 1, i + 2
+                if d > len(out):
+                    return None
+                for _ in range(ln):
+                    out.append(out[-d])
+    except IndexError:
+        return None
+    return bytes(out[:n]) if len(src) - i < 32 else None  # stream must fill the file (bar padding)
+
+
 def blz_decompress(data):
     """Backward-LZ (CUE BLZ) as used for ARM9 static modules."""
     hdr, inc_len = struct.unpack_from("<II", data, len(data) - 8)
@@ -219,6 +261,8 @@ def dump_ds(f, rel, out):
                 data = at(start, size)
                 if flags >> 24 & 1:
                     data = blz_decompress(data)
+                else:
+                    data = lz_decompress(data) or data
                 write_atomic(os.path.join(d, f"overlay9_{oid:04d}.bin"), data)
             if hdr[0x12] & 2:  # DSi-enhanced / DSi-exclusive: ARM9i sits after the NTR area
                 i_off, _, _, i_size = struct.unpack_from("<4I", hdr, 0x1C0)
