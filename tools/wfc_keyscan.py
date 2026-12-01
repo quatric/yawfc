@@ -90,36 +90,61 @@ def sake_names(strings):
     return list(out)
 
 
-MAX_ID = 8000  # game_list.tsv tops out at 3300
+MAX_ID = 4000  # game IDs are 4-digit; game_list.tsv tops out at 3300
 ID_ANCHOR = re.compile(rb"Gdb|[Ss]ake|SAKE")
 ARM9_BASES = (0x02000000, 0x02004000)  # DS, DSi
+RAM = (0x02000000, 0x02400000)
+
+
+def load_base(b):
+    """RAM address an overlay was linked for (the dump keeps no overlay table): the base under which the
+    most of its pointers land on the start of one of its own strings. Candidates come from a sampled vote,
+    the winner from a full count."""
+    starts = [m.start() for m in re.finditer(rb"(?<=\0)[\x20-\x7e]{4,}\0", b)]
+    ptrs = [w for w in struct.unpack_from(f"<{len(b) // 4}I", b) if RAM[0] <= w < RAM[1]]
+    if not starts or not ptrs:
+        return None
+    sample = starts[::max(1, len(starts) // 300)]
+    votes = collections.Counter(w - s for w in ptrs[::max(1, len(ptrs) // 20000)] for s in sample)
+    starts = set(starts)
+    score = {base: sum(w - base in starts for w in ptrs) for base, _ in votes.most_common(10)}
+    base = max(score, key=score.get)
+    return base if score[base] >= 3 else None
 
 
 def ds_gameid_hints(files, gamenames, secrets, taken):
-    """Low-confidence DS game-ID hints. The ID is a plain number in code, and as a bare constant it is
-    not distinctive (the known IDs also occur as unrelated constants in 5-40% of games), so only words in a
-    literal pool next to a pointer to the gamename, the secret key or a Sake/Gdb string are kept, minus other
-    games' IDs. Finds Mario Kart DS and Guinness; most games load the ID some other way.
-    shortcut: arm9 only and guessed load base; a real fix is tracing the DWC_GdbInitialize call."""
-    a9 = files.get("arm9.bin")
-    if not a9:
-        return []
-    targets = {m.start() for m in STR.finditer(a9)
-               if m.group().decode() in gamenames or ID_ANCHOR.search(m.group())}
-    targets |= {m.start() for m in re.finditer(rb"(?<![\x20-\x7e])[A-Za-z0-9]{6}(?![\x20-\x7e])", a9)
-                if m.group().decode() in secrets}
+    """DS game ID: the ID sits as a literal-pool word next to the arguments of the DWC/Sake init call,
+    i.e. a pointer to the gamename, the secret key or a Gdb/Sake log string. Pointers are resolved
+    against the ARM9 and every overlay (at its inferred load address); IDs of other games are dropped."""
+    ranges = []  # (ram start, data) per code file
+    for name, b in files.items():
+        if name == "arm9.bin":
+            ranges += [(base, b) for base in ARM9_BASES]
+        elif name.startswith("overlay9_") and (base := load_base(b)) is not None:
+            ranges.append((base, b))
+
+    def anchor(p):
+        for base, b in ranges:
+            if base <= p < base + len(b):
+                m = STR.match(b, p - base)
+                if m and (p - base == 0 or not 0x20 <= b[p - base - 1] <= 0x7E):
+                    s = m.group()
+                    if s.decode() in gamenames or s.decode() in secrets or ID_ANCHOR.search(s):
+                        return True
+        return False
+
     out = {}
     for name, b in sorted(files.items()):
         if not name.endswith(".bin"):
             continue
         words = struct.unpack_from(f"<{len(b) // 4}I", b)
-        for base in ARM9_BASES:
-            for i, w in enumerate(words):
-                if w - base in targets:
-                    for v in words[max(0, i - 6):i + 7]:
-                        if 0 < v <= MAX_ID and v not in taken:
-                            out[v] = None
-    return list(out)
+        for i, v in enumerate(words):
+            if 1000 <= v <= MAX_ID and v not in taken:
+                near = [abs(j - i) for j in range(max(0, i - 4), min(len(words), i + 5))
+                        if RAM[0] <= words[j] < RAM[1] and anchor(words[j])]
+                if near:
+                    out[v] = min(min(near), out.get(v, 9))
+    return sorted(out, key=out.get)  # closest to an anchor first
 
 
 def units(root, ckey):
@@ -167,7 +192,7 @@ def main():
 
     secrets = {r[3] for r in rows if r[3]}
     report = []
-    chk = {"secret": [0, 0], "gskey": [0, 0], "table": [0, 0], "DS gameid hint": [0, 0]}
+    chk = {"secret": [0, 0], "gskey": [0, 0], "table": [0, 0], "DS gameid": [0, 0]}
     for unit, blob, files in units(a.bins, ckey):
         r = scan(blob, games)
         if not (r["names"] or r["wfc"] or r["gs"]):
@@ -179,8 +204,7 @@ def main():
             status = "UNKNOWN_GAMENAME" + (" NEW_GSKEY" if new_gs else "")
             hints = ds_gameid_hints(files, games, secrets, all_ids) if r["sake"] else []
             report.append([unit, ",".join(sorted(set(new_gs.values()) - {""})), "", r["sake"], r["gamestats"],
-                           "", "", "", ",".join(sorted(new_gs)), ",".join(loose), "",
-                           ",".join(map(str, hints)), sake, status])
+                           "", "", "", ",".join(sorted(new_gs)), ",".join(loose), "", hints, sake, status])
             continue
         for name, cands in sorted(r["names"].items()):
             row = games[name]
@@ -199,17 +223,28 @@ def main():
             if not gskey and mine:
                 status.append("NEW_GSKEY")
             ids = ds_gameid_hints(files, games, secrets, all_ids - {gid}) if r["sake"] else []
-            if gid and r["sake"] and "arm9.bin" in files:
-                chk["DS gameid hint"][1] += 1
-                chk["DS gameid hint"][0] += gid in ids
             for t in tables.get(name, ()):
                 chk["table"][1] += 1
                 chk["table"][0] += t in r["sake_names"]
             if r["sake_names"] and name not in tables and r["sake"]:
                 status.append("NEW_TABLES")
             report.append([unit, name, row[0], r["sake"], r["gamestats"], secret, ",".join(sorted(cands)), gskey,
-                           ",".join(mine), ",".join(loose) if not gskey else "", row[2],
-                           ",".join(map(str, ids)), sake, " ".join(status)])
+                           ",".join(mine), ",".join(loose) if not gskey else "", row[2], ids, sake,
+                           " ".join(status)])
+
+    # a value hinted in 3+ different games is an SDK constant next to the same Gdb strings, not an ID
+    seen = collections.defaultdict(set)
+    for r in report:
+        for v in r[11]:
+            seen[v].add(r[1] or r[0])
+    for r in report:
+        r[11] = [v for v in r[11] if len(seen[v]) < 3]
+        if r[10] and r[0].startswith(("ds", "dsi")):
+            chk["DS gameid"][1] += r[3] is True
+            chk["DS gameid"][0] += r[3] is True and int(r[10]) in r[11]
+        elif r[1] and not r[10] and r[11]:
+            r[-1] = (r[-1] + " NEW_GAMEID").strip()
+        r[11] = ",".join(map(str, r[11]))
 
     with open(a.out, "w", newline="") as o:
         w = csv.writer(o, delimiter="\t")
