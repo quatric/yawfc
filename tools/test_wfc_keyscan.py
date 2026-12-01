@@ -23,6 +23,8 @@ from wfc_keyscan import net_info  # noqa: E402
 
 # TrackMania Wii: both gamestats clients; Mario Kart Wii's letterform; a revival host next to certificate noise
 n = net_info(b"\\getpdr\\\0/web/client/get2.asp\0letter_LZ.bin\0cod5-wii.lsg.mmp3.demonware.net\0www.thawte.com\0x.info")
-assert n == {"wfc": False, "gamestats": "tcp+http", "letterform": True,
+assert n == {"wfc": False, "gamestats": "tcp+http", "letterform": True, "dls1": False,
              "hosts": ["cod5-wii.lsg.mmp3.demonware.net"]}, n
+# DLS1: the DWC_Nd download URL
+assert net_info(b"https://%s/download\0")["dls1"]
 print("ok")
