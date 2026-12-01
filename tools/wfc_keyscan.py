@@ -36,6 +36,44 @@ def mixed(s, n=6):
     return sum(c.isupper() for c in s) >= n and sum(c.islower() for c in s) >= n
 
 
+GN_SUFFIX = re.compile(r"(ds|dsi|wii|dsam|wiiam|wiiw|wiiware)$")
+GN_SHAPE = re.compile(r"[A-Za-z0-9]{3,24}(ds|dsi|wii|dsam|wiiam|wiiw|wiiware)")
+PAIR_GAP = 400  # bytes between the gamename and secret literals (known pairs: 8-324)
+
+
+def gamename_like(g):
+    """Shaped like a DS/Wii gamename: platform suffix, a lowercase run before it, not a (plural) word,
+    not camelCase, not OpenSSL's "rsadsi". Rejects 7 of the 730 DS/Wii gamenames in game_list.tsv."""
+    pre = GN_SUFFIX.sub("", g)
+    return bool(GN_SHAPE.fullmatch(g) and re.search(r"[a-z]{3}", pre) and not re.search(r"[a-z][A-Z][a-z]", pre)
+                and g.lower() not in WORDS | {"rsadsi"} and not (g.endswith("s") and g.lower()[:-1] in WORDS))
+
+
+def secret_like(t, close=False):
+    """6 letters/digits with an uppercase letter plus a lowercase letter or digit (94% of known secrets);
+    lowercase + 2 digits ("lq8to9") only when right next to the gamename."""
+    if not SECRET.fullmatch(t) or t.lower() in WORDS:
+        return False
+    if any(c.isupper() for c in t):
+        return any(c.islower() or c.isdigit() for c in t)
+    return close and sum(c.isdigit() for c in t) >= 2 and any(c.isalpha() for c in t)
+
+
+def name_secret_pairs(strings):
+    """(gamename, secret) pairs found without game_list.tsv: DWC init's two literals sit close together
+    ("mariokartds\0yeJ3x8"). A gamename takes its nearest secret-shaped string when the next one is at
+    least twice as far; a secret claimed by two gamenames is dropped (tables of random strings)."""
+    pairs = set()
+    for k, (o, g) in enumerate(strings):
+        if gamename_like(g):
+            near = sorted((abs(p - o), t) for p, t in strings[max(0, k - 8):k + 9]
+                          if abs(p - o) <= PAIR_GAP and secret_like(t, abs(p - o) <= 16))
+            if near and (len(near) == 1 or near[1][0] >= 2 * near[0][0]):
+                pairs.add((g, near[0][1]))
+    by_s = collections.Counter(t for _, t in pairs)
+    return {(g, t) for g, t in pairs if by_s[t] == 1}
+
+
 def scan(blob, games):
     strings = [(m.start(), m.group().decode()) for m in STR.finditer(blob)]
     names = {}
@@ -61,6 +99,7 @@ def scan(blob, games):
     low = blob.lower()
     return {
         "names": names, "gs": gs, "gs_loose": loose, "sake_names": sake_names([s for _, s in strings]),
+        "pairs": name_secret_pairs(strings) if b"nintendowifi.net" in blob.lower() else set(),
         "sake": b"sakestorageserver" in low or b"sake.gs." in low,
         "gamestats": b"gamestats" in low,
         "wfc": b"nintendowifi.net" in low,
@@ -436,7 +475,7 @@ def main():
 
     secrets = {r[3] for r in rows if r[3]}
     report = []
-    chk = {"secret": [0, 0], "gskey": [0, 0], "table": [0, 0], "gameid": [0, 0]}
+    chk = {"secret": [0, 0], "gskey": [0, 0], "table": [0, 0], "gameid": [0, 0], "gamename+secret pair": [0, 0]}
     for unit, blob, files in units(a.bins, ckey):
         r = scan(blob, games)
         if not (r["names"] or r["wfc"] or r["gs"]):
@@ -444,7 +483,19 @@ def main():
         new_gs = {k: n for k, n in r["gs"].items() if k not in known_gs}
         loose = sorted(r["gs_loose"] - known_gs)
         sake = ",".join(r["sake_names"])
+        # gamename + secret pairs found without game_list.tsv
+        for g, t in sorted(r["pairs"]):
+            if g in games:
+                if games[g][3]:
+                    continue
+                r["names"].setdefault(g, set()).add(t)  # known gamename without a secret: NEW_SECRET below
+                continue
+            hints = gameid_hints(files, set(games) | {g}, secrets | {t}, all_ids, r["sake_names"]) if r["sake"] else []
+            report.append([unit, g, "", r["sake"], r["gamestats"], "", t, "",
+                           ",".join(k for k, n in new_gs.items() if n == g), "", "", hints, sake, "NEW_GAMENAME"])
         if not r["names"]:
+            if any(g not in games for g, _ in r["pairs"]) and not new_gs:
+                continue  # already reported as NEW_GAMENAME
             status = "UNKNOWN_GAMENAME" + (" NEW_GSKEY" if new_gs else "")
             hints = gameid_hints(files, games, secrets, all_ids, r["sake_names"]) if r["sake"] else []
             report.append([unit, ",".join(sorted(set(new_gs.values()) - {""})), "", r["sake"], r["gamestats"],
@@ -458,6 +509,9 @@ def main():
             if secret:
                 chk["secret"][1] += 1
                 chk["secret"][0] += secret in cands
+                if r["wfc"]:
+                    chk["gamename+secret pair"][1] += 1
+                    chk["gamename+secret pair"][0] += (name, secret) in r["pairs"]
             elif cands:
                 status.append("NEW_SECRET")
             if gskey:
