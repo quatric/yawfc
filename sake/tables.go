@@ -2,6 +2,7 @@ package sake
 
 import (
 	"encoding/base64"
+	"fmt"
 	"strconv"
 	"time"
 	"wwfc/database"
@@ -128,6 +129,20 @@ var TableDefinitions = map[string]SakeTable{
 		OwnerPermUpdate:   PermissionAllowed,
 		OwnerPermDelete:   PermissionAllowed,
 		MissingFieldTypes: map[string]database.SakeFieldType{"gametype": database.SakeFieldTypeInt, "score": database.SakeFieldTypeInt},
+	},
+
+	// Spectrobes: Origins (Wii). One record per player: nickname, best dig time per stage (DIG_TIME_S000 to S027),
+	// battle time and up to 10 screenshots (file fields screen_shot_00 to 09, uploaded to the file server).
+	// Fields from the game's strings; types of the ones it reads back are only known to be numbers or a name.
+	"spectro2wii/PlayInfo": {
+		Rateable:          RateableNo,
+		OwnerType:         OwnerTypeProfile,
+		PublicPermCreate:  PermissionAllowed,
+		PublicPermRead:    PermissionAllowed,
+		OwnerPermUpdate:   PermissionAllowed,
+		OwnerPermDelete:   PermissionAllowed,
+		LimitPerOwner:     1,
+		MissingFieldTypes: spectrobesFields(),
 	},
 
 	// Mario vs. Donkey Kong 2: Nintendo's curated levels. Seeded by the server (backend-owned),
@@ -555,4 +570,18 @@ func (t *SakeTable) FilterFieldFromDatabase(fieldName string, value string, isOw
 		isOwner = false
 	}
 	return fieldDef.FilterFromDatabaseFunc(value, isOwner)
+}
+
+func spectrobesFields() map[string]database.SakeFieldType {
+	f := map[string]database.SakeFieldType{
+		"NICKNAME":    database.SakeFieldTypeUnicodeString,
+		"BATTLE_TIME": database.SakeFieldTypeInt,
+	}
+	for i := 0; i < 28; i++ {
+		f[fmt.Sprintf("DIG_TIME_S%03d", i)] = database.SakeFieldTypeInt
+	}
+	for i := 0; i < 10; i++ {
+		f[fmt.Sprintf("screen_shot_%02d", i)] = database.SakeFieldTypeInt
+	}
+	return f
 }

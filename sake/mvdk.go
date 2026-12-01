@@ -1,6 +1,7 @@
 package sake
 
 import (
+	"fmt"
 	"io"
 	"math/rand"
 	"mime/multipart"
@@ -98,4 +99,16 @@ func addFileAttributes(fields map[string]database.SakeField, field string) {
 	name, size, _ := strings.Cut(string(meta), "\n")
 	fields[field+".name"] = database.SakeField{Type: database.SakeFieldTypeAsciiString, Value: name}
 	fields[field+".size"] = database.SakeField{Type: database.SakeFieldTypeInt, Value: size}
+}
+
+// addGameFileAttributes adds the name and size attributes of the file fields a game searches or reads by.
+func addGameFileAttributes(game string, fields map[string]database.SakeField) {
+	switch game {
+	case "gokuidsi":
+		addFileAttributes(fields, "playfile")
+	case "spectro2wii":
+		for i := 0; i < 10; i++ {
+			addFileAttributes(fields, fmt.Sprintf("screen_shot_%02d", i))
+		}
+	}
 }

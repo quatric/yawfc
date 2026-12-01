@@ -327,9 +327,7 @@ func createRecord(moduleName string, profileId uint32, gameInfo common.GameInfo,
 		}}
 	}
 
-	if gameInfo.Name == "gokuidsi" {
-		addFileAttributes(record.Fields, "playfile")
-	}
+	addGameFileAttributes(gameInfo.Name, record.Fields)
 
 	record.GameId = gameInfo.GameID
 	record.TableId = request.TableID
@@ -437,6 +435,8 @@ func updateRecord(moduleName string, profileId uint32, gameInfo common.GameInfo,
 			UpdateRecordResult: result,
 		}}
 	}
+
+	addGameFileAttributes(gameInfo.Name, record.Fields)
 
 	record.GameId = gameInfo.GameID
 	record.TableId = request.TableID
