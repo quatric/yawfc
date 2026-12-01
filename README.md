@@ -21,6 +21,8 @@ Currently this covers the online modes of:
 | Rabbids Channel | Wii | Through Ubisoft's Quazal Rendez-Vous ([`rv/`](rv/)) | ⚠️ Implemented, not tested on a console |
 | Raving Rabbids: Travel in Time | Wii | Login only; friends and matchmaking are not done | ⚠️ Partial, not tested on a console |
 | Personal Trainer: Walking | DS | Online ranking (web gamestats); the top list is empty for now | ✅ Tested, working |
+| Spectrobes: Origins | Wii | Sake: dig times, battle time and screenshots (`PlayInfo`) | ⚠️ Implemented, not tested on a console |
+| Advance Wars: Days of Ruin | DS | Web gamestats `calc.asp` only logs the request so far | ⚠️ Partial, not tested on a console |
 
 Games that another revival already supports are handed to that revival instead: the `gameRoutes` section of
 `config.xml` maps a game code prefix to an upstream server. A NAS login for a routed game is forwarded there, and
