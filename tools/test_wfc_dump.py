@@ -1,5 +1,10 @@
 """python3 tools/test_wfc_dump.py"""
-from wfc_dump import lz_decompress
+from wfc_dump import WII_CODE, lz_decompress, yaz0_decompress
+
+assert yaz0_decompress(b"Yaz0" + (12).to_bytes(4, "big") + bytes(8) + bytes([0xF0]) + b"ABCD" + bytes([0x60, 0x03])) \
+    == b"ABCD" * 3
+assert [WII_CODE.search(p) is not None for p in ("rels/StaticR.rel", "a.REL.szs", "main.dol", "x.arc")] \
+    == [True, True, True, False]
 
 # "ABCD" as literals, then one back-reference of 8 bytes at distance 4
 assert lz_decompress(bytes([0x10, 12, 0, 0, 0x08]) + b"ABCD" + bytes([0x50, 0x03])) == b"ABCD" * 3

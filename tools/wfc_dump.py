@@ -215,17 +215,17 @@ def is_srl(name):
     return base.lower().endswith((".nds", ".dsi", ".srl")) or re.fullmatch(r"[0-9a-f]{8}", base) is not None
 
 
-def game_dir(out, rel):
+def game_dir(out, rel, marker=".done"):
     """Per-game output folder; returns None when it is already complete."""
     d = os.path.join(out, safe(os.path.splitext(os.path.basename(rel))[0]))
-    if os.path.exists(os.path.join(d, ".done")):
+    if os.path.exists(os.path.join(d, marker)):
         return None
     os.makedirs(d, exist_ok=True)
     return d
 
 
-def finish(d):
-    open(os.path.join(d, ".done"), "w").close()
+def finish(d, marker=".done"):
+    open(os.path.join(d, marker), "w").close()
 
 
 def dump_ds(f, rel, out):
@@ -365,24 +365,65 @@ def fst_files(read, off, size):
             yield "/".join(path + [name]), f_off << 2, f_size
 
 
+def yaz0_decompress(src):
+    """Nintendo Yaz0 (.szs), used for many RELs."""
+    n, i, out = struct.unpack_from(">I", src, 4)[0], 16, bytearray()
+    while len(out) < n:
+        flags = src[i]
+        i += 1
+        for b in range(8):
+            if len(out) >= n:
+                break
+            if flags & (0x80 >> b):
+                out.append(src[i])
+                i += 1
+                continue
+            d = ((src[i] & 0xF) << 8 | src[i + 1]) + 1
+            ln = src[i] >> 4
+            if ln:
+                ln, i = ln + 2, i + 2
+            else:
+                ln, i = src[i + 2] + 0x12, i + 3
+            if d > len(out):
+                raise ValueError("bad Yaz0 back-reference")
+            for _ in range(ln):
+                out.append(out[-d])
+    return bytes(out)
+
+
+# code files, also when stored compressed under their own extension (StaticR.rel.szs etc.)
+WII_CODE = re.compile(r"\.(rel|dol)(\.(szs|yaz0))?$", re.I)
+WII_DONE = ".done-wii2"  # bumped when Yaz0/.szs support came in, so older dumps get a top-up pass
+
+
 def dump_wii(parts, rel, out, ckey):
-    """main.dol plus every .dol/.rel in the data partition (network code often lives in RELs)."""
-    d = game_dir(out, rel)
+    """main.dol plus every .dol/.rel in the data partition (network code often lives in RELs),
+    Yaz0-decompressed. Files already on disk are not fetched again; fst.txt lists the whole disc."""
+    d = game_dir(out, rel, WII_DONE)
     if not d:
         return None
     disc = Wbfs(parts)
     gid = disc.read(0, 6).decode("ascii", "replace")
     read = partition_reader(disc, ckey)
     dol_off, fst_off, fst_size = (x << 2 for x in struct.unpack(">III", read(0x420, 12)))
-    h = read(dol_off, 0x100)
-    offs, sizes = struct.unpack_from(">18I", h, 0), struct.unpack_from(">18I", h, 0x90)
-    write_atomic(os.path.join(d, "main.dol"), read(dol_off, max(o + s for o, s in zip(offs, sizes) if s)))
+    if not os.path.exists(os.path.join(d, "main.dol")):
+        h = read(dol_off, 0x100)
+        offs, sizes = struct.unpack_from(">18I", h, 0), struct.unpack_from(">18I", h, 0x90)
+        write_atomic(os.path.join(d, "main.dol"), read(dol_off, max(o + s for o, s in zip(offs, sizes) if s)))
+    files = list(fst_files(read, fst_off, fst_size))
+    write_atomic(os.path.join(d, "fst.txt"), "".join(f"{s}\t{p}\n" for p, _, s in files).encode())
     n = 0
-    for path, off, size in fst_files(read, fst_off, fst_size):
-        if path.lower().endswith((".rel", ".dol")):
-            write_atomic(os.path.join(d, safe(path)), read(off, size))
-            n += 1
-    finish(d)
+    for path, off, size in files:
+        m = WII_CODE.search(path)
+        if not m:
+            continue
+        dest = os.path.join(d, safe(path[:m.end(1)]))  # foo.rel.szs is saved as foo.rel
+        n += 1
+        if os.path.exists(dest):
+            continue
+        data = read(off, size)
+        write_atomic(dest, yaz0_decompress(data) if data[:4] == b"Yaz0" else data)
+    finish(d, WII_DONE)
     return f"{gid} main.dol + {n} rel/dol"
 
 
