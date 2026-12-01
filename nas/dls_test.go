@@ -66,3 +66,20 @@ func TestDLS1Local(t *testing.T) {
 		t.Errorf("bad gamecd: %d, want 400", w.Code)
 	}
 }
+
+// Fishing Resort (S22J) unlocks one bonus fish per listed file name; it sends empty attrs and never fetches the files.
+func TestDLS1FishingResort(t *testing.T) {
+	if w := dlsRequest(t, "action", "count", "gamecd", "S22J", "attr1", "", "attr2", "", "attr3", ""); w.Body.String() != "10" {
+		t.Fatalf("count: %q, want 10", w.Body.String())
+	}
+	list := dlsRequest(t, "action", "list", "gamecd", "S22J", "attr1", "", "attr2", "", "attr3", "").Body.String()
+	for _, fish := range strings.Fields("BashouKajiki Mituboshi Napoleon ChainPike Tachiuo SuketouDara FlyingFish ShortNoseGar Harisenbon RockBass") {
+		name := fish + "_usa"
+		if !strings.Contains(list, name+"\t") {
+			t.Errorf("%s missing from list", name)
+		}
+		if w := dlsRequest(t, "action", "contents", "gamecd", "S22J", "contents", name); w.Code != 200 {
+			t.Errorf("%s contents: %d", name, w.Code)
+		}
+	}
+}
