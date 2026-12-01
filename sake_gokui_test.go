@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strconv"
+	"strings"
 	"testing"
 	"wwfc/sake"
 )
@@ -50,4 +51,46 @@ func TestMetalTorrentRanking(t *testing.T) {
 
 	out = c.call(8101, "GetMyRecords", "<tableid>topscore</tableid><fields><string>recordid</string><string>gametype</string><string>score</string></fields>")
 	expect(t, "own scores", out, ">Success<", fmt.Sprintf("<value>%d</value>", low), "<value>"+stored(1000)+"</value>")
+}
+
+// After a top-10 finish the game uploads a replay, creates a record pointing at the file, then finds that
+// record again by "playfile.name" with the sort "+ recordid".
+func TestMetalTorrentReplay(t *testing.T) {
+	if testing.Short() || os.Getenv("WWFC_SAKE_TEST") == "" {
+		t.Skip("set WWFC_SAKE_TEST=1 with the local Postgres running")
+	}
+	sake.StartServer(false)
+	mux := http.NewServeMux()
+	sake.RegisterHandlers(mux)
+	srv := httptest.NewServer(mux)
+	t.Cleanup(sake.Shutdown)
+	t.Cleanup(srv.Close)
+
+	const b = "Qr4G823s23d---<<><><<<>--7d118e0536"
+	body := "--" + b + "\r\nContent-Disposition: form-data; name=\"data\"; filename=\"043949672966010\"\r\n\r\nREPLAY\r\n--" + b + "--\r\n"
+	req, _ := http.NewRequest("POST", srv.URL+"/SakeFileServer/upload.aspx?gameid=2738&pid=9101", strings.NewReader(body))
+	req.Header.Set("Content-Type", "multipart/form-data; boundary="+b)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	fileID := resp.Header.Get("Sake-File-Id")
+	if fileID == "" {
+		t.Fatalf("upload gave no file id: %v", resp.Header)
+	}
+	t.Cleanup(func() {
+		os.Remove("mvdk-files/" + fileID)
+		os.Remove("mvdk-files/" + fileID + ".meta")
+	})
+
+	c := sakeClient{t, srv.URL, "gokuidsi", "yQLxLL"}
+	id := c.create(9101, "topscore", field("playfile", "intValue", fileID))
+	t.Cleanup(func() {
+		c.call(9101, "DeleteRecord", fmt.Sprintf("<tableid>topscore</tableid><recordid>%d</recordid>", id))
+	})
+
+	out := c.call(9101, "SearchForRecords", "<tableid>topscore</tableid><filter>playfile.name = '043949672966010'</filter><sort>+ recordid</sort><max>2</max>"+
+		"<fields><string>recordid</string><string>playfile</string><string>playfile.size</string><string>playfile.name</string></fields>")
+	expect(t, "replay lookup", out, ">Success<", "<value>"+fileID+"</value>", "<value>6</value>", "<value>043949672966010</value>")
 }

@@ -18,3 +18,15 @@ func TestSortRecordsMultiKey(t *testing.T) {
 		t.Errorf("got %d %d %d", rs[0].RecordId, rs[1].RecordId, rs[2].RecordId)
 	}
 }
+
+func TestSortRecordsSigns(t *testing.T) {
+	rs := []database.SakeRecord{{RecordId: 2}, {RecordId: 1}, {RecordId: 3}}
+	sortRecords(rs, "+ recordid")
+	if rs[0].RecordId != 1 || rs[2].RecordId != 3 {
+		t.Errorf("+ recordid: %v", rs)
+	}
+	sortRecords(rs, "-recordid")
+	if rs[0].RecordId != 3 || rs[2].RecordId != 1 {
+		t.Errorf("-recordid: %v", rs)
+	}
+}

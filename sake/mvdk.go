@@ -53,6 +53,7 @@ func handleMvDKFileUpload(moduleName string, w http.ResponseWriter, r *http.Requ
 	boundary, _, _ = strings.Cut(boundary, ";")
 	boundary = strings.Trim(strings.TrimSpace(boundary), `"`)
 	var data []byte
+	var fileName string
 	if boundary != "" {
 		mr := multipart.NewReader(io.LimitReader(r.Body, 2<<20), boundary)
 		for {
@@ -61,6 +62,7 @@ func handleMvDKFileUpload(moduleName string, w http.ResponseWriter, r *http.Requ
 				break
 			}
 			if p.FileName() != "" {
+				fileName = p.FileName()
 				data, _ = io.ReadAll(io.LimitReader(p, 1<<20))
 				break
 			}
@@ -76,7 +78,24 @@ func handleMvDKFileUpload(moduleName string, w http.ResponseWriter, r *http.Requ
 		w.Header().Set(SakeFileResultHeader, strconv.Itoa(SakeFileResultServerError))
 		return
 	}
+	// The client later searches by the file's name and size ("playfile.name"), so keep them beside the file.
+	_ = os.WriteFile(filepath.Join(mvdkFileDir, strconv.Itoa(int(id))+".meta"), []byte(fileName+"\n"+strconv.Itoa(len(data))), 0o644)
 	logging.Info(moduleName, "Stored file", id, "(", len(data), "bytes )")
 	w.Header().Set(SakeFileResultHeader, strconv.Itoa(SakeFileResultSuccess))
 	w.Header().Set("Sake-File-Id", strconv.Itoa(int(id)))
+}
+
+// addFileAttributes sets "<field>.name" and "<field>.size" on a record from the stored file its int field points to.
+func addFileAttributes(fields map[string]database.SakeField, field string) {
+	f, ok := fields[field]
+	if !ok {
+		return
+	}
+	meta, err := os.ReadFile(filepath.Join(mvdkFileDir, strings.TrimSpace(f.Value)+".meta"))
+	if err != nil {
+		return
+	}
+	name, size, _ := strings.Cut(string(meta), "\n")
+	fields[field+".name"] = database.SakeField{Type: database.SakeFieldTypeAsciiString, Value: name}
+	fields[field+".size"] = database.SakeField{Type: database.SakeFieldTypeInt, Value: size}
 }

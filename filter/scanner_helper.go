@@ -46,7 +46,8 @@ func (s *Scanner) ScanWord() bool {
 	if unicode.IsLetter(r) || strings.ContainsRune(charValidString, r) {
 		for {
 			r = s.Next()
-			if IsAlphaNumeric(r) {
+			// '.' lets file attributes like "playfile.name" be one word.
+			if IsAlphaNumeric(r) || r == '.' {
 				continue
 			} else {
 				s.Backup()
