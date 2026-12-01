@@ -11,7 +11,9 @@ import (
 	"wwfc/common"
 	"wwfc/gamestats"
 	"wwfc/logging"
+	"wwfc/moto"
 	"wwfc/race"
+	"wwfc/rv"
 	"wwfc/sake"
 
 	"github.com/logrusorgru/aurora/v3"
@@ -37,6 +39,8 @@ var hostMuxes = map[*regexp.Regexp]http.Handler{
 	regexp.MustCompile(`^(nas|naswii)\.`):                         authMux,
 	regexp.MustCompile(`^dls1\.`):                                 dlsMux,
 	regexp.MustCompile(`^axing\.nintendowifi\.net(:\d+)?$`):       http.HandlerFunc(handleAxing),
+	regexp.MustCompile(`^gs1\.motoheroz\.com(:\d+)?$`):            http.HandlerFunc(moto.Handler),
+	regexp.MustCompile(`^onlineconfigservice\.ubi\.com(:\d+)?$`):  http.HandlerFunc(rv.HandleOnlineConfig),
 	regexp.MustCompile(`(\.|^)gamestats2?\.(gs\.|gamespy\.com$)`): gamestatsMux,
 	regexp.MustCompile(`(\.|^)sake\.(gs\.|gamespy\.com$)`):        sakeMux,
 	regexp.MustCompile(`(\.|^)race\.(gs\.|gamespy\.com$)`):        raceMux,

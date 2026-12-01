@@ -9,6 +9,8 @@ import (
 	"wwfc/common"
 	"wwfc/database"
 	"wwfc/logging"
+	"wwfc/moto"
+	"wwfc/rv"
 
 	"github.com/logrusorgru/aurora/v3"
 )
@@ -225,6 +227,15 @@ func svcloc(moduleName string, fields map[string][]byte) map[string]string {
 	}
 
 	authToken := "NDS/SVCLOC/TOKEN"
+	// MotoHeroz and Travel in Time send this token on to their own servers, which key players by it.
+	if userId, err := strconv.ParseUint(string(fields["userid"]), 10, 64); err == nil {
+		switch gamecd := fields["gamecd"]; {
+		case strings.HasPrefix(string(gamecd), "WAJ"):
+			authToken = moto.ServiceToken(userId)
+		case strings.HasPrefix(string(gamecd), "SR4"):
+			authToken = rv.TravelServiceToken(userId, gamecd)
+		}
+	}
 
 	switch string(fields["svc"]) {
 	default:

@@ -5,6 +5,8 @@ import (
 	"crypto/hmac"
 	"crypto/md5"
 	"net"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -174,5 +176,64 @@ func TestLoginAndSecureFlow(t *testing.T) {
 	rb := &R{B: body}
 	if rb.U32() != CoreNoError || rb.U32() == 0 || rb.Str() != "prudp:/address=127.0.0.1;port=1234;stream=3;sid=1;PID=2;CID=1;type=3" {
 		t.Fatalf("register reply %x", body)
+	}
+}
+
+// Travel in Time: LoginEx with the svcloc token as NintendoToken; the ticket key comes from the DWC user id.
+func TestTravelNintendoLogin(t *testing.T) {
+	logf := func(int, string, ...any) {}
+	svc := &Services{Players: NewPlayers(), Host: "127.0.0.1", SecurePID: 2, Password: NetZGuestPassword, Login: nintendoLogin, Logf: logf}
+	auth := NewServer("tit-auth", 1, 0, TravelAccessKey, svc, logf)
+	if err := auth.Listen("127.0.0.1"); err != nil {
+		t.Fatal(err)
+	}
+	go auth.Serve()
+	defer auth.Close()
+
+	login := func(token string) (uint32, []byte, bool) {
+		c := dial(t, auth.Port, 0x2F)
+		c.connect(nil)
+		var data W
+		data.Str(token)
+		var p W
+		p.Str("DummyNintendo@quazal.com")
+		p.Str("NintendoToken")
+		p.U32(uint32(data.Len() + 4))
+		p.U32(uint32(data.Len()))
+		p.Write(data.Bytes())
+		body, ok := c.rmc(ProtoTicketGranting, 2, p.Bytes())
+		r := &R{B: body}
+		if !ok || r.U32() != CoreNoError {
+			return 0, nil, false
+		}
+		pid := r.U32()
+		return pid, r.Buf(), r.Err == nil
+	}
+
+	pid, ticket, ok := login(TravelServiceToken(4444333322221, []byte("SR4E")))
+	if !ok {
+		t.Fatal("login with a valid token failed")
+	}
+	key := DeriveKey(pid, "4444333322221")
+	enc, mac := ticket[:len(ticket)-16], ticket[len(ticket)-16:]
+	h := hmac.New(md5.New, key)
+	h.Write(enc)
+	if !bytes.Equal(h.Sum(nil), mac) {
+		t.Fatal("ticket is not keyed by the user id")
+	}
+	if pid2, _, _ := login(TravelServiceToken(4444333322221, []byte("SR4E"))); pid2 != pid {
+		t.Fatalf("same user got pids %d and %d", pid, pid2)
+	}
+	if _, _, ok := login("NDSforged"); ok {
+		t.Fatal("forged token accepted")
+	}
+}
+
+func TestOnlineConfig(t *testing.T) {
+	onlineConfigURL = "prudp:/address=1.2.3.4;port=21170"
+	rec := httptest.NewRecorder()
+	HandleOnlineConfig(rec, httptest.NewRequest("GET", "http://onlineconfigservice.ubi.com/OnlineConfigService.svc/GetOnlineConfigNintendo?onlineConfigID=x&target=client&nintendoTicket=y", nil))
+	if got := rec.Body.String(); !strings.Contains(got, `"Name":"SandboxUrlWII","Values":["prudp:/address=1.2.3.4;port=21170"]`) {
+		t.Fatalf("config %s", got)
 	}
 }

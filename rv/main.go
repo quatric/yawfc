@@ -38,10 +38,16 @@ func StartServer(reload bool) {
 	}
 	svc := &Services{Players: NewPlayers(), Host: rc.Host, SecurePort: uint16(securePort), SecurePID: 2,
 		Password: NetZGuestPassword, Logf: logf}
+	// Raving Rabbids: Travel in Time finds its servers through onlineconfigservice.ubi.com (HandleOnlineConfig).
+	tit := &Services{Players: NewPlayers(), Host: rc.Host, SecurePort: TravelSecurePort, SecurePID: 2,
+		Password: NetZGuestPassword, Login: nintendoLogin, Logf: logf}
 	servers = []*Server{
 		NewServer("auth", 1, uint16(authPort), key, svc, logf),
 		NewServer("secure", 2, uint16(securePort), key, svc, logf),
+		NewServer("tit-auth", 1, TravelAuthPort, TravelAccessKey, tit, logf),
+		NewServer("tit-secure", 2, TravelSecurePort, TravelAccessKey, tit, logf),
 	}
+	onlineConfigURL = fmt.Sprintf("prudp:/address=%s;port=%d", rc.Host, TravelAuthPort)
 	for _, s := range servers {
 		if err := s.Listen(*cfg.GameSpyAddress); err != nil {
 			panic(err)

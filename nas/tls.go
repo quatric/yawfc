@@ -110,6 +110,10 @@ func setupRealTLS(privKeyPath string, certsPath string, extraSNICerts []common.S
 			continue
 		}
 		byHost[strings.ToLower(sc.Host)] = &snCert
+		if defaultCert == nil {
+			// Games that skip certificate checks (MotoHeroz's gs1.motoheroz.com) take whatever is offered.
+			defaultCert = &snCert
+		}
 		logging.Notice("NAS-TLS", "Loaded SNI cert for", sc.Host)
 	}
 

@@ -77,6 +77,12 @@ func TestHTTPRouting(t *testing.T) {
 	}
 	c.Close()
 
+	// Travel in Time's online config service is one of ours
+	c, _ = net.Dial("tcp", front)
+	io.WriteString(c, "GET /OnlineConfigService.svc/GetOnlineConfigNintendo HTTP/1.1\r\nHost: onlineconfigservice.ubi.com\r\n\r\n")
+	wait(t, nasGot)
+	c.Close()
+
 	// duplicate Host with an unknown name is still DWC-style
 	c, _ = net.Dial("tcp", front)
 	io.WriteString(c, "GET / HTTP/1.1\r\nHost: a\r\nHost: a\r\n\r\n")
