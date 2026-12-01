@@ -1,0 +1,391 @@
+#!/usr/bin/env python3
+"""Dump game code from the MarioCube rclone remotes for WFC research.
+
+DS / DSi / DSiWare: ARM9 (BLZ-decompressed), every ARM9 overlay (decompressed) and ARM9i.
+Wii: main.dol plus every .dol/.rel on the disc. WiiWare: the WAD (small, copied whole).
+
+The remotes are served over local HTTP (`rclone serve http`) and read with Range requests, so only
+the needed byte ranges are fetched, never whole images. Re-running skips finished games.
+
+  python3 tools/wfc_dump.py /Volumes/SSD/larsen/wfc-research --common-key common-key.bin
+"""
+import argparse
+import io
+import os
+import re
+import struct
+import subprocess
+import time
+import traceback
+import urllib.parse
+import urllib.request
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
+
+from Crypto.Cipher import AES
+
+SOURCES = {
+    "ds": ("mcubeds", "Nintendo - Nintendo DS/No-Intro/Cartridges (Decrypted)", ".zip"),
+    "dsi": ("mcubeds", "Nintendo - Nintendo DSi/No-Intro/Cartridges (Decrypted)", ".zip"),
+    "dsiware": ("mcubeds", "Nintendo - Nintendo DSi/No-Intro/Digital (CDN) (Decrypted)", ".zip"),
+    "wii": ("mcubewii", "Nintendo - Wii/Redump/[WBFS]", ".wbfs"),
+    "wiiware": ("mcubewii", "Nintendo - Wii/No-Intro/Digital (WAD)", "(WiiWare).zip"),
+}
+RCLONE = ["--read-only", "--dir-cache-time", "1000h", "--tpslimit", "8", "--vfs-cache-mode", "off"]
+
+
+class HttpFile(io.RawIOBase):
+    """Seekable read-only file over HTTP Range requests."""
+
+    def __init__(self, url):
+        self.url, self.pos = url, 0
+        req = urllib.request.Request(url, method="HEAD")
+        with urllib.request.urlopen(req, timeout=120) as r:
+            self.size = int(r.headers["Content-Length"])
+
+    def readable(self):
+        return True
+
+    def seekable(self):
+        return True
+
+    def tell(self):
+        return self.pos
+
+    def seek(self, off, whence=0):
+        self.pos = [off, self.pos + off, self.size + off][whence]
+        return self.pos
+
+    def readinto(self, b):
+        n = min(len(b), self.size - self.pos)
+        if n <= 0:
+            return 0
+        for attempt in range(5):
+            try:
+                req = urllib.request.Request(self.url, headers={"Range": f"bytes={self.pos}-{self.pos + n - 1}"})
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    data = r.read()
+                break
+            except OSError:
+                if attempt == 4:
+                    raise
+                time.sleep(2 ** attempt * 5)
+        b[:len(data)] = data
+        self.pos += len(data)
+        return len(data)
+
+
+def open_remote(base, rel, buf=4 << 20):
+    return io.BufferedReader(HttpFile(base + urllib.parse.quote(rel)), buffer_size=buf)
+
+
+def serve(remote, port):
+    p = subprocess.Popen(["rclone", "serve", "http", remote + ":", "--addr", f"127.0.0.1:{port}", *RCLONE],
+                         stderr=subprocess.DEVNULL)
+    for _ in range(60):
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5).close()
+            return p
+        except OSError:
+            time.sleep(1)
+    p.kill()
+    raise SystemExit(f"rclone serve for {remote} did not come up")
+
+
+def listing(remote, sub, cache):
+    """Recursive file list, cached so re-runs cost no Drive API quota."""
+    if not os.path.exists(cache):
+        out = subprocess.run(["rclone", "lsf", "-R", "--files-only", "--tpslimit", "4", f"{remote}:{sub}"],
+                             check=True, capture_output=True, text=True).stdout
+        with open(cache + ".part", "w") as f:
+            f.write(out)
+        os.replace(cache + ".part", cache)
+    return [f"{sub}/{line}" for line in open(cache).read().splitlines() if line]
+
+
+def safe(name):
+    return name.replace("/", "_").replace(":", "_")
+
+
+def write_atomic(dest, data):
+    with open(dest + ".part", "wb") as o:
+        o.write(data)
+    os.replace(dest + ".part", dest)
+
+
+# ---------- DS ----------
+
+def blz_decompress(data):
+    """Backward-LZ (CUE BLZ) as used for ARM9 static modules."""
+    hdr, inc_len = struct.unpack_from("<II", data, len(data) - 8)
+    enc_len, hdr_len = hdr & 0xFFFFFF, hdr >> 24
+    end = len(data)
+    buf = bytearray(data) + bytearray(inc_len)
+    src, dst, stop = end - hdr_len, end + inc_len, end - enc_len
+    while src > stop:
+        src -= 1
+        flags = buf[src]
+        for _ in range(8):
+            if src <= stop:
+                break
+            if flags & 0x80:
+                info = buf[src - 1] << 8 | buf[src - 2]
+                src -= 2
+                disp, n = (info & 0xFFF) + 3, (info >> 12) + 3
+                for _ in range(n):
+                    dst -= 1
+                    buf[dst] = buf[dst + disp]
+            else:
+                src -= 1
+                dst -= 1
+                buf[dst] = buf[src]
+            flags = (flags << 1) & 0xFF
+    assert dst >= src, "BLZ stream overran itself"
+    return bytes(buf)
+
+
+def arm9_decompressed(arm9, ram_addr):
+    i = arm9.find(b"\x21\x06\xc0\xde\xde\xc0\x06\x21")  # nitrocode BE + LE ends ModuleParams
+    if i < 0x1C:
+        return arm9
+    comp_end = struct.unpack_from("<I", arm9, i - 0x1C + 0x14)[0]
+    if not comp_end:
+        return arm9
+    end = comp_end - ram_addr
+    return blz_decompress(arm9[:end]) + arm9[end:]
+
+
+def is_srl(name):
+    base = os.path.basename(name)
+    return base.lower().endswith((".nds", ".dsi", ".srl")) or re.fullmatch(r"[0-9a-f]{8}", base) is not None
+
+
+def game_dir(out, rel):
+    """Per-game output folder; returns None when it is already complete."""
+    d = os.path.join(out, safe(os.path.splitext(os.path.basename(rel))[0]))
+    if os.path.exists(os.path.join(d, ".done")):
+        return None
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def finish(d):
+    open(os.path.join(d, ".done"), "w").close()
+
+
+def dump_ds(f, rel, out):
+    """ARM9 (BLZ-decompressed), every ARM9 overlay (decompressed) and the DSi ARM9i, read in ROM order
+    so the deflate stream is only consumed up to the last overlay."""
+    d = game_dir(out, rel)
+    if not d:
+        return None
+    with zipfile.ZipFile(f) as z:
+        srl = next((n for n in z.namelist() if is_srl(n)), None)
+        if not srl:
+            return "no srl"
+        with z.open(srl) as n:
+            def at(off, size):
+                if off < n.tell():
+                    n.seek(off)
+                n.read(off - n.tell())
+                return n.read(size)
+
+            hdr = at(0, 0x1000)
+            code = hdr[0xC:0x10].decode("ascii", "replace")
+            a9_off, _, a9_ram, a9_size = struct.unpack_from("<4I", hdr, 0x20)
+            fat_off, fat_size, ovt_off, ovt_size = struct.unpack_from("<4I", hdr, 0x48)
+            arm9 = at(a9_off, a9_size)
+            ovt = at(ovt_off, ovt_size) if ovt_size else b""
+            fat = at(fat_off, fat_size) if ovt else b""
+            ovls = []
+            for i in range(0, len(ovt) - 31, 32):
+                oid, file_id, flags = struct.unpack_from("<I", ovt, i)[0], *struct.unpack_from("<II", ovt, i + 24)
+                start, end = struct.unpack_from("<II", fat, file_id * 8)
+                ovls.append((start, end - start, oid, flags))
+            for start, size, oid, flags in sorted(ovls):
+                data = at(start, size)
+                if flags >> 24 & 1:
+                    data = blz_decompress(data)
+                write_atomic(os.path.join(d, f"overlay9_{oid:04d}.bin"), data)
+            if hdr[0x12] & 2:  # DSi-enhanced / DSi-exclusive: ARM9i sits after the NTR area
+                i_off, _, _, i_size = struct.unpack_from("<4I", hdr, 0x1C0)
+                if i_size:
+                    write_atomic(os.path.join(d, "arm9i.bin"), at(i_off, i_size))
+    arm9 = arm9_decompressed(arm9, a9_ram)
+    write_atomic(os.path.join(d, "arm9.bin"), arm9)
+    finish(d)
+    return f"{code} arm9 {len(arm9)} + {len(ovls)} overlays"
+
+
+# ---------- Wii disc (WBFS) ----------
+
+class Wbfs:
+    def __init__(self, parts):
+        self.files = parts
+        self.split = parts[0].raw.size
+        h = self.raw(0, 12)
+        assert h[:4] == b"WBFS", "not WBFS"
+        hd_sz, self.sec_sz = 1 << h[8], 1 << h[9]
+        n_secs = (143432 * 2) >> (h[9] - 15)
+        info = self.raw(hd_sz, 0x100 + n_secs * 2)
+        self.wlba = struct.unpack_from(f">{n_secs}H", info, 0x100)
+
+    def raw(self, off, n):
+        out = b""
+        while n:
+            f = self.files[off // self.split]
+            f.seek(off % self.split)
+            chunk = f.read(min(n, self.split - off % self.split))
+            if not chunk:
+                break
+            out, off, n = out + chunk, off + len(chunk), n - len(chunk)
+        return out
+
+    def read(self, off, n):
+        out = b""
+        while n:
+            sec, within = divmod(off, self.sec_sz)
+            take = min(n, self.sec_sz - within)
+            lba = self.wlba[sec]
+            out += self.raw(lba * self.sec_sz + within, take) if lba else bytes(take)
+            off, n = off + take, n - take
+        return out
+
+
+def partition_reader(disc, ckey):
+    count, table = struct.unpack(">II", disc.read(0x40000, 8))
+    for i in range(count):
+        poff, ptype = struct.unpack(">II", disc.read((table << 2) + i * 8, 8))
+        if ptype == 0:
+            break
+    else:
+        raise ValueError("no data partition")
+    poff <<= 2
+    tik = disc.read(poff, 0x2A4)
+    if tik[0x1F1] != 0:
+        raise ValueError("Korean common key needed")
+    tkey = AES.new(ckey, AES.MODE_CBC, tik[0x1DC:0x1E4] + bytes(8)).decrypt(tik[0x1BF:0x1CF])
+    data_off = poff + (struct.unpack(">I", disc.read(poff + 0x2B8, 4))[0] << 2)
+
+    def read(off, n):
+        out = b""
+        while len(out) < n:
+            cl, within = divmod(off + len(out), 0x7C00)
+            c = disc.read(data_off + cl * 0x8000, 0x8000)
+            plain = AES.new(tkey, AES.MODE_CBC, c[0x3D0:0x3E0]).decrypt(c[0x400:])
+            out += plain[within:within + n - len(out)]
+        return out
+    return read
+
+
+def fst_files(read, off, size):
+    fst = read(off, size)
+    count = struct.unpack_from(">I", fst, 8)[0]
+    names = fst[count * 12:]
+    ends, path = [], []
+    for i in range(1, count):
+        while ends and i >= ends[-1]:
+            ends.pop()
+            path.pop()
+        t_name, f_off, f_size = struct.unpack_from(">III", fst, i * 12)
+        name = names[t_name & 0xFFFFFF:].split(b"\0", 1)[0].decode("latin-1")
+        if t_name >> 24:
+            ends.append(f_size)
+            path.append(name)
+        else:
+            yield "/".join(path + [name]), f_off << 2, f_size
+
+
+def dump_wii(parts, rel, out, ckey):
+    """main.dol plus every .dol/.rel in the data partition (network code often lives in RELs)."""
+    d = game_dir(out, rel)
+    if not d:
+        return None
+    disc = Wbfs(parts)
+    gid = disc.read(0, 6).decode("ascii", "replace")
+    read = partition_reader(disc, ckey)
+    dol_off, fst_off, fst_size = (x << 2 for x in struct.unpack(">III", read(0x420, 12)))
+    h = read(dol_off, 0x100)
+    offs, sizes = struct.unpack_from(">18I", h, 0), struct.unpack_from(">18I", h, 0x90)
+    write_atomic(os.path.join(d, "main.dol"), read(dol_off, max(o + s for o, s in zip(offs, sizes) if s)))
+    n = 0
+    for path, off, size in fst_files(read, fst_off, fst_size):
+        if path.lower().endswith((".rel", ".dol")):
+            write_atomic(os.path.join(d, safe(path)), read(off, size))
+            n += 1
+    finish(d)
+    return f"{gid} main.dol + {n} rel/dol"
+
+
+# ---------- WiiWare ----------
+
+def dump_wad(f, rel, out):
+    with zipfile.ZipFile(f) as z:
+        for n in z.namelist():
+            if n.lower().endswith(".wad"):
+                dest = os.path.join(out, safe(os.path.basename(n)))
+                if os.path.exists(dest):
+                    return None
+                with z.open(n) as w, open(dest + ".part", "wb") as o:
+                    while chunk := w.read(1 << 20):
+                        o.write(chunk)
+                os.replace(dest + ".part", dest)
+                return os.path.basename(n)
+    return "no wad"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out", help="output root; files go in <out>/wfc_bins/<kind>/<game>/")
+    ap.add_argument("--common-key", required=True, help="16-byte Wii common key file")
+    ap.add_argument("--only", choices=list(SOURCES), action="append")
+    ap.add_argument("--limit", type=int, help="stop after N files per kind (testing)")
+    ap.add_argument("--match", help="only paths containing this text (case-insensitive)")
+    ap.add_argument("-j", "--jobs", type=int, default=4)
+    a = ap.parse_args()
+    ckey = open(a.common_key, "rb").read(16)
+    root = os.path.join(a.out, "wfc_bins")
+    os.makedirs(os.path.join(root, ".lists"), exist_ok=True)
+    log = open(os.path.join(root, "dump.log"), "a")
+    servers = {}
+    try:
+        for kind in a.only or list(SOURCES):
+            remote, sub, suffix = SOURCES[kind]
+            if remote not in servers:
+                port = 53682 + len(servers)
+                servers[remote] = (serve(remote, port), f"http://127.0.0.1:{port}/")
+            base = servers[remote][1]
+            out = os.path.join(root, kind)
+            os.makedirs(out, exist_ok=True)
+            files = listing(remote, sub, os.path.join(root, ".lists", kind + ".txt"))
+            todo = [p for p in files if p.endswith(suffix) and (not a.match or a.match.lower() in p.lower())]
+            if a.limit:
+                todo = todo[:a.limit]
+            print(f"{kind}: {len(todo)} files", flush=True)
+            have = set(files)
+
+            def job(rel, kind=kind, base=base, out=out, have=have):
+                try:
+                    if kind == "wii":
+                        names = [rel] + [n for n in (rel[:-1] + str(i) for i in range(1, 10)) if n in have]
+                        r = dump_wii([open_remote(base, n) for n in names], rel, out, ckey)
+                    else:
+                        r = (dump_wad if kind == "wiiware" else dump_ds)(open_remote(base, rel), rel, out)
+                except Exception as e:
+                    r = f"ERROR {e!r}"
+                    traceback.print_exc(file=log)
+                if r:
+                    line = f"{kind}\t{rel}\t{r}"
+                    print(line, flush=True)
+                    log.write(line + "\n")
+                    log.flush()
+
+            with ThreadPoolExecutor(a.jobs) as ex:
+                list(ex.map(job, todo))
+    finally:
+        for p, _ in servers.values():
+            p.terminate()
+
+
+if __name__ == "__main__":
+    main()
