@@ -36,6 +36,12 @@ func (g *GameSpySession) pmdLogin(command common.GameSpyCommand) {
 		return
 	}
 
+	if err := db.EnsurePMDUser(profile); err != nil {
+		logging.Error(g.ModuleName, "PMD login: could not create account:", err)
+		g.replyError(ErrLogin)
+		return
+	}
+
 	response := generateResponse(g.Challenge, profile.Challenge, authToken, clientChallenge)
 	if response != command.OtherValues["response"] {
 		logging.Error(g.ModuleName, "PMD login: bad response")

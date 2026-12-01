@@ -61,3 +61,17 @@ func lookupPMDProfileLive(token string) (PMDProfile, bool, error) {
 	return PMDProfile{Challenge: j["challenge"], UserId: uid, Gbsr: j["gbsr"], ProfileId: uint32(pid),
 		UniqueNick: j["uniquenick"], Email: j["email"], FirstName: j["firstname"], LastName: j["lastname"]}, true, nil
 }
+
+// EnsurePMDUser creates the wwfc account of a PMD profile whose ID pmdungeon chose itself. Those IDs are random 31-bit
+// numbers, so many fall in the range CreateUser reserves; the account is made directly (unless the ID is taken).
+func (c *Connection) EnsurePMDUser(p PMDProfile) error {
+	var exists bool
+	if err := c.pool.QueryRow(c.ctx, DoesUserExist, p.UserId, p.Gbsr).Scan(&exists); err != nil || exists {
+		return err
+	}
+	if err := c.pool.QueryRow(c.ctx, IsProfileIDInUse, p.ProfileId).Scan(&exists); err != nil || exists {
+		return err
+	}
+	_, err := c.pool.Exec(c.ctx, InsertUserWithProfileID, p.ProfileId, p.UserId, p.Gbsr, "", []uint32{}, p.Email, p.UniqueNick)
+	return err
+}
