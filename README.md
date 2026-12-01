@@ -7,17 +7,20 @@
 YAWFC is a server replacement for the late Nintendo Wi-Fi Connection, forked from [WiiLink WFC](https://github.com/WiiLink24/wfc-server).
 
 Currently this covers the online modes of:
-- Animal Crossing: Wild World (DS): Nintendo's letters (working)
-- Mario vs. Donkey Kong: March of the Minis (DS) (working)
-- Mario vs. Donkey Kong: Mini-Land Mayhem! (DS) (working)
-- Mario vs. Donkey Kong: Minis March Again! (DSiWare) (working)
-- Metal Torrent (DSiWare): online ranking (working)
-- Jam with the Band (EU, DS): song sharing, search and rating (plain-HTTP Sake, no patch needed) (not tested yet)
-- MotoHeroz (WiiWare): online events, leaderboards and ghosts
-- Pokémon Mystery Dungeon: Adventure Squad (WiiWare), with its game services served by [`pmdungeon/`](pmdungeon/) (working)
-  a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0)
-- Rabbids Channel (Wii), through Ubisoft's Quazal Rendez-Vous ([`rv/`](rv/)) (not tested yet)
-- Raving Rabbids: Travel in Time (Wii): login only so far, friends and matchmaking are not done yet (not tested yet)
+
+| Game | Platform | Online features | Status |
+|---|---|---|---|
+| Animal Crossing: Wild World | DS | Nintendo's letters | ✅ Tested, working |
+| Mario vs. Donkey Kong: March of the Minis | DS | Level sharing | ✅ Tested, working |
+| Mario vs. Donkey Kong: Mini-Land Mayhem! | DS | Level sharing | ✅ Tested, working |
+| Mario vs. Donkey Kong: Minis March Again! | DSiWare | Level sharing | ✅ Tested, working |
+| Metal Torrent | DSiWare | Online ranking, replays | ✅ Tested, working |
+| Pokémon Mystery Dungeon: Adventure Squad | WiiWare | Game services served by [`pmdungeon/`](pmdungeon/), a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0) | ✅ Tested, working |
+| Jam with the Band (EU) | DS | Song sharing, search and rating (plain-HTTP Sake, no patch needed) | ⚠️ Implemented, not tested on a console |
+| MotoHeroz | WiiWare | Online events, leaderboards and ghosts | ⚠️ Implemented, not tested on a console |
+| Rabbids Channel | Wii | Through Ubisoft's Quazal Rendez-Vous ([`rv/`](rv/)) | ⚠️ Implemented, not tested on a console |
+| Raving Rabbids: Travel in Time | Wii | Login only; friends and matchmaking are not done | ⚠️ Partial, not tested on a console |
+| Personal Trainer: Walking | DS | Online ranking (web gamestats) | ❌ Not working yet: the game reports a communication error |
 
 Games that another revival already supports are handed to that revival instead: the `gameRoutes` section of
 `config.xml` maps a game code prefix to an upstream server. A NAS login for a routed game is forwarded there, and
