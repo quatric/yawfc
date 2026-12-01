@@ -12,7 +12,7 @@ Currently this covers the online modes of:
 |---|---|---|---|
 | And-Kensaku | Wii | English quiz update over DLS1: the blog quiz and "which gets more hits?" quiz with US search data ([`tools/andkensaku_dls.py`](tools/andkensaku_dls.py)) | ✅ Tested, working |
 | Animal Crossing: Wild World | DS | Nintendo's letters | ✅ Tested, working |
-| Fishing Resort | Wii | Ten bonus fish unlocked over DLS1 (`dlc/S22J/`, one file name per fish) | ⚠️ Untested on hardware |
+| Fishing Resort | Wii | Ten bonus fish unlocked over DLS1 (`dlc/RVL-S22J/`, one file name per fish; USA and Japanese discs) | ⚠️ Untested on hardware |
 | Mario vs. Donkey Kong: March of the Minis | DS | Level sharing | ✅ Tested, working |
 | Mario vs. Donkey Kong: Mini-Land Mayhem! | DS | Level sharing | ✅ Tested, working |
 | Mario vs. Donkey Kong: Minis March Again! | DSiWare | Level sharing | ✅ Tested, working |
@@ -60,8 +60,9 @@ You will need:
    folder are passed to Billy's (InternalLoss) DLS1. For And-Kensaku's English update, run `tools/andkensaku_quiz.py`
    on the disc's `.tr2` files, then `tools/andkensaku_dls.py --notes tools/andkensaku_en/update_notes.txt`, and copy
    `dlc/RVL-RK3J/` next to `wwfc`. Wiimmfi-patched discs log in at `naswii.wiimmfi.de`, so point that host here too.
-   Fishing Resort (USA) sends gamecd `S22J` and unlocks one bonus fish per file name listed in `dlc/S22J/`; it never
-   downloads the files themselves, so they are 1-byte placeholders.
+   Fishing Resort (USA) and Family Fishing (Japan) send gamecd `RVL-S22J` and unlock one bonus fish per file name listed in
+   `dlc/RVL-S22J/` (`<Fish>_usa` on the USA disc, `<Fish>` on the Japanese discs); they never download the files themselves,
+   so those are 1-byte placeholders. The Korean disc has no network code and the game was never released in Europe.
 
 ## License
 AGPL-3.0, the same as the upstream WiiLink WFC server. See `LICENSE`.

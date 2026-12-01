@@ -8,3 +8,13 @@ FlyingFish_usa					1
 ShortNoseGar_usa					1
 Harisenbon_usa					1
 RockBass_usa					1
+BashouKajiki					1
+Mituboshi					1
+Napoleon					1
+ChainPike					1
+Tachiuo					1
+SuketouDara					1
+FlyingFish					1
+ShortNoseGar					1
+Harisenbon					1
+RockBass					1
