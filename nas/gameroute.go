@@ -30,8 +30,14 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		r.Body = io.NopCloser(bytes.NewReader(body))
 		form, _ := url.ParseQuery(string(body))
 		gamecd, _ := common.Base64DwcEncoding.DecodeString(form.Get("gamecd"))
-		upstream = common.UpstreamForGameCode(string(gamecd))
+		route := common.RouteForGameCode(string(gamecd))
+		if route != nil {
+			upstream = route.Upstream
+		}
 		common.SetClientUpstream(ip, upstream)
+		if route != nil && route.LocalNAS {
+			return false // the login is ours; the client's other connections still follow it to the upstream
+		}
 	} else {
 		upstream = common.ClientUpstream(ip)
 	}

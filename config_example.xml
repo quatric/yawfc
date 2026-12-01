@@ -146,6 +146,8 @@
           30 minutes. Example: WarioWare: D.I.Y. (UOR*) to DIY-Fi. -->
      <gameRoutes>
           <!-- <route gamecd="UOR" upstream="3.22.166.69" /> -->
+          <!-- localnas="true": this server answers the NAS login, only the client's other traffic goes upstream -->
+          <!-- <route gamecd="KGU" upstream="104.248.0.110" localnas="true" /> -->
      </gameRoutes>
 
      <!--
