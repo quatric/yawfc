@@ -91,6 +91,8 @@ func ReadGameList() {
 		panic(err)
 	}
 
+	csvList = csvList[1:] // header row
+
 	gameList = []GameInfo{}
 	gameListIDLookup = map[int]int{}
 	gameListNameLookup = map[string]int{}

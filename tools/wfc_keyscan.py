@@ -464,7 +464,7 @@ def main():
     ap.add_argument("-o", "--out", default="keyscan.tsv")
     a = ap.parse_args()
     ckey = [open(k, "rb").read(16) if k else None for k in (a.common_key, a.korean_key)] if a.common_key else None
-    rows = list(csv.reader(open(a.tsv, encoding="utf-8"), delimiter="\t"))
+    rows = list(csv.reader(open(a.tsv, encoding="utf-8"), delimiter="\t"))[1:]  # skip header
     games = {r[1]: r for r in rows if len(r[1]) >= 4}
     known_gs = {r[5][:20] for r in rows if r[5]}
     all_ids = {int(r[2]) for r in rows if r[2]}
