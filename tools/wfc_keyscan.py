@@ -91,7 +91,6 @@ def sake_names(strings):
 
 
 MAX_ID = 4000  # game IDs are 4-digit; game_list.tsv tops out at 3300
-ID_ANCHOR = re.compile(rb"Gdb|[Ss]ake|SAKE")
 ARM9_BASES = (0x02000000, 0x02004000)  # DS, DSi
 RAM = (0x02000000, 0x02400000)
 
@@ -112,25 +111,78 @@ def load_base(b):
     return base if score[base] >= 3 else None
 
 
-def ds_gameid_hints(files, gamenames, secrets, taken):
-    """DS game ID: the ID sits as a literal-pool word next to the arguments of the DWC/Sake init call,
-    i.e. a pointer to the gamename, the secret key or a Gdb/Sake log string. Pointers are resolved
-    against the ARM9 and every overlay (at its inferred load address); IDs of other games are dropped."""
-    ranges = []  # (ram start, data) per code file
+DS_LIB = re.compile(rb"Gdb|Tbl|[Ss]ake|SAKE")
+
+
+def _ds_loaders(b, at):
+    """(offset, thumb?) of instructions that load the literal-pool word at file offset `at`."""
+    for o in range(max(0, at - 4096) & ~3, at, 4):  # ARM ldr rd,[pc,#+-imm12]
+        w = struct.unpack_from("<I", b, o)[0]
+        if w & 0x0F7F0000 == 0x051F0000 and o + 8 + (w & 0xFFF if w & 0x800000 else -(w & 0xFFF)) == at:
+            yield o, False
+    for o in range(max(0, at - 1024), at, 2):  # Thumb ldr rd,[pc,#imm8*4]
+        h = struct.unpack_from("<H", b, o)[0]
+        if h >> 11 == 9 and ((o + 4) & ~3) + (h & 0xFF) * 4 == at:
+            yield o, True
+
+
+def _ds_next_bl(b, o, thumb):
+    """File-relative branch distance of the first bl/blx after offset o, or None."""
+    if thumb:
+        for p in range(o + 2, min(len(b) - 2, o + 26), 2):
+            h1, h2 = struct.unpack_from("<HH", b, p)
+            if h1 >> 11 == 0x1E and h2 >> 11 in (0x1F, 0x1D):
+                off = (h1 & 0x7FF) << 12 | (h2 & 0x7FF) << 1
+                return p + 4 + (off - (1 << 23) if off & 1 << 22 else off) - o
+    else:
+        for p in range(o + 4, min(len(b) - 4, o + 52), 4):
+            w = struct.unpack_from("<I", b, p)[0]
+            if w & 0x0F000000 == 0x0B000000 or w >> 25 == 0x7D:  # bl / blx imm
+                off = (w & 0xFFFFFF) << 2
+                return p + 8 + (off - (1 << 26) if off & 1 << 25 else off) + (w >> 23 & 2 if w >> 25 == 0x7D else 0) - o
+    return None
+
+
+def ds_gameid_hints(files, gamenames, secrets, taken, sake=()):
+    """DS game ID: a 4-digit literal-pool word that either sits next to a pointer to the gamename, the
+    secret key, a Gdb/Tbl/Sake string or one of the game's Sake table/field/filter names, or is loaded
+    right before a call into code that references Gdb/Tbl/Sake strings (`ldr r0,=ID; bl
+    DWC_GdbInitialize`). Pointers resolve against the ARM9 and every overlay at its inferred load
+    address; other games' IDs are dropped."""
+    ranges = []  # (ram start, name) per code file
     for name, b in files.items():
         if name == "arm9.bin":
-            ranges += [(base, b) for base in ARM9_BASES]
+            ranges += [(base, name) for base in ARM9_BASES]
         elif name.startswith("overlay9_") and (base := load_base(b)) is not None:
-            ranges.append((base, b))
+            ranges.append((base, name))
+    sake = set(sake)
 
-    def anchor(p):
-        for base, b in ranges:
-            if base <= p < base + len(b):
-                m = STR.match(b, p - base)
-                if m and (p - base == 0 or not 0x20 <= b[p - base - 1] <= 0x7E):
-                    s = m.group()
-                    if s.decode() in gamenames or s.decode() in secrets or ID_ANCHOR.search(s):
-                        return True
+    def string(p):
+        for base, n in ranges:
+            b = files[n]
+            if base <= p < base + len(b) and (p == base or not 0x20 <= b[p - base - 1] <= 0x7E):
+                if m := STR.match(b, p - base):
+                    return m.group()
+        return None
+
+    def anchor(s):
+        return s and (s.decode() in gamenames or s.decode() in secrets or s.decode() in sake or DS_LIB.search(s))
+
+    def calls_lib(name, at):
+        for base, n in ranges:
+            if n != name:
+                continue
+            for o, thumb in _ds_loaders(files[n], at):
+                if (d := _ds_next_bl(files[n], o, thumb)) is None:
+                    continue
+                tgt = base + o + d  # callee address; its code and literal pool follow
+                for b2base, n2 in ranges:
+                    b2 = files[n2]
+                    if b2base <= tgt < b2base + len(b2):
+                        t = tgt - b2base & ~3
+                        for w in struct.unpack_from(f"<{min(512, (len(b2) - t) // 4)}I", b2, t):
+                            if RAM[0] <= w < RAM[1] and (s := string(w)) and DS_LIB.search(s):
+                                return True
         return False
 
     out = {}
@@ -139,12 +191,199 @@ def ds_gameid_hints(files, gamenames, secrets, taken):
             continue
         words = struct.unpack_from(f"<{len(b) // 4}I", b)
         for i, v in enumerate(words):
-            if 1000 <= v <= MAX_ID and v not in taken:
-                near = [abs(j - i) for j in range(max(0, i - 4), min(len(words), i + 5))
-                        if RAM[0] <= words[j] < RAM[1] and anchor(words[j])]
-                if near:
-                    out[v] = min(min(near), out.get(v, 9))
-    return sorted(out, key=out.get)  # closest to an anchor first
+            if not 1000 <= v <= MAX_ID or v in taken:
+                continue
+            near = [abs(j - i) for j in range(max(0, i - 4), min(len(words), i + 5))
+                    if RAM[0] <= words[j] < RAM[1] and anchor(string(words[j]))]
+            if near:
+                out[v] = min(min(near), out.get(v, 9))
+            elif v not in out and calls_lib(name, i * 4):
+                out[v] = 5
+    return sorted(out, key=out.get)  # strongest evidence first
+
+
+# ---------- Wii game ID ----------
+# The ID is an immediate (`li rX,ID`) in game code that calls into DWC's Sake wrapper, which logs with
+# "Gdb[%d]" (later SDKs) or "Tbl[%d]" (Mario Kart Wii, Brawl). Values whose own function already
+# references those strings are the library's line numbers and error codes, not the ID.
+WII_LIB = re.compile(r"Gdb\[%d\]|Tbl\[%d\]|DWC_?Gdb|DWC_?Tbl")
+BLR, STWU_R1 = 0x4E800020, 0x94210000
+
+
+def _sx(v):
+    return v - 0x10000 if v & 0x8000 else v
+
+
+class Dol:
+    def __init__(self, b):
+        self.b = b
+        self.secs = [(o, a, z) for o, a, z in zip(struct.unpack_from(">18I", b, 0), struct.unpack_from(">18I", b, 0x48),
+                                                  struct.unpack_from(">18I", b, 0x90)) if z]
+        self.w = struct.unpack_from(f">{len(b) // 4}I", b)
+        self.sda = {}  # r2 / r13 small-data bases, set by __init_registers with lis + ori
+        for i in range(min(len(self.w) - 1, 0x4000)):
+            for reg in (2, 13):
+                if self.w[i] >> 16 == 0x3C00 | reg << 5 and self.w[i + 1] >> 16 == 0x6000 | reg << 5 | reg:
+                    self.sda[reg] = (self.w[i] & 0xFFFF) << 16 | self.w[i + 1] & 0xFFFF
+
+    def off(self, a):
+        return next((o + a - ad for o, ad, z in self.secs if ad <= a < ad + z), None)
+
+    def addr(self, off):
+        return next((ad + off - o for o, ad, z in self.secs if o <= off < o + z), None)
+
+    def word(self, a):
+        o = self.off(a)
+        return struct.unpack_from(">I", self.b, o)[0] if o is not None and o + 4 <= len(self.b) else None
+
+    def string(self, a):
+        return _str_at(self.b, self.off(a)) if a is not None else None
+
+
+def _str_at(b, o):
+    """The whole string a pointer lands in (compilers point into the middle of merged strings)."""
+    if o is None or not 0 <= o < len(b):
+        return None
+    start = o
+    while start > 0 and o - start < 64 and 0x20 <= b[start - 1] <= 0x7E:
+        start -= 1
+    m = STR.match(b, start)
+    return m.group().decode() if m and m.end() > o else None
+
+
+def _func(w, i):
+    """Instruction range of the function around index i (prologue stwu r1 .. blr)."""
+    lo = hi = i
+    while lo > 0 and i - lo < 600 and w[lo] & 0xFFFF0000 != STWU_R1:
+        lo -= 1
+    while hi < len(w) - 1 and hi - i < 600 and w[hi] != BLR:
+        hi += 1
+    return lo, hi
+
+
+def _dol_strings(d, lo, hi):
+    """Strings a DOL function references: lis/addi pairs, r2/r13 small data and pointers loaded from them."""
+    out, regs = set(), {}
+    for j in range(lo, hi + 1):
+        w = d.w[j]
+        op, rd, ra, imm = w >> 26, w >> 21 & 31, w >> 16 & 31, w & 0xFFFF
+        if op == 15 and ra == 0:
+            regs[rd] = imm << 16
+            continue
+        base = d.sda.get(ra) if ra in (2, 13) else regs.get(ra)
+        if base is None or op not in (14, 32):  # addi / lwz
+            continue
+        a = (base + _sx(imm)) & 0xFFFFFFFF
+        for t in (a, d.word(a)) if op == 32 else (a,):
+            if s := d.string(t):
+                out.add(s)
+    return out
+
+
+def _rel_relocs(b):
+    """{instruction offset: target} for a REL: a file offset for its own sections, ("dol", address) for main.dol."""
+    mid, _, _, nsec, soff = struct.unpack_from(">5I", b, 0)
+    secoff = [struct.unpack_from(">I", b, soff + 8 * i)[0] & ~1 for i in range(nsec)]
+    imp, impsz = struct.unpack_from(">II", b, 0x28)
+    out = {}
+    for k in range(impsz // 8):
+        m, p = struct.unpack_from(">II", b, imp + 8 * k)
+        pos = None
+        while p + 8 <= len(b):
+            step, typ, sec, add = struct.unpack_from(">HBBI", b, p)
+            p += 8
+            if typ == 203:  # R_DOLPHIN_END
+                break
+            if typ == 202:  # R_DOLPHIN_SECTION
+                pos = secoff[sec] if sec < nsec else None
+                continue
+            if pos is None:
+                continue
+            pos += step
+            if typ != 201:  # R_DOLPHIN_NOP only advances
+                out[pos & ~3] = ("dol", add) if m == 0 else (secoff[sec] + add if m == mid and sec < nsec else None)
+    return out
+
+
+def _callee_strings(d, a, depth, seen):
+    o = d.off(a) if a else None
+    if o is None or a in seen:
+        return set()
+    seen.add(a)
+    lo, hi = o // 4, o // 4
+    while hi < len(d.w) - 1 and hi - lo < 800 and d.w[hi] != BLR:
+        hi += 1
+    out = _dol_strings(d, lo, hi)
+    if depth > 1:
+        for j in range(lo, hi + 1):
+            if d.w[j] >> 26 == 18 and d.w[j] & 3 == 1:
+                out |= _callee_strings(d, _bl_target(d, j), depth - 1, seen)
+    return out
+
+
+def _bl_target(d, i):
+    li = d.w[i] & 0x03FFFFFC
+    a = d.addr(i * 4)
+    return None if a is None else (a + li - (0x04000000 if li & 0x02000000 else 0)) & 0xFFFFFFFF
+
+
+def wii_gameid_hints(files, gamenames, secrets, taken):
+    """Wii game ID: `li rX,ID` (1000-4000, no other game's ID) in a function that references the gamename
+    or secret key, or that calls (up to 3 levels) into DWC's Gdb/Tbl code; most frequent first."""
+    if "main.dol" not in files:
+        return []
+    dol = Dol(files["main.dol"])
+    out = collections.Counter()
+    for name, b in files.items():
+        is_rel = name.lower().endswith(".rel")
+        if not (is_rel or name.lower().endswith(".dol")):
+            continue
+        relocs = _rel_relocs(b) if is_rel else None
+        d = dol if name == "main.dol" else (None if is_rel else Dol(b))
+        w = d.w if d else struct.unpack_from(f">{len(b) // 4}I", b)
+        for i, x in enumerate(w):
+            v = x & 0xFFFF
+            if x >> 26 != 14 or x >> 16 & 31 or not 1000 <= v <= MAX_ID or v in taken:
+                continue
+            lo, hi = _func(w, i)
+            if is_rel:
+                own = set()
+                for j in range(lo, hi + 1):
+                    t = relocs.get(j * 4)
+                    s = dol.string(t[1]) if isinstance(t, tuple) else (_str_at(b, t) if t is not None else None)
+                    if s:
+                        own.add(s)
+            else:
+                own = _dol_strings(d, lo, hi)
+            if any(WII_LIB.search(s) for s in own):
+                continue
+            ok = any(s in gamenames or s in secrets for s in own)
+            for j in range(i + 1, min(len(w), i + 10)):
+                if ok or not (w[j] >> 26 == 18 and w[j] & 3 == 1):
+                    continue
+                t = relocs.get(j * 4) if is_rel else None
+                tgt = (t[1] if isinstance(t, tuple) else None) if is_rel else _bl_target(d, j)
+                ok = bool(tgt) and any(WII_LIB.search(s) for s in _callee_strings(dol, tgt, 3, set()))
+                break
+            if ok:
+                out[v] += 1
+    return [v for v, _ in out.most_common()]
+
+
+def gameid_hints(files, gamenames, secrets, taken, sake=()):
+    return ds_gameid_hints(files, gamenames, secrets, taken, sake) if "arm9.bin" in files \
+        else wii_gameid_hints(files, gamenames, secrets, taken)
+
+
+def doc_tables(text):
+    """{gamename: tables} from the Sake documentation's "NNNN / gamename" sections and "# table, ..." lines."""
+    out, cur = collections.defaultdict(set), None
+    for line in text[text.find("Tables:"):].splitlines():
+        if m := re.match(r"^(?:\d{4}|\?{4}) / (\S+)\s*$", line):
+            cur = m.group(1).lower()
+        elif cur and (m := re.match(r"^# (.+)$", line)):
+            out[cur] |= {t.split(" (")[0].strip(" ?") for t in m.group(1).split(",")} - {""}
+    return out
 
 
 def units(root, ckey):
@@ -163,7 +402,8 @@ def units(root, ckey):
                 except Exception as e:
                     print(f"{f}: WAD error {e!r}", file=sys.stderr)
                     continue
-                yield os.path.join(os.path.relpath(d, root), f), b"\0".join(parts), {}
+                dol = next((c for c in parts if len(c) > 0x100 and c[:4] == b"\0\0\1\0"), None)  # text0 at 0x100
+                yield os.path.join(os.path.relpath(d, root), f), b"\0".join(parts), {"main.dol": dol} if dol else {}
 
 
 def known_tables(repo):
@@ -171,7 +411,7 @@ def known_tables(repo):
     out = collections.defaultdict(set)
     for f in glob.glob(os.path.join(repo, "sake", "*.go")):
         for g, t in re.findall(r'"([A-Za-z0-9]+)/([A-Za-z0-9_]+)"', open(f, encoding="utf-8").read()):
-            out[g].add(t)
+            out[g.lower()].add(t)
     return out
 
 
@@ -181,6 +421,7 @@ def main():
     ap.add_argument("--tsv", default=os.path.join(os.path.dirname(__file__), "..", "game_list.tsv"))
     ap.add_argument("--common-key", help="16-byte Wii common key (needed for .wad)")
     ap.add_argument("--korean-key", help="16-byte Wii Korean common key (Korean .wad)")
+    ap.add_argument("--sake-doc", help="Sake documentation text; its per-game tables count as known")
     ap.add_argument("-o", "--out", default="keyscan.tsv")
     a = ap.parse_args()
     ckey = [open(k, "rb").read(16) if k else None for k in (a.common_key, a.korean_key)] if a.common_key else None
@@ -189,10 +430,13 @@ def main():
     known_gs = {r[5][:20] for r in rows if r[5]}
     all_ids = {int(r[2]) for r in rows if r[2]}
     tables = known_tables(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    if a.sake_doc:
+        for g, t in doc_tables(open(a.sake_doc, encoding="utf-8").read()).items():
+            tables[g] |= t
 
     secrets = {r[3] for r in rows if r[3]}
     report = []
-    chk = {"secret": [0, 0], "gskey": [0, 0], "table": [0, 0], "DS gameid": [0, 0]}
+    chk = {"secret": [0, 0], "gskey": [0, 0], "table": [0, 0], "gameid": [0, 0]}
     for unit, blob, files in units(a.bins, ckey):
         r = scan(blob, games)
         if not (r["names"] or r["wfc"] or r["gs"]):
@@ -202,7 +446,7 @@ def main():
         sake = ",".join(r["sake_names"])
         if not r["names"]:
             status = "UNKNOWN_GAMENAME" + (" NEW_GSKEY" if new_gs else "")
-            hints = ds_gameid_hints(files, games, secrets, all_ids) if r["sake"] else []
+            hints = gameid_hints(files, games, secrets, all_ids, r["sake_names"]) if r["sake"] else []
             report.append([unit, ",".join(sorted(set(new_gs.values()) - {""})), "", r["sake"], r["gamestats"],
                            "", "", "", ",".join(sorted(new_gs)), ",".join(loose), "", hints, sake, status])
             continue
@@ -222,11 +466,12 @@ def main():
             mine = [k for k, n in new_gs.items() if n in ("", name)]
             if not gskey and mine:
                 status.append("NEW_GSKEY")
-            ids = ds_gameid_hints(files, games, secrets, all_ids - {gid}) if r["sake"] else []
-            for t in tables.get(name, ()):
+            ids = gameid_hints(files, games, secrets, all_ids - {gid}, r["sake_names"]) if r["sake"] else []
+            found = {t.lower() for t in r["sake_names"]}
+            for t in tables.get(name.lower(), ()):
                 chk["table"][1] += 1
-                chk["table"][0] += t in r["sake_names"]
-            if r["sake_names"] and name not in tables and r["sake"]:
+                chk["table"][0] += t.lower() in found
+            if r["sake_names"] and name.lower() not in tables and r["sake"]:
                 status.append("NEW_TABLES")
             report.append([unit, name, row[0], r["sake"], r["gamestats"], secret, ",".join(sorted(cands)), gskey,
                            ",".join(mine), ",".join(loose) if not gskey else "", row[2], ids, sake,
@@ -239,9 +484,9 @@ def main():
             seen[v].add(r[1] or r[0])
     for r in report:
         r[11] = [v for v in r[11] if len(seen[v]) < 3]
-        if r[10] and r[0].startswith(("ds", "dsi")):
-            chk["DS gameid"][1] += r[3] is True
-            chk["DS gameid"][0] += r[3] is True and int(r[10]) in r[11]
+        if r[10]:
+            chk["gameid"][1] += r[3] is True
+            chk["gameid"][0] += r[3] is True and int(r[10]) in r[11]
         elif r[1] and not r[10] and r[11]:
             r[-1] = (r[-1] + " NEW_GAMEID").strip()
         r[11] = ",".join(map(str, r[11]))
@@ -249,7 +494,7 @@ def main():
     with open(a.out, "w", newline="") as o:
         w = csv.writer(o, delimiter="\t")
         w.writerow(["unit", "gamename", "title", "sake_url", "gamestats_url", "tsv_secret", "secret_candidates",
-                    "tsv_gskey", "gskey_candidates", "gskey_loose", "tsv_gameid", "gameid_hints_ds", "sake_names",
+                    "tsv_gskey", "gskey_candidates", "gskey_loose", "tsv_gameid", "gameid_hints", "sake_names",
                     "status"])
         w.writerows(report)
     new = [r for r in report if "NEW" in r[-1] or "UNKNOWN" in r[-1]]
