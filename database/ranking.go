@@ -173,3 +173,38 @@ func (c *Connection) GetRanking(game string, q RankingQuery) (total uint32, rows
 }
 
 func itoa(n int64) string { return strconv.FormatInt(max(n, 0), 10) }
+
+// GameStats root upload.asp / download.asp: one blob per player and region, handed as-is to other players
+// (Animal Crossing: Wild World uses it for Blanca's face).
+
+func (c *Connection) createStorageTable() {
+	_, _ = c.pool.Exec(c.ctx, `
+	CREATE TABLE IF NOT EXISTS public.gamestats_storage (
+		game_name character varying NOT NULL,
+		pid bigint NOT NULL,
+		region bigint NOT NULL,
+		data bytea NOT NULL,
+		updated timestamp without time zone NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
+		PRIMARY KEY (game_name, pid, region)
+	);`)
+}
+
+func (c *Connection) PutStorage(game string, pid, region uint32, data []byte) error {
+	_, err := c.pool.Exec(c.ctx, `
+		INSERT INTO gamestats_storage (game_name, pid, region, data) VALUES ($1, $2, $3, $4)
+		ON CONFLICT (game_name, pid, region) DO UPDATE SET data = EXCLUDED.data, updated = (now() AT TIME ZONE 'utc')`,
+		game, int64(pid), int64(region), data)
+	return err
+}
+
+// RandomStorage returns another player's blob for the same game and region, or nil if there is none.
+func (c *Connection) RandomStorage(game string, pid, region uint32) ([]byte, error) {
+	var data []byte
+	err := c.pool.QueryRow(c.ctx, `
+		SELECT data FROM gamestats_storage WHERE game_name = $1 AND pid <> $2 AND region = $3
+		ORDER BY random() LIMIT 1`, game, int64(pid), int64(region)).Scan(&data)
+	if err == pgx.ErrNoRows {
+		return nil, nil
+	}
+	return data, err
+}

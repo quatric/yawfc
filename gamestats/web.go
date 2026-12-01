@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -31,6 +32,17 @@ func HandleWebRequest(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		replyHTTPError(w, http.StatusBadRequest, "400 Bad Request")
 		return
+	}
+
+	if r.Method == http.MethodPost {
+		// upload.asp sends pid, hash, data and region in a form body
+		if body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20)); err == nil {
+			if form, err := url.ParseQuery(string(body)); err == nil {
+				for k, v := range form {
+					query[k] = v
+				}
+			}
+		}
 	}
 
 	path := u.Path
@@ -78,6 +90,13 @@ func HandleWebRequest(w http.ResponseWriter, r *http.Request) {
 				logging.Warn(moduleName, "Could not decode", aurora.Cyan(subPath), "request")
 				response = packRankingRows(1, 0, nil)
 			}
+
+		case "/upload.asp", "/download.asp":
+			// Raw blobs, no padding or hash (as GamestatsHTTP answers them)
+			if !handleStorage(w, game, subPath, query) {
+				replyHTTPError(w, http.StatusNotFound, "404 Not Found")
+			}
+			return
 
 		default:
 			logging.Warn(moduleName, "Unhandled path:", aurora.Cyan(subPath))
@@ -304,4 +323,38 @@ func wordsOf(b []byte) []uint32 {
 		w = append(w, binary.LittleEndian.Uint32(b))
 	}
 	return w
+}
+
+// handleStorage serves upload.asp (store the player's blob) and download.asp (another player's blob, picked at
+// random). Returns false when there is nothing to send.
+func handleStorage(w http.ResponseWriter, game *common.GameInfo, subPath string, query url.Values) bool {
+	pid, err1 := strconv.ParseUint(query.Get("pid"), 10, 32)
+	region, err2 := strconv.ParseUint(query.Get("region"), 10, 32)
+	if err1 != nil || err2 != nil {
+		return false
+	}
+	var reply []byte
+	if subPath == "/upload.asp" {
+		if err := db.PutStorage(game.Name, uint32(pid), uint32(region), []byte(query.Get("data"))); err != nil {
+			logging.Error("GSTATS", "Failed to store upload:", err)
+			return false
+		}
+	} else {
+		data, err := db.RandomStorage(game.Name, uint32(pid), uint32(region))
+		if err != nil {
+			logging.Error("GSTATS", "Failed to read storage:", err)
+		}
+		if data == nil {
+			return false
+		}
+		reply = data
+	}
+	w.Header().Set("Content-type", "text/html")
+	w.Header().Set("Server", "Microsoft-IIS/6.0")
+	w.Header().Add("Server", "GSTPRDSTATSWEB2")
+	w.Header().Set("X-Powered-By", "ASP.NET")
+	w.Header().Set("Content-Length", strconv.Itoa(len(reply)))
+	w.WriteHeader(200)
+	_, _ = w.Write(reply)
+	return true
 }

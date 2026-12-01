@@ -2,6 +2,7 @@ package database
 
 func (c *Connection) UpdateTables() {
 	c.createRankingTable()
+	c.createStorageTable()
 
 	_, _ = c.pool.Exec(c.ctx, `
 
