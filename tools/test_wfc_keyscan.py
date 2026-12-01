@@ -30,9 +30,11 @@ assert net_info(b"https://%s/download\0")["dls1"]
 from wfc_keyscan import dls1_logins  # noqa: E402
 
 # DQIX's code + password and WarioWare D.I.Y. Showcase's short one; a lone password is dropped once a pair is found
-blob = b"\0YDQJ\x005DKazhJUeXPkfwv9\0NONE\0QUMs4e6S5TBXiv2m\0RVL-WA4E\0XHrACw4r\0E3npkZwqAHyGCNVb\0FXSetBG2asAffine\0Arial14\0"
+blob = b"\0YDQJ\x005DKazhJUeXPkfwv9\0NONE\0QUMs4e6S5TBXiv2m\0RVL-WA4E\0XHrACw4r\0net:x\0E3npkZwqAHyGCNVb\0FXSetBG2asAffine\0Arial14\0"
 assert dls1_logins(blob) == ["RVL-WA4E:XHrACw4r", "YDQJ:5DKazhJUeXPkfwv9"], dls1_logins(blob)
 # no game code next to it: lone passwords only (Band Brothers DX), symbol names dropped
+two = b"\0RK3J\0uteVasqdYrC8Gx3b\0u2LWbmTFr6ANKVQt\0net:x\0"
+assert dls1_logins(two) == ["RK3J:u2LWbmTFr6ANKVQt", "RK3J:uteVasqdYrC8Gx3b"], dls1_logins(two)
 lone = b"\0gscxdJiVvL2qKTYQ\0Spe2Game2FreeReg\0N4shop8RefineNoE\0"
 assert dls1_logins(lone) == ["?:gscxdJiVvL2qKTYQ"], dls1_logins(lone)
 print("ok")

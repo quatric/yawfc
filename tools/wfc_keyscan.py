@@ -148,10 +148,12 @@ def dls1_logins(blob):
         if dls1_password(s) and len(s) == 16 and not symbol_like(s):
             lone.add(s)
         if DLS1_CODE.fullmatch(s) and s != "NONE":
-            for o2, t in ss[i + 1:i + 3]:
-                if o2 - o < 48 and dls1_password(t) and (len(t) == 16 or s.startswith("RVL-")) and s[-4:] not in t:
-                    pairs.add(f"{s}:{t}")
+            prev = o
+            for o2, t in ss[i + 1:i + 3]:  # release and debug passwords can follow one code (And-Kensaku)
+                if o2 - prev >= 48 or not (dls1_password(t) and (len(t) == 16 or s.startswith("RVL-")) and s[-4:] not in t):
                     break
+                pairs.add(f"{s}:{t}")
+                prev = o2
     return sorted(pairs) if pairs else sorted("?:" + p for p in lone)
 
 
