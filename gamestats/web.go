@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"wwfc/common"
+	"wwfc/database"
 	"wwfc/logging"
 
 	"github.com/logrusorgru/aurora/v3"
@@ -70,8 +71,13 @@ func HandleWebRequest(w http.ResponseWriter, r *http.Request) {
 		}
 
 		switch subPath {
-		case "/web/client/get2.asp":
-			response, exact = handleGet2(game, query)
+		case "/web/client/get.asp", "/web/client/get2.asp", "/web/client/put.asp", "/web/client/put2.asp":
+			response, exact = handleRanking(game, subPath, query)
+			if !exact {
+				// No key constants for this game (or a bad request): an empty "top" answer.
+				logging.Warn(moduleName, "Could not decode", aurora.Cyan(subPath), "request")
+				response = packRankingRows(1, 0, nil)
+			}
 
 		default:
 			logging.Warn(moduleName, "Unhandled path:", aurora.Cyan(subPath))
@@ -82,7 +88,7 @@ func HandleWebRequest(w http.ResponseWriter, r *http.Request) {
 			response = append(response, make([]byte, 13)...)
 		}
 
-		if game.GameStatsVersion > 1 {
+		if exact || game.GameStatsVersion > 1 {
 			// SHA-1 hash GamestatsKey + base64(data) + GameStatsKey
 			hashData := game.GameStatsKey + base64.URLEncoding.EncodeToString([]byte(response)) + game.GameStatsKey
 			hasher := sha1.New()
@@ -152,31 +158,102 @@ func decodeWebData(game *common.GameInfo, b64 string) []byte {
 	return data
 }
 
-// get2 request: checksum, pid, length, region, category, mode, mode data size, mode data.
-// shortcut: no rankings are stored yet, so every get2 answers with zero rows.
-func handleGet2(game *common.GameInfo, query url.Values) (reply []byte, exact bool) {
-	mode, pid := uint32(1), uint32(0)
-	if data := decodeWebData(game, query.Get("data")); len(data) >= 28 {
-		pid = binary.LittleEndian.Uint32(data[4:])
-		mode = binary.LittleEndian.Uint32(data[20:])
-		exact = true
-	}
+// webRequest is a decoded get/put request. get.asp and put.asp lack the packet length field of get2/put2.
+type webRequest struct {
+	pid, region, category uint32
+	mode, score           uint32 // get: mode, put: score
+	extra                 []byte // get: mode data, put: player data
+}
 
-	// Modes 2 to 5 ("nearby", "friends", ...) always lead with the player's own row, a blank one when
-	// they have no score: order 1, pid, score 0, region 0xFFFFFFFF, updated 0, no data.
-	rows := uint32(0)
-	var own []byte
-	if exact && mode >= 2 && mode <= 5 {
-		rows = 1
-		for _, v := range []uint32{1, pid, 0, 0xFFFFFFFF, 0, 0} {
-			own = binary.LittleEndian.AppendUint32(own, v)
+func parseWebRequest(data []byte, withLength bool) (webRequest, bool) {
+	off := 8
+	if withLength {
+		off = 12
+	}
+	if len(data) < off+16 {
+		return webRequest{}, false
+	}
+	u := func(i int) uint32 { return binary.LittleEndian.Uint32(data[i:]) }
+	r := webRequest{pid: u(4), region: u(off), category: u(off + 4), mode: u(off + 8)}
+	size := int(u(off + 12))
+	if size < 0 || off+16+size > len(data) {
+		return webRequest{}, false
+	}
+	r.extra = data[off+16 : off+16+size]
+	return r, true
+}
+
+// parseGetMode reads a get request's mode data: row filter, row limit, age limit in minutes, and up to 64 friend pids.
+func parseGetMode(m []byte) (q database.RankingQuery) {
+	u := func(i int) uint32 { return binary.LittleEndian.Uint32(m[i:]) }
+	q.Limit = 10
+	if len(m) >= 4 {
+		q.Ascending = u(0) == 0
+	}
+	if len(m) >= 8 {
+		q.Limit = u(4)
+	}
+	if len(m) >= 12 {
+		q.UpdatedMinutes = u(8)
+	}
+	if len(m) >= 268 {
+		for i := 0; i < 64; i++ {
+			if f := u(12 + i*4); f != 0 {
+				q.Friends = append(q.Friends, f)
+			}
 		}
 	}
+	return
+}
 
-	data := binary.LittleEndian.AppendUint32([]byte{}, mode)
-	data = binary.LittleEndian.AppendUint32(data, rows) // row count
-	data = binary.LittleEndian.AppendUint32(data, 0)    // total rows, not counting the player's own
-	return append(data, own...), exact
+func packRankingRows(mode, total uint32, rows []database.RankingRow) []byte {
+	out := binary.LittleEndian.AppendUint32(nil, mode)
+	out = binary.LittleEndian.AppendUint32(out, uint32(len(rows)))
+	out = binary.LittleEndian.AppendUint32(out, total)
+	for _, r := range rows {
+		pad := (4 - len(r.Data)%4) % 4
+		for _, v := range []uint32{r.Order, r.Pid, r.Score, r.Region, r.Updated, uint32(len(r.Data) + pad)} {
+			out = binary.LittleEndian.AppendUint32(out, v)
+		}
+		out = append(out, r.Data...)
+		out = append(out, make([]byte, pad)...)
+	}
+	return out
+}
+
+// handleRanking serves get/put requests of the web ranking. It returns false if the request cannot be decoded.
+func handleRanking(game *common.GameInfo, subPath string, query url.Values) ([]byte, bool) {
+	data := decodeWebData(game, query.Get("data"))
+	if data == nil {
+		return nil, false
+	}
+	switch subPath {
+	case "/web/client/put.asp", "/web/client/put2.asp":
+		req, ok := parseWebRequest(data, subPath == "/web/client/put2.asp")
+		if !ok {
+			return nil, false
+		}
+		if err := db.PutRanking(game.Name, req.pid, req.region, req.category, req.mode, req.extra); err != nil {
+			logging.Error("GSTATS", "Failed to store ranking:", err)
+			return nil, false
+		}
+		return []byte("done"), true
+
+	case "/web/client/get.asp", "/web/client/get2.asp":
+		req, ok := parseWebRequest(data, subPath == "/web/client/get2.asp")
+		if !ok {
+			return nil, false
+		}
+		q := parseGetMode(req.extra)
+		q.Pid, q.Region, q.Category, q.Mode = req.pid, req.region, req.category, req.mode
+		total, rows, err := db.GetRanking(game.Name, q)
+		if err != nil {
+			logging.Error("GSTATS", "Failed to read ranking:", err)
+			return nil, false
+		}
+		return packRankingRows(req.mode, total, rows), true
+	}
+	return nil, false
 }
 
 func replyHTTPError(w http.ResponseWriter, errorCode int, errorString string) {
