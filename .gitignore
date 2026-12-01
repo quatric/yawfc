@@ -23,3 +23,6 @@ state
 
 # Editor files
 .vscode
+
+# Game data written at runtime
+motoheroz

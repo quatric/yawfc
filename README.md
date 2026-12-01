@@ -9,6 +9,7 @@ YAWFC is a server replacement for the late Nintendo Wi-Fi Connection, forked fro
 Currently this covers the online modes of:
 - Mario vs. Donkey Kong: March of the Minis (DS)
 - Mario vs. Donkey Kong: Mini-Land Mayhem! (DS)
+- MotoHeroz (WiiWare): online events, leaderboards and ghosts
 - Pokémon Mystery Dungeon: Adventure Squad (WiiWare), with its game services served by [`pmdungeon/`](pmdungeon/),
   a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0)
 
@@ -35,7 +36,13 @@ You will need:
    WfcPatcher in its default NoSSL mode. Its online ranking is the `topscore` table.
 8. Rabbids Channel (Wii) also needs Ubisoft's Quazal Rendez-Vous: set `<rendezvous><host>` to this server's public
    address, open UDP 21005 and 21006, and point `rgh-wii-sbx.ubisoft.com` at it (`rv/`).
-9. For PMD: Adventure Squad, build `pmdungeon` with `go build ./pmdungeon` and run it with the flags shown in
+9. MotoHeroz (WiiWare) talks to its own server at `https://gs1.motoheroz.com:7003/BrServer/` (`moto/`): point that
+   host here and forward TCP 7003 to the NAS HTTPS port. The game skips certificate checks, so any certificate the
+   NAS has loaded works. Daily events race on the game's own tracks; scores and ghosts go in `motoheroz/motoheroz.db`.
+10. Raving Rabbids: Travel in Time (Wii) asks `onlineconfigservice.ubi.com` (plain HTTP) for its Rendez-Vous server,
+   which listens on UDP 21170 and 21171: point that host here and open those ports. Login works; its friends and
+   matchmaking calls are only logged so far.
+11. For PMD: Adventure Squad, build `pmdungeon` with `go build ./pmdungeon` and run it with the flags shown in
    `pmdungeon/pmdungeon.service`. It creates its SQLite database on first start.
 
 ## License

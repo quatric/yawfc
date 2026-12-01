@@ -16,9 +16,10 @@ const (
 )
 
 type Player struct {
-	PID   uint32
-	Name  string
-	RVCID uint32
+	PID      uint32
+	Name     string
+	RVCID    uint32
+	Password string // what the client derives its Kerberos key from
 }
 
 type Players struct {
@@ -58,7 +59,9 @@ type Services struct {
 	SecurePort uint16
 	SecurePID  uint32
 	Password   string // password the clients derive their Kerberos key from
-	Logf       func(int, string, ...any)
+	// Login, when set, maps a LoginEx (user name + custom data) to the account name and password to use.
+	Login func(user string, custom *R) (name, password string, ok bool)
+	Logf  func(int, string, ...any)
 }
 
 func (s *Services) secureURL() string {
@@ -71,17 +74,27 @@ func (s *Services) Handle(c *Client, r *Request) *Result {
 	switch {
 	case r.Proto == ProtoTicketGranting && (r.Method == 1 || r.Method == 2):
 		in := &R{B: r.Params}
-		user := in.Str() // LoginEx's custom data is ignored: shortcut until the real client's payload is captured
+		user := in.Str()
 		if in.Err != nil {
 			return &Result{Err: InvalidUsername}
 		}
-		pl := s.Players.Get(user)
+		name, password := user, s.Password
+		if s.Login != nil && r.Method == 2 {
+			n, p, ok := s.Login(user, in)
+			if !ok {
+				s.Logf(1, "login rejected user=%q custom=%x", user, in.B)
+				return &Result{Err: InvalidUsername}
+			}
+			name, password = n, p
+		}
+		pl := s.Players.Get(name)
+		pl.Password = password
 		c.Player = pl
-		s.Logf(1, "login user=%q pid=%d", user, pl.PID)
+		s.Logf(1, "login user=%q account=%q pid=%d", user, name, pl.PID)
 		var w W
 		w.U32(CoreNoError)
 		w.U32(pl.PID)
-		w.Buf(KerberosTicket(pl.PID, s.SecurePID, s.Password))
+		w.Buf(KerberosTicket(pl.PID, s.SecurePID, password))
 		w.Str(s.secureURL())
 		w.Buf(nil)
 		w.Str("")
@@ -90,9 +103,13 @@ func (s *Services) Handle(c *Client, r *Request) *Result {
 	case r.Proto == ProtoTicketGranting && r.Method == 3:
 		in := &R{B: r.Params}
 		src, dst := in.U32(), in.U32()
+		password := s.Password
+		if pl := s.Players.ByPID(src); pl != nil && pl.Password != "" {
+			password = pl.Password
+		}
 		var w W
 		w.U32(CoreNoError)
-		w.Buf(KerberosTicket(src, dst, s.Password))
+		w.Buf(KerberosTicket(src, dst, password))
 		return ok(&w)
 	case r.Proto == ProtoSecure && (r.Method == 1 || r.Method == 4):
 		in := &R{B: r.Params}
