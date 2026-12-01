@@ -89,6 +89,8 @@ func HandleWebRequest(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	logging.Info(moduleName, "Request headers:", aurora.Cyan(r.Header), "proto", aurora.Cyan(r.Proto), "reply", aurora.Cyan(len(response)), "bytes, hash given:", aurora.Cyan(hash != ""))
+
 	w.Header().Set("Content-type", "text/html")
 	w.Header().Set("Server", "Microsoft-IIS/6.0")
 	w.Header().Add("Server", "GSTPRDSTATSWEB2")
