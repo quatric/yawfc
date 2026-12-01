@@ -14,6 +14,7 @@ import (
 type GameRoute struct {
 	GameCode string `xml:"gamecd,attr"`   // game code or prefix, e.g. "UOR" = WarioWare: D.I.Y. (all regions)
 	Upstream string `xml:"upstream,attr"` // host or IP of that game's server, same ports as ours
+	LocalNAS bool   `xml:"localnas,attr"` // answer the NAS login (/ac, /pr) here, forward only the rest
 }
 
 const routeTTL = 30 * time.Minute
@@ -28,14 +29,15 @@ var (
 	routedClients = map[string]routedClient{}
 )
 
-// UpstreamForGameCode returns the upstream configured for gamecd, or "" to serve it here.
-func UpstreamForGameCode(gamecd string) string {
+// RouteForGameCode returns the route configured for gamecd, or nil to serve it here.
+func RouteForGameCode(gamecd string) *GameRoute {
 	for _, r := range GetConfig().GameRoutes {
 		if r.GameCode != "" && strings.HasPrefix(gamecd, r.GameCode) {
-			return r.Upstream
+			r := r
+			return &r
 		}
 	}
-	return ""
+	return nil
 }
 
 // SetClientUpstream pins (or with upstream "" unpins) a client IP to an upstream server.
