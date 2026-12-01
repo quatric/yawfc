@@ -6,6 +6,7 @@
 package nas
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -82,6 +83,35 @@ func TestDLS1FishingResort(t *testing.T) {
 			if w := dlsRequest(t, "action", "contents", "gamecd", "RVL-S22J", "contents", name); w.Code != 200 {
 				t.Errorf("%s contents: %d", name, w.Code)
 			}
+		}
+	}
+}
+
+// WarioWare D.I.Y. Showcase (RVL-WA4E/J/P) goes to DIY-Fi, under the Nintendo vhost, instead of Billy's server.
+func TestDLS1DIYFi(t *testing.T) {
+	var host string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host = r.Host
+		_, _ = w.Write([]byte("6"))
+	}))
+	defer srv.Close()
+	old := diyFiDLS
+	diyFiDLS = dlsProxy(strings.TrimPrefix(srv.URL, "http://"), "dls1.nintendowifi.net")
+	defer func() { diyFiDLS = old }()
+	for _, gc := range []string{"RVL-WA4E", "RVL-WA4J", "RVL-WA4P"} {
+		host = ""
+		if w := dlsRequest(t, "action", "count", "gamecd", gc); w.Body.String() != "6" || host != "dls1.nintendowifi.net" {
+			t.Errorf("%s: %q via host %q", gc, w.Body.String(), host)
+		}
+	}
+}
+
+// GTI Club Supermini Festa! (RVL-SGIJ) only reads the list: DL_JPN_00..15 filtered by its region in attr1.
+// The list is a guess (the game's own checks are not tested on hardware).
+func TestDLS1GTIClub(t *testing.T) {
+	for _, region := range []string{"JPN", "USA", "EUR"} {
+		if w := dlsRequest(t, "action", "count", "gamecd", "RVL-SGIJ", "attr1", region, "attr2", "", "attr3", ""); w.Body.String() != "16" {
+			t.Errorf("%s count: %q, want 16", region, w.Body.String())
 		}
 	}
 }
