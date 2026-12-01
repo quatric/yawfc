@@ -122,6 +122,37 @@ GS_TCP = re.compile(rb"\\[gs]etpdr\\")  # replies the TCP gamestats (gstats pers
 GS_HTTP = re.compile(rb"/web/client/|/pick\.asp")  # the HTTP gamestats client's pages
 DLS1 = b"https://%s/download"  # DWC_Nd (DLS1 download server) URL; the host comes from the SVL token
 LETTER = re.compile(rb"(?:letter|thumbnail)[A-Za-z0-9_]*_LZ\.bin|LetterForm/")
+# DLS1 login: DWC_NdInitAsync(cb, gamecd, passwd). The literals sit together: the game code (or "RVL-" code), then a
+# 16-character password (WarioWare D.I.Y. Showcase: 8) drawn without look-alike characters (0 1 l I O o).
+DLS1_STR = re.compile(rb"(?<=\0)[\x21-\x7e]{4,16}(?=\0)")
+DLS1_CODE = re.compile(r"(?:RVL-)?[A-Z0-9]{4}")
+DLS1_PW = re.compile(r"[A-HJ-NP-Za-km-z2-9]{8}|[A-HJ-NP-Za-km-z2-9]{16}")
+
+
+def dls1_password(s):
+    return DLS1_PW.fullmatch(s) and re.search("[A-Z]", s) and re.search("[a-z]", s) and re.search("[2-9]", s)
+
+
+def symbol_like(s):
+    """Two words (SetBG2asAffine, Spe2Game2FreeReg): a symbol name, not a lone password. Only for lone ones: real
+    passwords can look like this too (DQIX Japan's 5DKazhJUeXPkfwv9), but next to a game code they are certain."""
+    return len(re.findall("[A-Z][a-z]{2,}|[a-z]{4,}", s)) >= 2
+
+
+def dls1_logins(blob):
+    """gamecd:passwd pairs the game logs in to DLS1 with; when there are none, "?:passwd" for each lone 16-character
+    password (DS games that take the game code from the ROM header)."""
+    ss = [(m.start(), m.group().decode()) for m in DLS1_STR.finditer(blob)]
+    pairs, lone = set(), set()
+    for i, (o, s) in enumerate(ss):
+        if dls1_password(s) and len(s) == 16 and not symbol_like(s):
+            lone.add(s)
+        if DLS1_CODE.fullmatch(s) and s != "NONE":
+            for o2, t in ss[i + 1:i + 3]:
+                if o2 - o < 48 and dls1_password(t) and (len(t) == 16 or s.startswith("RVL-")) and s[-4:] not in t:
+                    pairs.add(f"{s}:{t}")
+                    break
+    return sorted(pairs) if pairs else sorted("?:" + p for p in lone)
 
 
 def hosts(blob):
@@ -143,7 +174,7 @@ def net_info(blob):
     (Mario Kart Wii's letter_LZ.bin / thumbnail_LZ.bin), the DLS1 download server and every other host name."""
     gs = "+".join(k for k, r in (("tcp", GS_TCP), ("http", GS_HTTP)) if r.search(blob))
     return {"wfc": b"nintendowifi.net" in blob, "gamestats": gs, "letterform": bool(LETTER.search(blob)),
-            "dls1": DLS1 in blob, "hosts": sorted(hosts(blob))}
+            "dls1": DLS1 in blob, "dls1_login": dls1_logins(blob) if DLS1 in blob else [], "hosts": sorted(hosts(blob))}
 
 
 # Sake tables: the game's table and field names sit as plain strings around its Sake field lists and
@@ -527,7 +558,8 @@ def main():
     for unit, blob, files in units(a.bins, ckey):
         n = net_info(blob)
         if n["wfc"] or n["gamestats"] or n["letterform"] or n["dls1"] or n["hosts"]:
-            net.append([unit, n["wfc"], n["gamestats"], n["letterform"], n["dls1"], ",".join(n["hosts"])])
+            net.append([unit, n["wfc"], n["gamestats"], n["letterform"], n["dls1"], ",".join(n["dls1_login"]),
+                        ",".join(n["hosts"])])
         r = scan(blob, games)
         if not (r["names"] or r["wfc"] or r["gs"]):
             continue
@@ -605,10 +637,10 @@ def main():
     net_out = os.path.splitext(a.out)[0] + ".net.tsv"
     with open(net_out, "w", newline="") as o:
         w = csv.writer(o, delimiter="\t")
-        w.writerow(["unit", "wfc", "gamestats", "letterform", "dls1", "other_hosts"])
+        w.writerow(["unit", "wfc", "gamestats", "letterform", "dls1", "dls1_login", "other_hosts"])
         w.writerows(net)
     print(f"{len(net)} games with network code -> {net_out} "
-          f"({sum(not r[1] and bool(r[5]) for r in net)} with other servers but no WFC host, "
+          f"({sum(not r[1] and bool(r[6]) for r in net)} with other servers but no WFC host, "
           f"{sum(r[2] == 'tcp+http' for r in net)} gamestats over both TCP and HTTP, "
           f"{sum(r[3] for r in net)} letterform, {sum(r[4] for r in net)} DLS1)", file=sys.stderr)
     new = [r for r in report if "NEW" in r[-1] or "UNKNOWN" in r[-1]]
