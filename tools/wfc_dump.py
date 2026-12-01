@@ -14,6 +14,7 @@ import argparse
 import io
 import os
 import re
+import signal
 import socket
 import struct
 import subprocess
@@ -392,12 +393,12 @@ def yaz0_decompress(src):
 
 
 # code files, also when stored compressed under their own extension (StaticR.rel.szs etc.)
-WII_CODE = re.compile(r"\.(rel|dol)(\.(szs|yaz0))?$", re.I)
-WII_DONE = ".done-wii2"  # bumped when Yaz0/.szs support came in, so older dumps get a top-up pass
+WII_CODE = re.compile(r"\.(rel|dol|rso|sel)(\.(szs|yaz0))?$", re.I)
+WII_DONE = ".done-wii3"  # bumped when Yaz0/.szs/.rso support came in, so older dumps get a top-up pass
 
 
 def dump_wii(parts, rel, out, ckey):
-    """main.dol plus every .dol/.rel in the data partition (network code often lives in RELs),
+    """main.dol plus every .dol/.rel/.rso/.sel in the data partition (network code often lives in RELs),
     Yaz0-decompressed. Files already on disk are not fetched again; fst.txt lists the whole disc."""
     d = game_dir(out, rel, WII_DONE)
     if not d:
@@ -459,6 +460,11 @@ def main():
     os.makedirs(os.path.join(root, ".lists"), exist_ok=True)
     log = open(os.path.join(root, "dump.log"), "a")
     servers = {}
+    def on_term(*_):  # `kill` must not orphan the rclone servers; writes are .part + rename, so exit now
+        for p, _ in servers.values():
+            p.terminate()
+        os._exit(143)
+    signal.signal(signal.SIGTERM, on_term)
     try:
         for kind in a.only or list(SOURCES):
             remote, sub, suffix = SOURCES[kind]

@@ -83,7 +83,7 @@ def scan(blob, games):
 def units(root, ckey):
     for d, dirs, files in os.walk(root):
         dirs[:] = [x for x in dirs if not x.startswith(".")]
-        code = sorted(f for f in files if f.endswith((".bin", ".dol", ".rel")))
+        code = sorted(f for f in files if f.lower().endswith((".bin", ".dol", ".rel", ".rso", ".sel")))
         if code:
             yield os.path.relpath(d, root), b"\0".join(open(os.path.join(d, f), "rb").read() for f in code)
         for f in sorted(files):
