@@ -19,6 +19,8 @@ import sys
 
 from Crypto.Cipher import AES
 
+from wfc_dump import title_key
+
 STR = re.compile(rb"[\x20-\x7e]{4,}")
 GSBLOB = re.compile(r"([A-Za-z]{20})([0-9a-f]{32})([A-Za-z0-9_]*)")
 SECRET = re.compile(r"[A-Za-z0-9]{6}")
@@ -35,10 +37,7 @@ def wad_contents(data, ckey):
     up = lambda x: (x + 0x3F) & ~0x3F
     tik_off = up(hdr) + up(cert)
     tmd_off = tik_off + up(tik)
-    t = data[tik_off:tik_off + tik]
-    if t[0x1F1] != 0:
-        return
-    tkey = AES.new(ckey, AES.MODE_CBC, t[0x1DC:0x1E4] + bytes(8)).decrypt(t[0x1BF:0x1CF])
+    tkey = title_key(data[tik_off:tik_off + tik], ckey)
     m = data[tmd_off:tmd_off + tmd]
     pos = tmd_off + up(tmd)
     for i in range(struct.unpack_from(">H", m, 0x1DE)[0]):
@@ -101,9 +100,10 @@ def main():
     ap.add_argument("bins", help="wfc_bins folder made by wfc_dump.py")
     ap.add_argument("--tsv", default=os.path.join(os.path.dirname(__file__), "..", "game_list.tsv"))
     ap.add_argument("--common-key", help="16-byte Wii common key (needed for .wad)")
+    ap.add_argument("--korean-key", help="16-byte Wii Korean common key (Korean .wad)")
     ap.add_argument("-o", "--out", default="keyscan.tsv")
     a = ap.parse_args()
-    ckey = open(a.common_key, "rb").read(16) if a.common_key else None
+    ckey = [open(k, "rb").read(16) if k else None for k in (a.common_key, a.korean_key)] if a.common_key else None
     rows = list(csv.reader(open(a.tsv, encoding="utf-8"), delimiter="\t"))
     games = {r[1]: r for r in rows if len(r[1]) >= 4}
     known_gs = {r[5][:20] for r in rows if r[5]}

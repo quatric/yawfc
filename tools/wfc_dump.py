@@ -2,7 +2,8 @@
 """Dump game code from the MarioCube rclone remotes for WFC research.
 
 DS / DSi / DSiWare: ARM9 (BLZ-decompressed), every ARM9 overlay (decompressed) and ARM9i.
-Wii: main.dol plus every .dol/.rel on the disc. WiiWare: the WAD (small, copied whole).
+Wii: main.dol plus every .dol/.rel on the disc (Korean discs need --korean-key).
+WiiWare, Virtual Console and channels: the WAD, copied whole.
 
 The remotes are served over local HTTP (`rclone serve http`) and read with Range requests, so only
 the needed byte ranges are fetched, never whole images. Re-running skips finished games.
@@ -13,6 +14,7 @@ import argparse
 import io
 import os
 import re
+import socket
 import struct
 import subprocess
 import time
@@ -24,13 +26,17 @@ from concurrent.futures import ThreadPoolExecutor
 
 from Crypto.Cipher import AES
 
-SOURCES = {
-    "ds": ("mcubeds", "Nintendo - Nintendo DS/No-Intro/Cartridges (Decrypted)", ".zip"),
-    "dsi": ("mcubeds", "Nintendo - Nintendo DSi/No-Intro/Cartridges (Decrypted)", ".zip"),
-    "dsiware": ("mcubeds", "Nintendo - Nintendo DSi/No-Intro/Digital (CDN) (Decrypted)", ".zip"),
-    "wii": ("mcubewii", "Nintendo - Wii/Redump/[WBFS]", ".wbfs"),
-    "wiiware": ("mcubewii", "Nintendo - Wii/No-Intro/Digital (WAD)", "(WiiWare).zip"),
+WADS = "Nintendo - Wii/No-Intro/Digital (WAD)"
+SOURCES = {  # kind: (remote, folder, regex the file path must match)
+    "ds": ("mcubeds", "Nintendo - Nintendo DS/No-Intro/Cartridges (Decrypted)", r"\.zip$"),
+    "dsi": ("mcubeds", "Nintendo - Nintendo DSi/No-Intro/Cartridges (Decrypted)", r"\.zip$"),
+    "dsiware": ("mcubeds", "Nintendo - Nintendo DSi/No-Intro/Digital (CDN) (Decrypted)", r"\.zip$"),
+    "wii": ("mcubewii", "Nintendo - Wii/Redump/[WBFS]", r"\.wbfs$"),
+    "wiiware": ("mcubewii", WADS, r"\(WiiWare\)\.zip$"),
+    "vc": ("mcubewii", WADS, r"\(Virtual Console\)\.zip$"),
+    "channel": ("mcubewii", WADS, r"\(Channel[^)]*\)( \([^)]*\))*\.zip$"),  # also "(Channel, Shortcut)", "(Alt)"
 }
+WAD_KINDS = {"wiiware", "vc", "channel"}
 RCLONE = ["--read-only", "--dir-cache-time", "1000h", "--tpslimit", "8", "--vfs-cache-mode", "off"]
 
 
@@ -79,13 +85,19 @@ def open_remote(base, rel, buf=4 << 20):
     return io.BufferedReader(HttpFile(base + urllib.parse.quote(rel)), buffer_size=buf)
 
 
-def serve(remote, port):
+def serve(remote):
+    """Start rclone serve http on a free port, so parallel runs don't talk to each other's server."""
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
     p = subprocess.Popen(["rclone", "serve", "http", remote + ":", "--addr", f"127.0.0.1:{port}", *RCLONE],
                          stderr=subprocess.DEVNULL)
     for _ in range(60):
+        if p.poll() is not None:
+            raise SystemExit(f"rclone serve for {remote} exited")
         try:
             urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5).close()
-            return p
+            return p, f"http://127.0.0.1:{port}/"
         except OSError:
             time.sleep(1)
     p.kill()
@@ -255,6 +267,15 @@ class Wbfs:
 MAX_READ = 64 << 20  # largest DOL/REL/FST we expect on a disc
 
 
+def title_key(tik, ckeys):
+    """Decrypt a ticket's title key; ckeys is [retail common key, Korean common key or None]."""
+    idx = tik[0x1F1]
+    ckey = ckeys[idx] if idx < len(ckeys) else None
+    if ckey is None:
+        raise ValueError(f"common key #{idx} needed" + (" (pass --korean-key)" if idx == 1 else ""))
+    return AES.new(ckey, AES.MODE_CBC, tik[0x1DC:0x1E4] + bytes(8)).decrypt(tik[0x1BF:0x1CF])
+
+
 def partition_reader(disc, ckey):
     count, table = struct.unpack(">II", disc.read(0x40000, 8))
     for i in range(count):
@@ -264,10 +285,7 @@ def partition_reader(disc, ckey):
     else:
         raise ValueError("no data partition")
     poff <<= 2
-    tik = disc.read(poff, 0x2A4)
-    if tik[0x1F1] != 0:
-        raise ValueError("Korean common key needed")
-    tkey = AES.new(ckey, AES.MODE_CBC, tik[0x1DC:0x1E4] + bytes(8)).decrypt(tik[0x1BF:0x1CF])
+    tkey = title_key(disc.read(poff, 0x2A4), ckey)
     data_off = poff + (struct.unpack(">I", disc.read(poff + 0x2B8, 4))[0] << 2)
 
     def read(off, n):
@@ -323,7 +341,7 @@ def dump_wii(parts, rel, out, ckey):
     return f"{gid} main.dol + {n} rel/dol"
 
 
-# ---------- WiiWare ----------
+# ---------- WADs (WiiWare, Virtual Console, channels) ----------
 
 def dump_wad(f, rel, out):
     with zipfile.ZipFile(f) as z:
@@ -344,12 +362,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out", help="output root; files go in <out>/wfc_bins/<kind>/<game>/")
     ap.add_argument("--common-key", required=True, help="16-byte Wii common key file")
+    ap.add_argument("--korean-key", help="16-byte Wii Korean common key file (Korean discs)")
     ap.add_argument("--only", choices=list(SOURCES), action="append")
     ap.add_argument("--limit", type=int, help="stop after N files per kind (testing)")
     ap.add_argument("--match", help="only paths containing this text (case-insensitive)")
     ap.add_argument("-j", "--jobs", type=int, default=4)
     a = ap.parse_args()
-    ckey = open(a.common_key, "rb").read(16)
+    ckey = [open(k, "rb").read(16) if k else None for k in (a.common_key, a.korean_key)]
     root = os.path.join(a.out, "wfc_bins")
     os.makedirs(os.path.join(root, ".lists"), exist_ok=True)
     log = open(os.path.join(root, "dump.log"), "a")
@@ -358,14 +377,13 @@ def main():
         for kind in a.only or list(SOURCES):
             remote, sub, suffix = SOURCES[kind]
             if remote not in servers:
-                port = 53682 + len(servers)
-                servers[remote] = (serve(remote, port), f"http://127.0.0.1:{port}/")
+                servers[remote] = serve(remote)
             base = servers[remote][1]
             out = os.path.join(root, kind)
             os.makedirs(out, exist_ok=True)
             files = listing(remote, sub, os.path.join(root, ".lists", kind + ".txt"))
             # Drive can hold several files with one name; dump each name once so workers don't race
-            todo = list(dict.fromkeys(p for p in files if p.endswith(suffix)
+            todo = list(dict.fromkeys(p for p in files if re.search(suffix, p)
                                       and (not a.match or a.match.lower() in p.lower())))
             if a.limit:
                 todo = todo[:a.limit]
@@ -378,7 +396,7 @@ def main():
                         names = [rel] + [n for n in (rel[:-1] + str(i) for i in range(1, 10)) if n in have]
                         r = dump_wii([open_remote(base, n) for n in names], rel, out, ckey)
                     else:
-                        r = (dump_wad if kind == "wiiware" else dump_ds)(open_remote(base, rel), rel, out)
+                        r = (dump_wad if kind in WAD_KINDS else dump_ds)(open_remote(base, rel), rel, out)
                 except Exception as e:
                     r = f"ERROR {e!r}"
                     traceback.print_exc(file=log)
