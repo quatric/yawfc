@@ -7,17 +7,17 @@
 YAWFC is a server replacement for the late Nintendo Wi-Fi Connection, forked from [WiiLink WFC](https://github.com/WiiLink24/wfc-server).
 
 Currently this covers the online modes of:
-- Animal Crossing: Wild World (DS): Nintendo's letters
-- Mario vs. Donkey Kong: March of the Minis (DS)
-- Mario vs. Donkey Kong: Mini-Land Mayhem! (DS)
-- Mario vs. Donkey Kong: Minis March Again! (DSiWare)
-- Metal Torrent (DSiWare): online ranking
-- Jam with the Band (EU, DS): song sharing, search and rating (plain-HTTP Sake, no patch needed)
+- Animal Crossing: Wild World (DS): Nintendo's letters (working)
+- Mario vs. Donkey Kong: March of the Minis (DS) (working)
+- Mario vs. Donkey Kong: Mini-Land Mayhem! (DS) (working)
+- Mario vs. Donkey Kong: Minis March Again! (DSiWare) (working)
+- Metal Torrent (DSiWare): online ranking (working)
+- Jam with the Band (EU, DS): song sharing, search and rating (plain-HTTP Sake, no patch needed) (not tested yet)
 - MotoHeroz (WiiWare): online events, leaderboards and ghosts
-- Pokémon Mystery Dungeon: Adventure Squad (WiiWare), with its game services served by [`pmdungeon/`](pmdungeon/),
+- Pokémon Mystery Dungeon: Adventure Squad (WiiWare), with its game services served by [`pmdungeon/`](pmdungeon/) (working, but need to test the rewrite)
   a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0)
-- Rabbids Channel (Wii), through Ubisoft's Quazal Rendez-Vous ([`rv/`](rv/))
-- Raving Rabbids: Travel in Time (Wii): login only so far, friends and matchmaking are not done yet
+- Rabbids Channel (Wii), through Ubisoft's Quazal Rendez-Vous ([`rv/`](rv/)) (not tested yet)
+- Raving Rabbids: Travel in Time (Wii): login only so far, friends and matchmaking are not done yet (not tested yet)
 
 Games that another revival already supports are handed to that revival instead: the `gameRoutes` section of
 `config.xml` maps a game code prefix to an upstream server. A NAS login for a routed game is forwarded there, and
