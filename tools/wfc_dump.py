@@ -18,6 +18,7 @@ import hashlib
 import io
 import os
 import re
+import shutil
 import signal
 import socket
 import struct
@@ -314,6 +315,7 @@ class Wbfs:
         return bytes(out)
 
 
+MIN_FREE = 3 << 30  # leave this much of the output disk free
 MAX_READ = 64 << 20  # largest DOL/REL/FST we expect on a disc
 
 
@@ -641,6 +643,8 @@ def main():
             have = set(files)
 
             def job(rel, kind=kind, base=base, out=out, have=have):
+                if shutil.disk_usage(out).free < MIN_FREE:  # stop cleanly before the disk fills
+                    return
                 try:
                     if kind == "wii":
                         names = [rel] + [n for n in (rel[:-1] + str(i) for i in range(1, 10)) if n in have]
