@@ -4,8 +4,9 @@
 DS / DSi / DSiWare: ARM9 (BLZ-decompressed), every ARM9 overlay (decompressed) and ARM9i.
 Wii: main.dol, every .dol/.rel/.rso/.sel/.elf (Yaz0-decompressed), RELs inside rel archives,
 opening.bnr and fst.txt (Korean discs need --korean-key).
-WiiWare, Virtual Console, channels and all other WADs ("wad"): the WAD, copied whole, and its
-decrypted 00000000.app banner.
+WiiWare, Virtual Console, channels and all other WADs ("wad"): a folder per WAD with the decrypted
+00000000.app banner, the boot content, every other content that is code, the code files and RELs inside
+U8 contents (<content>.app__<name>) and any content holding a Message Board letterform.
 
 The remotes are served over local HTTP (`rclone serve http`) and read with Range requests, so only
 the needed byte ranges are fetched, never whole images. Re-running skips finished games.
@@ -400,7 +401,8 @@ def yaz0_decompress(src):
 WII_CODE = re.compile(r"\.(rel|dol|rso|sel|elf)(\.(szs|yaz0))?$", re.I)
 # archives that may hold RELs: "rel" in the name (RELS.arc, rels.arc) or inside a rels/ folder
 WII_REL_ARC = re.compile(r"(rel[^/]*|(^|/)rels?/[^/]*)\.(arc|szs|carc|u8|rarc)$", re.I)
-WII_DONE = ".done-wii5"  # bumped with each new kind of file, so older dumps get a top-up pass
+WII_DONE = ".done-wii5"
+WAD_DONE = ".done-wad1"  # bumped with each new kind of file, so older dumps get a top-up pass
 
 
 def is_rel(b):
@@ -478,7 +480,7 @@ def dump_wii(parts, rel, out, ckey):
 # ---------- WADs (WiiWare, Virtual Console, channels) ----------
 
 def wad_contents(data, ckeys):
-    """(content index, decrypted content) for every content in a WAD."""
+    """(content index, content id, decrypted content) for every content in a WAD, boot content first."""
     hdr, _, _, cert, _, tik, tmd = struct.unpack_from(">IHHIIII", data, 0)
     up = lambda x: (x + 0x3F) & ~0x3F
     tik_off = up(hdr) + up(cert)
@@ -504,36 +506,96 @@ def wad_contents(data, ckeys):
             break
     if tkey is None:
         raise ValueError(f"no common key decrypts this WAD (ticket key index {t[0x1F1]})")
-    pos = start
-    for _, idx, _, size, _ in recs:
-        yield idx, dec(tkey, idx, pos, size)
+    boot = struct.unpack_from(">H", m, 0x1E0)[0]
+    pos, out = start, []
+    for cid, idx, _, size, _ in recs:
+        out.append((idx, cid, dec(tkey, idx, pos, size)))
         pos += up(size)
+    yield from sorted(out, key=lambda c: c[0] != boot)
 
 
-def wad_banner(wad, ckeys):
-    """Save content index 0 (the 00000000.app banner) next to the WAD as <name>.00000000.app."""
-    dest = wad[:-4] + ".00000000.app"
-    if not os.path.exists(dest):
-        app = next((c for i, c in wad_contents(open(wad, "rb").read(), ckeys) if i == 0), None)
-        if app is not None:
-            write_atomic(dest, app)
+def unwrap(b):
+    """Content as stored: plain, Yaz0, or LZ10/LZ11 with or without an "LZ77" tag."""
+    if b[:4] == b"Yaz0":
+        return yaz0_decompress(b)
+    return lz_decompress(b[4:] if b[:4] == b"LZ77" else b) or b
+
+
+def is_dol(b):
+    """DOL header: text0 at 0x100 and an entry point in MEM1."""
+    return len(b) > 0x100 and b[:4] == b"\0\0\1\0" and b[0xE0] in (0x80, 0x81)
+
+
+def is_code(b):
+    return is_dol(b) or is_rel(b) or b[:4] == b"\x7fELF"
+
+
+LETTERFORM = re.compile(r"(letter|thumbnail)[^/]*_LZ\.bin$", re.I)  # Wii Message Board letter (letter_LZ.bin)
+
+
+def wad_unpack(data, ckeys, d):
+    """Decrypted 00000000.app (banner) and the boot content, every other content that is code, and the code
+    files, RELs and Message Board letterforms inside U8 contents, into folder d. Returns a summary."""
+    n, letter = 0, False
+    for k, (idx, cid, c) in enumerate(wad_contents(data, ckeys)):
+        app = f"{cid:08x}.app"
+        u = unwrap(c)
+        if k == 0 or idx == 0 or is_code(u):  # boot content (often an LZ'd DOL), banner, other code
+            write_atomic(os.path.join(d, app), u if is_code(u) else c)
+            n += is_code(u)
+            continue
+        if u[:4] != b"\x55\xAA\x38\x2D":
+            continue
+        keep = False
+        for name, blob in arc_files(u):
+            blob = unwrap(blob)
+            if WII_CODE.search(name) and is_code(blob):
+                write_atomic(os.path.join(d, safe(f"{app}__{name}")), blob)
+                n += 1
+            elif WII_REL_ARC.search(name):
+                for sub, rel in arc_files(blob):
+                    if is_rel(rel):
+                        write_atomic(os.path.join(d, safe(f"{app}__{name}__{sub}")), rel)
+                        n += 1
+            elif LETTERFORM.search(name):
+                keep = letter = True
+        if keep:
+            write_atomic(os.path.join(d, app), c)  # the archive holding the letterform, as stored
+    return f"{n} code files" + (", letterform" if letter else "")
 
 
 def dump_wad(f, rel, out, ckeys):
-    """The WAD copied whole, plus its decrypted 00000000.app (banner)."""
+    """The WAD unpacked into <out>/<name>/ (see wad_unpack); the WAD itself is not kept."""
+    d = game_dir(out, rel, WAD_DONE)
+    if not d:
+        return None
     with zipfile.ZipFile(f) as z:
-        for n in z.namelist():
-            if n.lower().endswith(".wad"):
-                dest = os.path.join(out, safe(os.path.basename(n)))
-                new = not os.path.exists(dest)
-                if new:
-                    with z.open(n) as w, open(dest + ".part", "wb") as o:
-                        while chunk := w.read(1 << 20):
-                            o.write(chunk)
-                    os.replace(dest + ".part", dest)
-                wad_banner(dest, ckeys)
-                return os.path.basename(n) if new else None
-    return "no wad"
+        n = next((n for n in z.namelist() if n.lower().endswith(".wad")), None)
+        if n is None:
+            return "no wad"
+        r = wad_unpack(z.read(n), ckeys, d)
+    finish(d, WAD_DONE)
+    return r
+
+
+def convert_wads(root, ckeys):
+    """Turn WADs copied whole by older runs into unpacked folders, then delete the WAD and its banner copy.
+    Smallest first, so a nearly full disk gains room as it goes."""
+    wads = [os.path.join(root, k, f) for k in WAD_KINDS if os.path.isdir(os.path.join(root, k))
+            for f in os.listdir(os.path.join(root, k)) if f.endswith(".wad")]
+    for wad in sorted(wads, key=os.path.getsize):
+        d, tag = wad[:-4], os.path.relpath(wad, root)
+        os.makedirs(d, exist_ok=True)
+        try:
+            r = wad_unpack(open(wad, "rb").read(), ckeys, d)
+        except Exception as e:
+            print(f"{tag}\tERROR {e!r}", flush=True)
+            continue
+        finish(d, WAD_DONE)
+        os.remove(wad)
+        if os.path.exists(d + ".00000000.app"):
+            os.remove(d + ".00000000.app")
+        print(f"{tag}\t{r}", flush=True)
 
 
 def main():
@@ -545,9 +607,12 @@ def main():
     ap.add_argument("--limit", type=int, help="stop after N files per kind (testing)")
     ap.add_argument("--match", help="only paths containing this text (case-insensitive)")
     ap.add_argument("-j", "--jobs", type=int, default=4)
+    ap.add_argument("--convert-wads", action="store_true", help="only unpack WADs saved whole by older runs")
     a = ap.parse_args()
     ckey = [open(k, "rb").read(16) if k else None for k in (a.common_key, a.korean_key)]
     root = os.path.join(a.out, "wfc_bins")
+    if a.convert_wads:
+        return convert_wads(root, ckey)
     os.makedirs(os.path.join(root, ".lists"), exist_ok=True)
     log = open(os.path.join(root, "dump.log"), "a")
     servers = {}

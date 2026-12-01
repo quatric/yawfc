@@ -19,7 +19,7 @@ import re
 import struct
 import sys
 
-from wfc_dump import lz_decompress, wad_contents
+from wfc_dump import is_code, is_dol, unwrap, wad_contents
 
 STR = re.compile(rb"[\x20-\x7e]{4,}")
 GSBLOB = re.compile(r"([A-Za-z]{20})([0-9a-f]{32})([A-Za-z0-9_]*)")
@@ -101,9 +101,48 @@ def scan(blob, games):
         "names": names, "gs": gs, "gs_loose": loose, "sake_names": sake_names([s for _, s in strings]),
         "pairs": name_secret_pairs(strings) if b"nintendowifi.net" in blob.lower() else set(),
         "sake": b"sakestorageserver" in low or b"sake.gs." in low,
-        "gamestats": b"gamestats" in low,
+        "gamestats": net_info(blob)["gamestats"] or ("url" if b"gamestats" in low else ""),
         "wfc": b"nintendowifi.net" in low,
     }
+
+
+# ---------- network report: every game, Wi-Fi Connection or not ----------
+
+TLD = re.compile(rb"\.(?:com|net|org|jp|uk|de|fr|eu|live|online|io|kr|cc|tv|us|biz)(?![A-Za-z0-9-])")
+HOSTCHARS = set(b"abcdefghijklmnopqrstuvwxyz0123456789-.%")
+# certificate authorities, XML namespaces, middleware vendors' sites and Nintendo's own WFC/shop hosts
+NOT_SERVERS = {"nintendowifi.net", "nintendo.com", "nintendo.co.jp", "nintendo.net", "wii.com", "broadon.com",
+               "thawte.com", "entrust.net", "ntrust.net", "verisign.com", "xmlsoap.org", "w3.org", "purl.org",
+               "voicexml.org", "wapforum.org", "collada.org", "gamespy.com", "gamespy.net", "avok.com", "havok.com",
+               "decuma.com", "continuousphysics.com", "macromedia.com", "adobe.com", "lua.org", "ua.org",
+               "nowhere.com", "microsoft.com", "netscape.com", "apple.com", "ibm.com", "winimage.com",
+               "go-mono.com", "mono-project.com", "speex.org", "xiph.org", "openssl.org", "python.org",
+               "freetype.org", "scummvm.org", "cambridge.org", "iph.org", "nintendowifi.com", "%s.com"}
+GS_TCP = re.compile(rb"\\[gs]etpdr\\")  # replies the TCP gamestats (gstats persist) client parses
+GS_HTTP = re.compile(rb"/web/client/|/pick\.asp")  # the HTTP gamestats client's pages
+LETTER = re.compile(rb"(?:letter|thumbnail)[A-Za-z0-9_]*_LZ\.bin|LetterForm/")
+
+
+def hosts(blob):
+    """Server-looking host names (a.b.tld) in the code, minus NOT_SERVERS."""
+    out = set()
+    for m in TLD.finditer(blob):
+        i = m.start()
+        while i > 0 and blob[i - 1] in HOSTCHARS:
+            i -= 1
+        h = blob[i:m.end()].strip(b".-").decode()
+        reg = ".".join(h.split(".")[-3 if h.endswith((".co.uk", ".co.jp", ".ne.jp")) else -2:])
+        if "." in h[:-4] and len(h) < 80 and reg not in NOT_SERVERS and len(reg.split(".")[0]) >= 3:
+            out.add(h)
+    return out
+
+
+def net_info(blob):
+    """Which servers a game talks to: WFC, gamestats over TCP and/or HTTP, the Message Board letterform
+    (Mario Kart Wii's letter_LZ.bin / thumbnail_LZ.bin) and every other host name."""
+    gs = "+".join(k for k, r in (("tcp", GS_TCP), ("http", GS_HTTP)) if r.search(blob))
+    return {"wfc": b"nintendowifi.net" in blob, "gamestats": gs, "letterform": bool(LETTER.search(blob)),
+            "hosts": sorted(hosts(blob))}
 
 
 # Sake tables: the game's table and field names sit as plain strings around its Sake field lists and
@@ -426,22 +465,29 @@ def doc_tables(text):
 
 
 def units(root, ckey):
-    """(unit, all code concatenated, {file name: data}) per game folder or WAD."""
+    """(unit, all code concatenated, {file name: data}) per game folder (disc, DS, or unpacked WAD)."""
     for d, dirs, files in os.walk(root):
         dirs[:] = [x for x in dirs if not x.startswith(".")]
-        code = sorted(f for f in files if f.lower().endswith((".bin", ".dol", ".rel", ".rso", ".sel", ".elf")))
-        if code:
-            parts = {f: open(os.path.join(d, f), "rb").read() for f in code}
+        code = sorted(f for f in files if f.lower().endswith((".bin", ".dol", ".rel", ".rso", ".sel", ".elf", ".app")))
+        parts = {}
+        for f in code:
+            b = open(os.path.join(d, f), "rb").read()
+            if f.endswith(".app"):  # unpacked WAD: keep code contents only, the DOL under the name the Wii scan expects
+                if not is_code(b):
+                    continue
+                if is_dol(b) and "main.dol" not in parts:
+                    f = "main.dol"
+            parts[f] = b
+        if parts:
             yield os.path.relpath(d, root), b"\0".join(parts.values()), parts
         for f in sorted(files):
-            if f.endswith(".wad") and ckey:
+            if f.endswith(".wad") and ckey:  # WADs saved whole by older wfc_dump runs
                 try:
-                    # WiiWare often LZ-compresses its main DOL inside the WAD
-                    parts = [lz_decompress(c) or c for _, c in wad_contents(open(os.path.join(d, f), "rb").read(), ckey)]
+                    parts = [unwrap(c) for _, _, c in wad_contents(open(os.path.join(d, f), "rb").read(), ckey)]
                 except Exception as e:
                     print(f"{f}: WAD error {e!r}", file=sys.stderr)
                     continue
-                dol = next((c for c in parts if len(c) > 0x100 and c[:4] == b"\0\0\1\0"), None)  # text0 at 0x100
+                dol = next((c for c in parts if is_dol(c)), None)
                 yield os.path.join(os.path.relpath(d, root), f), b"\0".join(parts), {"main.dol": dol} if dol else {}
 
 
@@ -476,7 +522,11 @@ def main():
     secrets = {r[3] for r in rows if r[3]}
     report = []
     chk = {"secret": [0, 0], "gskey": [0, 0], "table": [0, 0], "gameid": [0, 0], "gamename+secret pair": [0, 0]}
+    net = []
     for unit, blob, files in units(a.bins, ckey):
+        n = net_info(blob)
+        if n["wfc"] or n["gamestats"] or n["letterform"] or n["hosts"]:
+            net.append([unit, n["wfc"], n["gamestats"], n["letterform"], ",".join(n["hosts"])])
         r = scan(blob, games)
         if not (r["names"] or r["wfc"] or r["gs"]):
             continue
@@ -547,10 +597,19 @@ def main():
 
     with open(a.out, "w", newline="") as o:
         w = csv.writer(o, delimiter="\t")
-        w.writerow(["unit", "gamename", "title", "sake_url", "gamestats_url", "tsv_secret", "secret_candidates",
+        w.writerow(["unit", "gamename", "title", "sake_url", "gamestats", "tsv_secret", "secret_candidates",
                     "tsv_gskey", "gskey_candidates", "gskey_loose", "tsv_gameid", "gameid_hints", "sake_names",
                     "status"])
         w.writerows(report)
+    net_out = os.path.splitext(a.out)[0] + ".net.tsv"
+    with open(net_out, "w", newline="") as o:
+        w = csv.writer(o, delimiter="\t")
+        w.writerow(["unit", "wfc", "gamestats", "letterform", "other_hosts"])
+        w.writerows(net)
+    print(f"{len(net)} games with network code -> {net_out} "
+          f"({sum(not r[1] and bool(r[4]) for r in net)} with other servers but no WFC host, "
+          f"{sum(r[2] == 'tcp+http' for r in net)} gamestats over both TCP and HTTP, "
+          f"{sum(r[3] for r in net)} letterform)", file=sys.stderr)
     new = [r for r in report if "NEW" in r[-1] or "UNKNOWN" in r[-1]]
     for r in new:
         print("\t".join(map(str, [r[-1], r[1], r[0], r[6], r[8], r[11], r[12][:120]])))
