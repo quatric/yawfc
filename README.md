@@ -20,7 +20,7 @@ Currently this covers the online modes of:
 | MotoHeroz | WiiWare | Online events, leaderboards and ghosts | ⚠️ Implemented, not tested on a console |
 | Rabbids Channel | Wii | Through Ubisoft's Quazal Rendez-Vous ([`rv/`](rv/)) | ⚠️ Implemented, not tested on a console |
 | Raving Rabbids: Travel in Time | Wii | Login only; friends and matchmaking are not done | ⚠️ Partial, not tested on a console |
-| Personal Trainer: Walking | DS | Online ranking (web gamestats) | ❌ Not working yet: the game reports a communication error |
+| Personal Trainer: Walking | DS | Online ranking (web gamestats); the top list is empty for now | ✅ Tested, working |
 
 Games that another revival already supports are handed to that revival instead: the `gameRoutes` section of
 `config.xml` maps a game code prefix to an upstream server. A NAS login for a routed game is forwarded there, and
