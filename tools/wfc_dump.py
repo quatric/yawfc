@@ -3,7 +3,7 @@
 
 DS / DSi / DSiWare: ARM9 (BLZ-decompressed), every ARM9 overlay (decompressed) and ARM9i.
 Wii: main.dol plus every .dol/.rel on the disc (Korean discs need --korean-key).
-WiiWare, Virtual Console and channels: the WAD, copied whole.
+WiiWare, Virtual Console, channels and all other WADs ("wad"): the WAD, copied whole.
 
 The remotes are served over local HTTP (`rclone serve http`) and read with Range requests, so only
 the needed byte ranges are fetched, never whole images. Re-running skips finished games.
@@ -35,8 +35,9 @@ SOURCES = {  # kind: (remote, folder, regex the file path must match)
     "wiiware": ("mcubewii", WADS, r"\(WiiWare\)\.zip$"),
     "vc": ("mcubewii", WADS, r"\(Virtual Console\)\.zip$"),
     "channel": ("mcubewii", WADS, r"\(Channel[^)]*\)( \([^)]*\))*\.zip$"),  # also "(Channel, Shortcut)", "(Alt)"
+    "wad": ("mcubewii", WADS, r"\.zip$"),  # everything the kinds above don't take: System, DLC, Update, ...
 }
-WAD_KINDS = {"wiiware", "vc", "channel"}
+WAD_KINDS = {"wiiware", "vc", "channel", "wad"}
 RCLONE = ["--read-only", "--dir-cache-time", "1000h", "--tpslimit", "8", "--vfs-cache-mode", "off"]
 
 
@@ -383,7 +384,9 @@ def main():
             os.makedirs(out, exist_ok=True)
             files = listing(remote, sub, os.path.join(root, ".lists", kind + ".txt"))
             # Drive can hold several files with one name; dump each name once so workers don't race
+            taken = [SOURCES[k][2] for k in WAD_KINDS - {"wad"}] if kind == "wad" else []
             todo = list(dict.fromkeys(p for p in files if re.search(suffix, p)
+                                      and not any(re.search(t, p) for t in taken)
                                       and (not a.match or a.match.lower() in p.lower())))
             if a.limit:
                 todo = todo[:a.limit]
