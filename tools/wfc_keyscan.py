@@ -62,7 +62,7 @@ def scan(blob, games):
             gs[m.group(1)] = m.group(3)
             if m.group(3) in games:
                 names.setdefault(m.group(3), set())
-        if s in games and s.lower() not in WORDS:
+        if s in games and s.lower() not in WORDS and len(set(s)) > 2:  # "aaaaa" is a real gamename and filler
             near = {t for p, t in strings if abs(p - o) <= NEAR and t != s and SECRET.fullmatch(t)
                     and t.lower() not in WORDS}
             names.setdefault(s, set()).update(near)
