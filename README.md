@@ -14,7 +14,7 @@ Currently this covers the online modes of:
 - Metal Torrent (DSiWare): online ranking (working)
 - Jam with the Band (EU, DS): song sharing, search and rating (plain-HTTP Sake, no patch needed) (not tested yet)
 - MotoHeroz (WiiWare): online events, leaderboards and ghosts
-- Pokémon Mystery Dungeon: Adventure Squad (WiiWare), with its game services served by [`pmdungeon/`](pmdungeon/) (working, but need to test the rewrite)
+- Pokémon Mystery Dungeon: Adventure Squad (WiiWare), with its game services served by [`pmdungeon/`](pmdungeon/) (working)
   a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0)
 - Rabbids Channel (Wii), through Ubisoft's Quazal Rendez-Vous ([`rv/`](rv/)) (not tested yet)
 - Raving Rabbids: Travel in Time (Wii): login only so far, friends and matchmaking are not done yet (not tested yet)
