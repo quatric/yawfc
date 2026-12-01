@@ -2,8 +2,10 @@
 """Dump game code from the MarioCube rclone remotes for WFC research.
 
 DS / DSi / DSiWare: ARM9 (BLZ-decompressed), every ARM9 overlay (decompressed) and ARM9i.
-Wii: main.dol plus every .dol/.rel on the disc (Korean discs need --korean-key).
-WiiWare, Virtual Console, channels and all other WADs ("wad"): the WAD, copied whole.
+Wii: main.dol, every .dol/.rel/.rso/.sel/.elf (Yaz0-decompressed), RELs inside rel archives,
+opening.bnr and fst.txt (Korean discs need --korean-key).
+WiiWare, Virtual Console, channels and all other WADs ("wad"): the WAD, copied whole, and its
+decrypted 00000000.app banner.
 
 The remotes are served over local HTTP (`rclone serve http`) and read with Range requests, so only
 the needed byte ranges are fetched, never whole images. Re-running skips finished games.
@@ -396,7 +398,7 @@ def yaz0_decompress(src):
 WII_CODE = re.compile(r"\.(rel|dol|rso|sel|elf)(\.(szs|yaz0))?$", re.I)
 # archives that may hold RELs: "rel" in the name (RELS.arc, rels.arc) or inside a rels/ folder
 WII_REL_ARC = re.compile(r"(rel[^/]*|(^|/)rels?/[^/]*)\.(arc|szs|carc|u8|rarc)$", re.I)
-WII_DONE = ".done-wii4"  # bumped with each new kind of file, so older dumps get a top-up pass
+WII_DONE = ".done-wii5"  # bumped with each new kind of file, so older dumps get a top-up pass
 
 
 def is_rel(b):
@@ -456,6 +458,10 @@ def dump_wii(parts, rel, out, ckey):
                     continue
                 write_atomic(dest, data)
             n += 1
+        elif path.lower() == "opening.bnr":  # disc banner (IMET + U8), kept for research
+            dest = os.path.join(d, "opening.bnr")
+            if not os.path.exists(dest):
+                write_atomic(dest, read(off, size))
         elif WII_REL_ARC.search(path):
             data = read(off, size)
             data = yaz0_decompress(data) if data[:4] == b"Yaz0" else data
@@ -469,18 +475,45 @@ def dump_wii(parts, rel, out, ckey):
 
 # ---------- WADs (WiiWare, Virtual Console, channels) ----------
 
-def dump_wad(f, rel, out):
+def wad_contents(data, ckeys):
+    """(content index, decrypted content) for every content in a WAD."""
+    hdr, _, _, cert, _, tik, tmd = struct.unpack_from(">IHHIIII", data, 0)
+    up = lambda x: (x + 0x3F) & ~0x3F
+    tik_off = up(hdr) + up(cert)
+    tmd_off = tik_off + up(tik)
+    tkey = title_key(data[tik_off:tik_off + tik], ckeys)
+    m = data[tmd_off:tmd_off + tmd]
+    pos = tmd_off + up(tmd)
+    for i in range(struct.unpack_from(">H", m, 0x1DE)[0]):
+        _, idx, _, size = struct.unpack_from(">IHHQ", m, 0x1E4 + i * 36)
+        enc = data[pos:pos + ((size + 15) & ~15)]
+        yield idx, AES.new(tkey, AES.MODE_CBC, struct.pack(">H", idx) + bytes(14)).decrypt(enc)[:size]
+        pos += up(size)
+
+
+def wad_banner(wad, ckeys):
+    """Save content index 0 (the 00000000.app banner) next to the WAD as <name>.00000000.app."""
+    dest = wad[:-4] + ".00000000.app"
+    if not os.path.exists(dest):
+        app = next((c for i, c in wad_contents(open(wad, "rb").read(), ckeys) if i == 0), None)
+        if app is not None:
+            write_atomic(dest, app)
+
+
+def dump_wad(f, rel, out, ckeys):
+    """The WAD copied whole, plus its decrypted 00000000.app (banner)."""
     with zipfile.ZipFile(f) as z:
         for n in z.namelist():
             if n.lower().endswith(".wad"):
                 dest = os.path.join(out, safe(os.path.basename(n)))
-                if os.path.exists(dest):
-                    return None
-                with z.open(n) as w, open(dest + ".part", "wb") as o:
-                    while chunk := w.read(1 << 20):
-                        o.write(chunk)
-                os.replace(dest + ".part", dest)
-                return os.path.basename(n)
+                new = not os.path.exists(dest)
+                if new:
+                    with z.open(n) as w, open(dest + ".part", "wb") as o:
+                        while chunk := w.read(1 << 20):
+                            o.write(chunk)
+                    os.replace(dest + ".part", dest)
+                wad_banner(dest, ckeys)
+                return os.path.basename(n) if new else None
     return "no wad"
 
 
@@ -528,8 +561,10 @@ def main():
                     if kind == "wii":
                         names = [rel] + [n for n in (rel[:-1] + str(i) for i in range(1, 10)) if n in have]
                         r = dump_wii([open_remote(base, n) for n in names], rel, out, ckey)
+                    elif kind in WAD_KINDS:
+                        r = dump_wad(open_remote(base, rel), rel, out, ckey)
                     else:
-                        r = (dump_wad if kind in WAD_KINDS else dump_ds)(open_remote(base, rel), rel, out)
+                        r = dump_ds(open_remote(base, rel), rel, out)
                 except Exception as e:
                     r = f"ERROR {e!r}"
                     traceback.print_exc(file=log)
