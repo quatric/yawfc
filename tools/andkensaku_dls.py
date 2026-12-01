@@ -11,6 +11,7 @@ The source files are the disc's upd/*.tr2 (or edited copies). From the game's ma
   per-file keys from the game, padded to 0x4000.
 - .rz: "SGRZ", SHA-1 of the bytes after 0x20, 8 unused bytes, then an LZ10 stream. The game decompresses it in
   place at the end of a buffer of the file's maximum size and zero-fills the rest.
+- Phrase.tr2's PHRASE_UPDATE_CONTENT is the update notes the game shows (--notes).
 - Misc.tr2 keeps the word serial (record "Serial", UINT32 LE) and Phrase.tr2 the phrase serial (record
   "PHRASE_SERIAL", 10-character string); both are set to the new serial.
 """
@@ -106,7 +107,7 @@ def lz10_output_after(stream, consumed):
     return out
 
 
-def build(src, out, serial):
+def build(src, out, serial, notes=None):
     tables = {}
     for _, name, maxsize, _ in FILES[1:]:
         data = open(os.path.join(src, name), "rb").read()
@@ -114,6 +115,8 @@ def build(src, out, serial):
         tables[name] = Tr2(data)
     tables["Misc.tr2"]["Serial"].values[1] = [serial]
     tables["Phrase.tr2"]["PHRASE_SERIAL"].values[1] = str(serial)
+    if notes is not None:  # shown by the game after it installs the update (numbered lines, like the disc's test text)
+        tables["Phrase.tr2"]["PHRASE_UPDATE_CONTENT"].values[1] = notes
     # signed and stored full-size, as on the disc
     tr2 = {name: t.build(maxsize) for (_, name, maxsize, _), t in zip(FILES[1:], tables.values())}
     sign = b"".join(hmac.new(k, tr2[n], hashlib.sha1).digest() for k, (_, n, _, _) in zip(SIGN_KEYS, FILES[1:]))
@@ -138,9 +141,10 @@ def main():
     ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "..", "dlc", "RK3J"))
     ap.add_argument("--serial", type=int, default=int(datetime.date.today().strftime("%Y%m%d01")),
                     help="YYYYMMDDSS, newer than any earlier update (default: today's first)")
+    ap.add_argument("--notes", help="text file with the update notes the game shows after updating")
     a = ap.parse_args()
     assert 2010040601 < a.serial < 1 << 32, "serial must be YYYYMMDDSS and newer than the disc's 2010040601"
-    build(a.src, a.out, a.serial)
+    build(a.src, a.out, a.serial, open(a.notes, encoding="utf-8").read().rstrip("\n") if a.notes else None)
 
 
 if __name__ == "__main__":

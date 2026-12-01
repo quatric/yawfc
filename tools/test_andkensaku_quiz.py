@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-import andkensaku_blog as b
+import andkensaku_quiz as b
 
 
 def csv(rows, head):
@@ -32,6 +32,14 @@ class TestTrends(unittest.TestCase):
     def test_local(self):
         geo = [("Maine", 100), ("Ohio", 25), ("Utah", 50), ("Iowa", 10)]
         self.assertEqual(self.hits({"kind": "LOCAL", "select": ["Ohio", "Utah"]}, geo, "Region"), [0.5, 1.0])
+
+
+class TestHitCounts(unittest.TestCase):
+    def test_g16(self):
+        from andkensaku_hits import g16, from_g16
+        for count, value in ((140000, 6284), (917, 3989), (5, 3077), (123456789, 9339)):
+            self.assertEqual(g16(count), value)
+        self.assertEqual(from_g16(9339), 123000000)
 
 
 if __name__ == "__main__":

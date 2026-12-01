@@ -1,0 +1,5 @@
+1. The quizzes are now in English!
+2. Blog quiz: 209 new questions with Google Trends data
+3. Which gets more hits?: 523 new questions
+4. Hit counts come from real search data
+5. Have fun searching!
