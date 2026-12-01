@@ -487,7 +487,12 @@ func frontendListen(server serverInfo) {
 				_ = rpcClient.Call("RPCPacket.ClientUpstream", common.HostOf(conn.RemoteAddr().String()), &upstream)
 			}
 			if upstream != "" {
-				go common.PipeTCP(conn, net.JoinHostPort(upstream, strconv.Itoa(server.port)))
+				// a DNS-routed revival is asked where its GameSpy server is; gpcm stands for every port
+				if upstream = common.UpstreamFor(upstream, "gpcm.gs.nintendowifi.net"); upstream != "" {
+					go common.PipeTCP(conn, net.JoinHostPort(upstream, strconv.Itoa(server.port)))
+				} else {
+					_ = conn.Close()
+				}
 				continue
 			}
 		}

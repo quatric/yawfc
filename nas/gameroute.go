@@ -32,7 +32,7 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		gamecd, _ := common.Base64DwcEncoding.DecodeString(form.Get("gamecd"))
 		route := common.RouteForGameCode(string(gamecd))
 		if route != nil {
-			upstream = route.Upstream
+			upstream = route.Pin()
 		}
 		common.SetClientUpstream(ip, upstream)
 		if route != nil && route.LocalNAS {
@@ -43,6 +43,15 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 	}
 	if upstream == "" {
 		return false
+	}
+	host := r.Host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	if upstream = common.UpstreamFor(upstream, host); upstream == "" {
+		logging.Error(getModuleName(r), "Could not resolve", aurora.Cyan(host), "for a routed game")
+		replyHTTPError(w, http.StatusBadGateway, "502 Bad Gateway")
+		return true
 	}
 
 	logging.Info(getModuleName(r), "Forwarding", aurora.Cyan(r.Host+r.URL.Path), "to", aurora.Cyan(upstream))

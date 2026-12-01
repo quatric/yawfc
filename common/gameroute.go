@@ -1,6 +1,7 @@
 package common
 
 import (
+	"context"
 	"io"
 	"net"
 	"strings"
@@ -15,6 +16,65 @@ type GameRoute struct {
 	GameCode string `xml:"gamecd,attr"`   // game code or prefix, e.g. "UOR" = WarioWare: D.I.Y. (all regions)
 	Upstream string `xml:"upstream,attr"` // host or IP of that game's server, same ports as ours
 	LocalNAS bool   `xml:"localnas,attr"` // answer the NAS login (/ac, /pr) here, forward only the rest
+	// DNS server of a revival that runs its own (Call of Duty, Rock Band 3): instead of a fixed Upstream, each
+	// host the client asks for is sent wherever that server says it lives.
+	DNS string `xml:"dns,attr"`
+}
+
+// dnsPin marks a client pin that resolves hosts through a revival's DNS server instead of naming an upstream.
+const dnsPin = "dns="
+
+// Pin is what a client is pinned to for this route.
+func (r *GameRoute) Pin() string {
+	if r.DNS != "" {
+		return dnsPin + r.DNS
+	}
+	return r.Upstream
+}
+
+// UpstreamFor turns a client pin into the server to dial for host ("" when it cannot be resolved).
+func UpstreamFor(pin, host string) string {
+	server, ok := strings.CutPrefix(pin, dnsPin)
+	if !ok {
+		return pin
+	}
+	ip, err := ResolveVia(server, host)
+	if err != nil {
+		return ""
+	}
+	return ip
+}
+
+type dnsAnswer struct {
+	ip    string
+	until time.Time
+}
+
+var dnsCache sync.Map // server+" "+host -> dnsAnswer
+
+// ResolveVia looks host up on the given DNS server (port 53 unless one is given), cached for 10 minutes.
+func ResolveVia(server, host string) (string, error) {
+	key := server + " " + host
+	if a, ok := dnsCache.Load(key); ok && time.Now().Before(a.(dnsAnswer).until) {
+		return a.(dnsAnswer).ip, nil
+	}
+	if _, _, err := net.SplitHostPort(server); err != nil {
+		server = net.JoinHostPort(server, "53")
+	}
+	res := &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, server)
+	}}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	ips, err := res.LookupIP(ctx, "ip4", host)
+	if err != nil {
+		return "", err
+	}
+	if len(ips) == 0 {
+		return "", &net.DNSError{Err: "no A record", Name: host, Server: server}
+	}
+	dnsCache.Store(key, dnsAnswer{ips[0].String(), time.Now().Add(10 * time.Minute)})
+	return ips[0].String(), nil
 }
 
 const routeTTL = 30 * time.Minute
