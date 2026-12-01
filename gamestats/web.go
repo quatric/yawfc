@@ -251,6 +251,11 @@ func handleRanking(game *common.GameInfo, subPath string, query url.Values) ([]b
 			logging.Error("GSTATS", "Failed to read ranking:", err)
 			return nil, false
 		}
+		if len(rows) == 0 && game.Name == "mdamiiwalkds" && q.Category == 120 && q.Mode == 1 {
+			// shortcut: Nintendo's backend filled category 120 (the top list the game shows after uploading its stats);
+			// until we know its format, show the player's own profile record (category 33) and steps (category 12).
+			rows, total = ownWalkingRow(q), 1
+		}
 		return packRankingRows(req.mode, total, rows), true
 	}
 	return nil, false
@@ -273,4 +278,23 @@ func replyHTTPError(w http.ResponseWriter, errorCode int, errorString string) {
 	if err != nil {
 		logging.Error("GSTATS", "Error writing response:", err)
 	}
+}
+
+// ownWalkingRow builds a one-row top list from the player's own category 33 profile and category 12 score.
+func ownWalkingRow(q database.RankingQuery) []database.RankingRow {
+	get := func(category uint32) (database.RankingRow, bool) {
+		_, own, err := db.GetRanking("mdamiiwalkds", database.RankingQuery{Pid: q.Pid, Region: q.Region, Category: category, Mode: 0, Limit: 1})
+		if err != nil || len(own) == 0 {
+			return database.RankingRow{}, false
+		}
+		return own[0], true
+	}
+	row := database.RankingRow{Order: 1, Pid: q.Pid, Region: q.Region}
+	if profile, ok := get(33); ok {
+		row.Data = profile.Data
+	}
+	if steps, ok := get(12); ok {
+		row.Score = steps.Score
+	}
+	return []database.RankingRow{row}
 }
