@@ -21,6 +21,8 @@ import hmac
 import os
 import struct
 
+from tr2 import Tr2
+
 # (download name, file name, maximum size, group): wordUpdate table at 0x8049fdb0
 FILES = [
     ("Sign.dat", "Sign.dat", 0x4000, 0),
@@ -35,7 +37,6 @@ FILES = [
 SIGN_KEYS = [bytes.fromhex(k) for k in (
     "364a80662b0ce163a0823662de3c8ed1", "c66eb6aa7bbceacb120c1562800ad087", "0b12eec869fecf48f9bb91c09a663ae3",
     "4c3302ff5c67cd83e10f1f758dc39f46", "6ac705da746a4072b8f55948d393a93b", "850cfdcbbd41a8befc69b471197a6af3")]
-RECORD_VALUE = 0x8C  # a .tr2 record's value starts this far after its 0x30-byte name
 
 
 def lz10(data):
@@ -105,23 +106,16 @@ def lz10_output_after(stream, consumed):
     return out
 
 
-def set_record(data, name, value):
-    """Replace the value of the record called name (a 0x30-byte, zero-padded name followed by "jajp")."""
-    key = name.encode().ljust(0x30, b"\0") + b"jajp"
-    at = data.find(key)
-    assert at >= 0 and data.find(key, at + 1) < 0, f"record {name} not found once"
-    at += RECORD_VALUE
-    data[at:at + len(value)] = value
-
-
 def build(src, out, serial):
-    tr2 = {}
+    tables = {}
     for _, name, maxsize, _ in FILES[1:]:
-        data = bytearray(open(os.path.join(src, name), "rb").read())
+        data = open(os.path.join(src, name), "rb").read()
         assert data[:4] == b".tr2" and len(data) <= maxsize, f"{name}: not a .tr2 or too large"
-        tr2[name] = data.ljust(maxsize, b"\0")  # signed and stored full-size, as on the disc
-    set_record(tr2["Misc.tr2"], "Serial", struct.pack("<I", serial))
-    set_record(tr2["Phrase.tr2"], "PHRASE_SERIAL", str(serial).encode())
+        tables[name] = Tr2(data)
+    tables["Misc.tr2"]["Serial"].values[1] = [serial]
+    tables["Phrase.tr2"]["PHRASE_SERIAL"].values[1] = str(serial)
+    # signed and stored full-size, as on the disc
+    tr2 = {name: t.build(maxsize) for (_, name, maxsize, _), t in zip(FILES[1:], tables.values())}
     sign = b"".join(hmac.new(k, tr2[n], hashlib.sha1).digest() for k, (_, n, _, _) in zip(SIGN_KEYS, FILES[1:]))
     os.makedirs(out, exist_ok=True)
     listing = []
