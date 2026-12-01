@@ -1,5 +1,14 @@
 package database
 
+import (
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"os"
+	"strconv"
+	"time"
+)
+
 // PMDProfile holds the fields from the migrated pelipper-test (pmdungeon)
 // globalprofile table needed to verify a GPCM login for Pokemon Mystery
 // Dungeon. The rest of that game's data (missions, rescues, Wonder Mail)
@@ -23,7 +32,32 @@ func (c *Connection) LookupPMDProfile(token string) (PMDProfile, bool, error) {
 		 FROM pmd_profiles WHERE token = $1`, token,
 	).Scan(&p.Challenge, &p.UserId, &p.Gbsr, &p.ProfileId, &p.UniqueNick, &p.Email, &p.FirstName, &p.LastName)
 	if err != nil {
-		return PMDProfile{}, false, nil
+		return lookupPMDProfileLive(token)
 	}
 	return p, true, nil
+}
+
+// lookupPMDProfileLive asks the running pmdungeon, which issues the tokens of new logins, about a token.
+func lookupPMDProfileLive(token string) (PMDProfile, bool, error) {
+	base := os.Getenv("PMD_URL")
+	if base == "" {
+		base = "http://10.126.200.113"
+	}
+	client := http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Get(base + "/internal/gpprofile?token=" + url.QueryEscape(token))
+	if err != nil || resp.StatusCode != http.StatusOK {
+		if resp != nil {
+			resp.Body.Close()
+		}
+		return PMDProfile{}, false, nil
+	}
+	defer resp.Body.Close()
+	var j map[string]string
+	if json.NewDecoder(resp.Body).Decode(&j) != nil {
+		return PMDProfile{}, false, nil
+	}
+	uid, _ := strconv.ParseUint(j["userid"], 10, 64)
+	pid, _ := strconv.ParseUint(j["profileid"], 10, 32)
+	return PMDProfile{Challenge: j["challenge"], UserId: uid, Gbsr: j["gbsr"], ProfileId: uint32(pid),
+		UniqueNick: j["uniquenick"], Email: j["email"], FirstName: j["firstname"], LastName: j["lastname"]}, true, nil
 }
