@@ -148,6 +148,15 @@
           <!-- <route gamecd="UOR" upstream="3.22.166.69" /> -->
           <!-- localnas="true": this server answers the NAS login, only the client's other traffic goes upstream -->
           <!-- <route gamecd="KGU" upstream="104.248.0.110" localnas="true" /> -->
+          <!-- dns="...": that revival's own DNS server says where each host lives (NAS, GameSpy, Demonware) -->
+          <!-- Call of Duty: World at War and Modern Warfare: Reflex -->
+          <route gamecd="RVY" dns="67.222.156.250" />
+          <route gamecd="RJA" dns="67.222.156.250" />
+          <!-- Rock Band 3 (GoCentral) -->
+          <route gamecd="SZB" dns="45.33.44.103" />
+          <!-- Call of Duty: Black Ops (codn.live) and Modern Warfare 3 (codw.online): fill in their DNS servers -->
+          <!-- <route gamecd="SC7" dns="" /> -->
+          <!-- <route gamecd="SM8" dns="" /> -->
      </gameRoutes>
 
      <!--
