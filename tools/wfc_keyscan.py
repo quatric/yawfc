@@ -120,6 +120,7 @@ NOT_SERVERS = {"nintendowifi.net", "nintendo.com", "nintendo.co.jp", "nintendo.n
                "freetype.org", "scummvm.org", "cambridge.org", "iph.org", "nintendowifi.com", "%s.com"}
 GS_TCP = re.compile(rb"\\[gs]etpdr\\")  # replies the TCP gamestats (gstats persist) client parses
 GS_HTTP = re.compile(rb"/web/client/|/pick\.asp")  # the HTTP gamestats client's pages
+DLS1 = b"https://%s/download"  # DWC_Nd (DLS1 download server) URL; the host comes from the SVL token
 LETTER = re.compile(rb"(?:letter|thumbnail)[A-Za-z0-9_]*_LZ\.bin|LetterForm/")
 
 
@@ -139,10 +140,10 @@ def hosts(blob):
 
 def net_info(blob):
     """Which servers a game talks to: WFC, gamestats over TCP and/or HTTP, the Message Board letterform
-    (Mario Kart Wii's letter_LZ.bin / thumbnail_LZ.bin) and every other host name."""
+    (Mario Kart Wii's letter_LZ.bin / thumbnail_LZ.bin), the DLS1 download server and every other host name."""
     gs = "+".join(k for k, r in (("tcp", GS_TCP), ("http", GS_HTTP)) if r.search(blob))
     return {"wfc": b"nintendowifi.net" in blob, "gamestats": gs, "letterform": bool(LETTER.search(blob)),
-            "hosts": sorted(hosts(blob))}
+            "dls1": DLS1 in blob, "hosts": sorted(hosts(blob))}
 
 
 # Sake tables: the game's table and field names sit as plain strings around its Sake field lists and
@@ -525,8 +526,8 @@ def main():
     net = []
     for unit, blob, files in units(a.bins, ckey):
         n = net_info(blob)
-        if n["wfc"] or n["gamestats"] or n["letterform"] or n["hosts"]:
-            net.append([unit, n["wfc"], n["gamestats"], n["letterform"], ",".join(n["hosts"])])
+        if n["wfc"] or n["gamestats"] or n["letterform"] or n["dls1"] or n["hosts"]:
+            net.append([unit, n["wfc"], n["gamestats"], n["letterform"], n["dls1"], ",".join(n["hosts"])])
         r = scan(blob, games)
         if not (r["names"] or r["wfc"] or r["gs"]):
             continue
@@ -604,12 +605,12 @@ def main():
     net_out = os.path.splitext(a.out)[0] + ".net.tsv"
     with open(net_out, "w", newline="") as o:
         w = csv.writer(o, delimiter="\t")
-        w.writerow(["unit", "wfc", "gamestats", "letterform", "other_hosts"])
+        w.writerow(["unit", "wfc", "gamestats", "letterform", "dls1", "other_hosts"])
         w.writerows(net)
     print(f"{len(net)} games with network code -> {net_out} "
-          f"({sum(not r[1] and bool(r[4]) for r in net)} with other servers but no WFC host, "
+          f"({sum(not r[1] and bool(r[5]) for r in net)} with other servers but no WFC host, "
           f"{sum(r[2] == 'tcp+http' for r in net)} gamestats over both TCP and HTTP, "
-          f"{sum(r[3] for r in net)} letterform)", file=sys.stderr)
+          f"{sum(r[3] for r in net)} letterform, {sum(r[4] for r in net)} DLS1)", file=sys.stderr)
     new = [r for r in report if "NEW" in r[-1] or "UNKNOWN" in r[-1]]
     for r in new:
         print("\t".join(map(str, [r[-1], r[1], r[0], r[6], r[8], r[11], r[12][:120]])))
