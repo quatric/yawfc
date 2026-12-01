@@ -58,3 +58,8 @@ You will need:
 ## License
 AGPL-3.0, the same as the upstream WiiLink WFC server. See `LICENSE`.
 `pmdungeon/` is GPL-3.0 (by irdkwia); see `pmdungeon/LICENSE`.
+
+## Contact
+
+- Email: quatricsoftware@gmail.com
+- Discord: https://discord.gg/GDsUqK498S
