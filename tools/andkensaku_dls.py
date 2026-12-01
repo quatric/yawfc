@@ -1,4 +1,4 @@
-"""Build DLS1 update data for And-Kensaku (Wii, RK3J) into dlc/RK3J/.
+"""Build DLS1 update data for And-Kensaku (Wii, RK3J) into dlc/RVL-RK3J/ (the game sends gamecd "RVL-RK3J").
 
 python3 tools/andkensaku_dls.py <dir with Double00-02.tr2, Misc.tr2, Phrase.tr2, Puzzle.tr2> [--serial YYYYMMDDSS]
 
@@ -138,7 +138,7 @@ def build(src, out, serial, notes=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("src", help="folder with Double00-02.tr2, Misc.tr2, Phrase.tr2 and Puzzle.tr2")
-    ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "..", "dlc", "RK3J"))
+    ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "..", "dlc", "RVL-RK3J"))
     ap.add_argument("--serial", type=int, default=int(datetime.date.today().strftime("%Y%m%d01")),
                     help="YYYYMMDDSS, newer than any earlier update (default: today's first)")
     ap.add_argument("--notes", help="text file with the update notes the game shows after updating")
