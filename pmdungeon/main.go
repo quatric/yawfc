@@ -66,10 +66,10 @@ func main() {
 	}
 	addrs := strings.Split(*httpAddrs, ",")
 	for _, a := range addrs[1:] {
-		go func() { log.Fatal(newServer(a).ListenAndServe()) }()
+		go func() { log.Fatal(listenAndServe(newServer(a))) }()
 	}
 	log.Printf("pmdungeon listening on %s", *httpAddrs)
-	log.Fatal(newServer(addrs[0]).ListenAndServe())
+	log.Fatal(listenAndServe(newServer(addrs[0])))
 }
 
 // initDB creates the tables and dungeon names on an empty database.
