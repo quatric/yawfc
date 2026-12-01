@@ -128,7 +128,8 @@ func (p *parser) parseOperator() bool {
 			for {
 				v1, ok := p.curr.Parent().Value.(*OperatorToken)
 				//if ok && strings.Index("+-", v1.Name) >= 0 {
-				if ok && operators.Level(v1.Operator) >= 0 {
+				// Stop at a looser parent operator, so "a = 1 and b & 2 > 0" keeps "and" above ">".
+				if ok && operators.Level(v1.Operator) >= operators.Level(operator) {
 					p.curr = p.curr.Parent()
 				} else {
 					break

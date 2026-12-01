@@ -143,15 +143,35 @@ var sakeVirtualTables = map[string]string{
 					CASE WHEN m.fields->'private'->>'value' IN ('1', 'true') THEN '0' ELSE '1' END)) AS fields
 		FROM sake_records m
 		WHERE m.game_id = $1 AND m.table_id = 'tblMapInfo'`,
+
+	// Jam with the Band (bandbrosEUds) searches songs through bbdx_search, a view of the uploaded bbdx_scores
+	// rows; serialid is the record id. The game filters by a region bitmap in `country`, one byte per 8 regions:
+	// every byte is U+00FF so all regions match.
+	// shortcut: is_lyric and weekly_download are constant 0, because uploads carry no lyric flag and downloads are not counted.
+	"2649/bbdx_search": `
+		SELECT m.game_id, $2::varchar AS table_id, m.record_id, m.owner_id,
+			'{"num_ratings": {"type": 2, "value": "0"}, "average_rating": {"type": 3, "value": "0"},
+			  "is_lyric": {"type": 6, "value": "0"}, "weekly_download": {"type": 2, "value": "0"}}'::jsonb
+			|| m.fields
+			|| jsonb_build_object(
+				'serialid', jsonb_build_object('type', 2, 'value', m.record_id::text),
+				'country', jsonb_build_object('type', 4, 'value', repeat(chr(255), 32)),
+				'filestore.create_time', jsonb_build_object('type', 7, 'value', to_char(m.create_time, 'YYYY-MM-DD"T"HH24:MI:SS.MS'))) AS fields
+		FROM sake_records m
+		WHERE m.game_id = $1 AND m.table_id = 'bbdx_scores'`,
 }
 
-// Virtual tables whose record ids are tblMapInfo record ids, so rating one rates the level.
-var sakeRatesMapInfo = map[string]bool{"2999/tblJoinMapPlayerInfo": true, "2448/tblApproval": true}
+// Virtual tables whose record ids are those of a real table, so rating one rates that record.
+var sakeRatesTable = map[string]string{
+	"2999/tblJoinMapPlayerInfo": "tblMapInfo",
+	"2448/tblApproval":          "tblMapInfo",
+	"2649/bbdx_search":          "bbdx_scores",
+}
 
 // SakeRatingTable is the table a RateRecord on tableId actually rates.
 func SakeRatingTable(gameId int, tableId string) string {
-	if sakeRatesMapInfo[strconv.Itoa(gameId)+"/"+tableId] {
-		return "tblMapInfo"
+	if t, ok := sakeRatesTable[strconv.Itoa(gameId)+"/"+tableId]; ok {
+		return t
 	}
 	return tableId
 }

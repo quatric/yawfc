@@ -113,6 +113,10 @@ var TableDefinitions = map[string]SakeTable{
 	"mvsdk25ds/tblRegionInfo":   mlmTable(OwnerTypeBackend, 0),
 	"mvsdk25ds/tblNintendoMap":  mlmTable(OwnerTypeBackend, 0),
 
+	// Jam with the Band (EU). Uploaded songs live in bbdx_scores; bbdx_search is the read-only list view of them.
+	"bandbrosEUds/bbdx_scores": {Rateable: RateableYes},
+	"bandbrosEUds/bbdx_search": {OwnerType: OwnerTypeBackend, PublicPermCreate: PermissionDenied, OwnerPermUpdate: PermissionDenied, OwnerPermDelete: PermissionDenied},
+
 	// Metal Torrent (DSiWare, secure Sake: needs a NoSSL-patched ROM). Online rankings: one table,
 	// written with gametype and score (score + 0x80000000, so signed order is score order),
 	// read per game type. Other fields the game asks for are accepted and default to 0.

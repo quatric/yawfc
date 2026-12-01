@@ -12,6 +12,7 @@ Currently this covers the online modes of:
 - Mario vs. Donkey Kong: Mini-Land Mayhem! (DS)
 - Mario vs. Donkey Kong: Minis March Again! (DSiWare)
 - Metal Torrent (DSiWare): online ranking
+- Jam with the Band (EU, DS): song sharing, search and rating (plain-HTTP Sake, no patch needed)
 - MotoHeroz (WiiWare): online events, leaderboards and ghosts
 - Pokémon Mystery Dungeon: Adventure Squad (WiiWare), with its game services served by [`pmdungeon/`](pmdungeon/),
   a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0)
