@@ -22,6 +22,7 @@ var fileDownloadHandlers = map[int]func(string, http.ResponseWriter, *http.Reque
 	common.GetGameIDOrPanic("playgroundds"): handleMvDKFileDownload,
 	common.GetGameIDOrPanic("mvsdk25ds"):    handleMvDKFileDownload,
 	common.GetGameIDOrPanic("bandbrosEUds"): handleMvDKFileDownload,
+	common.GetGameIDOrPanic("gokuidsi"):     handleMvDKFileDownload,
 }
 
 var fileUploadHandlers = map[int]func(string, http.ResponseWriter, *http.Request){
@@ -30,6 +31,7 @@ var fileUploadHandlers = map[int]func(string, http.ResponseWriter, *http.Request
 	common.GetGameIDOrPanic("playgroundds"): handleMvDKFileUpload,
 	common.GetGameIDOrPanic("mvsdk25ds"):    handleMvDKFileUpload,
 	common.GetGameIDOrPanic("bandbrosEUds"): handleMvDKFileUpload,
+	common.GetGameIDOrPanic("gokuidsi"):     handleMvDKFileUpload,
 }
 
 func handleFileDownloadRequest(w http.ResponseWriter, r *http.Request) {
