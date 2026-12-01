@@ -57,7 +57,7 @@ def scan(blob, games):
     gs = {}  # key -> gamename glued after it ("" if none)
     for o, s in strings:
         for m in GSBLOB.finditer(s):
-            if not mixed(m.group(1), 4):
+            if not mixed(m.group(1), 4) or len(set(m.group(1))) < 10:  # all 285 known keys have >= 12
                 continue
             gs[m.group(1)] = m.group(3)
             if m.group(3) in games:
@@ -70,7 +70,7 @@ def scan(blob, games):
     confirmed = {n for n, c in names.items() if games[n][3] in c or n in gs.values()}
     if confirmed:
         names = {n: c for n, c in names.items() if n in confirmed}
-    loose = {s for _, s in strings if GSLOOSE.fullmatch(s) and mixed(s)} - set(gs)
+    loose = {s for _, s in strings if GSLOOSE.fullmatch(s) and mixed(s) and len(set(s)) >= 10} - set(gs)
     low = blob.lower()
     return {
         "names": names, "gs": gs, "gs_loose": loose,
