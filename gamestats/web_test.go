@@ -16,7 +16,7 @@ func TestGet2Decode(t *testing.T) {
 	if data == nil || binary.LittleEndian.Uint32(data[4:]) != 1000000006 || binary.LittleEndian.Uint32(data[20:]) != 2 {
 		t.Fatalf("bad decode: %x", data)
 	}
-	if r, exact := handleGet2(game, q); len(r) != 12 || binary.LittleEndian.Uint32(r) != 2 || !exact {
+	if r, exact := handleGet2(game, q); len(r) != 36 || binary.LittleEndian.Uint32(r[4:]) != 1 || binary.LittleEndian.Uint32(r[16:]) != 1000000006 || binary.LittleEndian.Uint32(r) != 2 || !exact {
 		t.Errorf("reply %x exact %v", r, exact)
 	}
 
