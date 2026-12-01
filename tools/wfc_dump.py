@@ -13,6 +13,7 @@ the needed byte ranges are fetched, never whole images. Re-running skips finishe
   python3 tools/wfc_dump.py /Volumes/SSD/larsen/wfc-research --common-key common-key.bin
 """
 import argparse
+import hashlib
 import io
 import os
 import re
@@ -315,9 +316,10 @@ class Wbfs:
 MAX_READ = 64 << 20  # largest DOL/REL/FST we expect on a disc
 
 
-def title_key(tik, ckeys):
-    """Decrypt a ticket's title key; ckeys is [retail common key, Korean common key or None]."""
-    idx = tik[0x1F1]
+def title_key(tik, ckeys, idx=None):
+    """Decrypt a ticket's title key; ckeys is [retail common key, Korean common key or None].
+    idx overrides the ticket's common-key index byte."""
+    idx = tik[0x1F1] if idx is None else idx
     ckey = ckeys[idx] if idx < len(ckeys) else None
     if ckey is None:
         raise ValueError(f"common key #{idx} needed" + (" (pass --korean-key)" if idx == 1 else ""))
@@ -481,13 +483,30 @@ def wad_contents(data, ckeys):
     up = lambda x: (x + 0x3F) & ~0x3F
     tik_off = up(hdr) + up(cert)
     tmd_off = tik_off + up(tik)
-    tkey = title_key(data[tik_off:tik_off + tik], ckeys)
-    m = data[tmd_off:tmd_off + tmd]
-    pos = tmd_off + up(tmd)
-    for i in range(struct.unpack_from(">H", m, 0x1DE)[0]):
-        _, idx, _, size = struct.unpack_from(">IHHQ", m, 0x1E4 + i * 36)
+    t, m = data[tik_off:tik_off + tik], data[tmd_off:tmd_off + tmd]
+    recs = [struct.unpack_from(">IHHQ20s", m, 0x1E4 + i * 36) for i in range(struct.unpack_from(">H", m, 0x1DE)[0])]
+    if not recs:
+        return
+    start = tmd_off + up(tmd)
+
+    def dec(tkey, idx, pos, size):
         enc = data[pos:pos + ((size + 15) & ~15)]
-        yield idx, AES.new(tkey, AES.MODE_CBC, struct.pack(">H", idx) + bytes(14)).decrypt(enc)[:size]
+        return AES.new(tkey, AES.MODE_CBC, struct.pack(">H", idx) + bytes(14)).decrypt(enc)[:size]
+
+    # some tickets carry a junk common-key index; pick the key whose first content matches its TMD hash
+    tkey = None
+    for k in ([None] if t[0x1F1] < len(ckeys) and ckeys[t[0x1F1]] else []) + \
+            [i for i, c in enumerate(ckeys) if c and i != t[0x1F1]]:
+        cand = title_key(t, ckeys, k)
+        _, idx, _, size, sha = recs[0]
+        if hashlib.sha1(dec(cand, idx, start, size)).digest() == sha:
+            tkey = cand
+            break
+    if tkey is None:
+        raise ValueError(f"no common key decrypts this WAD (ticket key index {t[0x1F1]})")
+    pos = start
+    for _, idx, _, size, _ in recs:
+        yield idx, dec(tkey, idx, pos, size)
         pos += up(size)
 
 
