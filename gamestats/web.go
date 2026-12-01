@@ -276,8 +276,11 @@ func handleRanking(game *common.GameInfo, subPath string, query url.Values) ([]b
 			logging.Error("GSTATS", "Failed to read ranking:", err)
 			return nil, false
 		}
-		if len(rows) == 0 && game.Name == "mdamiiwalkds" && q.Category == 120 && q.Mode == 1 && q.Limit == 26 {
-			rows = walkingTopRows()
+		if game.Name == "mdamiiwalkds" && q.Mode == 1 && (q.Category == walkingTotalsCategory || q.Category == walkingArrivalsCategory) {
+			if rows, err = walkingRows(game.Name, q.Region, q.Category); err != nil {
+				logging.Error("GSTATS", "Failed to compute the walking journey:", err)
+				return nil, false
+			}
 			total = uint32(len(rows))
 		}
 		return packRankingRows(req.mode, total, rows), true
@@ -302,18 +305,6 @@ func replyHTTPError(w http.ResponseWriter, errorCode int, errorString string) {
 	if err != nil {
 		logging.Error("GSTATS", "Error writing response:", err)
 	}
-}
-
-// walkingTopRows answers Personal Trainer: Walking's category 120 list. The game accepts it only with exactly 26 rows
-// (it reads each row's pid as a slot number and its score as a 32-bit value of a table it keeps), so this sends 26
-// zeroed rows, as Nintendo's backend had no data to show here anyway.
-// shortcut: all zeros, the meaning of the table is unknown; fill it in once a real reply is known.
-func walkingTopRows() []database.RankingRow {
-	rows := make([]database.RankingRow, 26)
-	for i := range rows {
-		rows[i] = database.RankingRow{Order: uint32(i + 1), Pid: uint32(i)}
-	}
-	return rows
 }
 
 // wordsOf lists the little-endian 32-bit words of b.

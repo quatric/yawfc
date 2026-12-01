@@ -20,6 +20,7 @@ func (c *Connection) createRankingTable() {
 		updated timestamp without time zone NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
 		PRIMARY KEY (game_name, pid, region, category)
 	);`)
+	c.createWalkingTable()
 }
 
 type RankingRow struct {
