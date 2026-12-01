@@ -18,332 +18,336 @@ Verified by disassembly (the exact login the game sends):
 | Game | Platform | Game code | Password | What the game does |
 |---|---|---|---|---|
 | Fishing Resort (USA) / Family Fishing (Japan) | Wii | `RVL-S22J` | `PTfZrnxVDHkYKWLt` | Lists files with empty attributes. A file named `<Fish>_usa` (USA disc) or `<Fish>` (both Japanese discs) unlocks that bonus fish; the Korean disc has the table but no network code, and the game was never released in Europe; a file starting `NetRanking_` is downloaded (256 bytes, byte-sum checksum in the last 4 bytes) for the network ranking menus. Fish: `BashouKajiki`, `Mituboshi`, `Napoleon`, `ChainPike`, `Tachiuo`, `SuketouDara`, `FlyingFish`, `ShortNoseGar`, `Harisenbon`, `RockBass`. Served from `dlc/RVL-S22J/`. |
-| GTI Club Supermini Festa! (USA) | Wii | `SGIJ` | `z8MDh9i7gsdTaZWb` | Only reads the file list: entries named `DL_JPN_NN` (NN = 00-15), attribute 1 `USA`, 0x66 bytes of description each. Contents are never downloaded. |
-| Minna no Joushiki Ryoku TV (Japan) | Wii | `RJTJ` | `rGeJiWB5NUgzA7Ly` (retail disc has `/use_release_server.dat`); `NMLxGcQ4EKpwDrCs` without it | Downloads `Meta.dat`, `ExamPeriod.dat` and `Exam00.dat`-`Exam16.dat` (custom `HDPK` container) for Wi-Fi diagnosis/exam content and extra answer explanations. |
-| And-Kensaku (Japan) | Wii | `RK3J` | `u2LWbmTFr6ANKVQt` | English quiz update, see `tools/andkensaku_dls.py`. |
+| GTI Club Supermini Festa! (USA) | Wii | `RVL-SGIJ` | `z8MDh9i7gsdTaZWb` | Only reads the file list: entries named `DL_JPN_NN` (NN = 00-15), attribute 1 `USA`, 0x66 bytes of description each. Contents are never downloaded. |
+| Minna no Joushiki Ryoku TV (Japan) | Wii | `RVL-RJTJ` | `rGeJiWB5NUgzA7Ly` (retail disc has `/use_release_server.dat`); `NMLxGcQ4EKpwDrCs` without it | Downloads `Meta.dat`, `ExamPeriod.dat` and `Exam00.dat`-`Exam16.dat` (custom `HDPK` container) for Wi-Fi diagnosis/exam content and extra answer explanations. |
+| And-Kensaku (Japan) | Wii | `RVL-RK3J` | `u2LWbmTFr6ANKVQt` | English quiz update, see `tools/andkensaku_dls.py`. |
 
-Found by the scanner (every game whose code contains the DLS1 client; some may include it without using it). `?` as the code means the game takes it from the disc header.
+Wii and WiiWare games send the game code with an `RVL-` prefix (`RVL-XXXX`), DS games send it bare.
 
-| Platform | Game | Code:password |
-|---|---|---|
-| ds | 100 Classic Book Collection (Europe) | `YBNP:XVDnxv7yAkfGamqj` |
-| ds | 100 Classic Books (USA) | `YBNE:HWm2ywr5UCc7PKGv` |
-| ds | 100 Livres Classiques (France) | `YBNF:myn8iX5sFh3N7vGp` |
-| ds | Bibliothek der Klassischen Buecher (Germany) | `YBND:3XvsEY6SVmrtPFUh` |
-| ds | Blazer Drive (Japan) | `CVZJ:XYwhvDFksaVKU7Nd` |
-| ds | Bleach - Dark Souls (Europe) (En,Fr,De,Es,It) | `ABZP:CYfEUP7gQSb9cZxN` |
-| ds | Bleach - Dark Souls (USA) | `ABZE:CYfEUP7gQSb9cZxN` |
-| ds | Bleach DS 2nd - Kokui Hirameku Requiem (Japan) | `ABZJ:CYfEUP7gQSb9cZxN` |
-| ds | Bokura no Taiyou - Django & Sabata (Japan) | `ALKJ:waDedLJ7WEZnT9Sv` |
-| ds | Bokura no Taiyou - Django & Sabata (Japan) (Rev 1) | `ALKJ:waDedLJ7WEZnT9Sv` |
-| ds | Chou Kaseki Monster Battle - Gekitotsu Galaxy (Japan) | `YV4J:nED2Gm3yJzFUie6W` |
-| ds | Coropata (Japan) | `B8TJ:C8495iPLUAeBENtr` |
-| ds | Culdcept DS (Japan) | `YKRJ:bpwvDF54QHfgeP7x` |
-| ds | Custom Beat Battle - Draglade (Japan) | `AD9J:MNBtbpQLdJsP8UnC` |
-| ds | Custom Beat Battle - Draglade 2 (Japan) | `CD9J:U7Edh9enCmftYcVB` |
-| ds | Daigassou! Band-Brothers DX (Japan) | `?:gscxdJiVvL2qKTYQ` |
-| ds | Daigassou! Band-Brothers DX (Japan) (Rev 1) | `?:gscxdJiVvL2qKTYQ` |
-| ds | Derby Stallion DS (Japan) | `AUMJ:Pq64UXGBMFRpda7c` |
-| ds | Dinosaur King (Europe) (En,Fr,De,Es,It) | `A6KP:4YWNiApnr3yM5khT` |
-| ds | Dinosaur King (USA) | `A6KE:7DHhEcBCZA4guYaS` |
-| ds | Dragon Quest IX - Hoshizora no Mamoribito (Japan) | `YDQJ:5DKazhJUeXPkfwv9` |
-| ds | Dragon Quest IX - Sentinels of the Starry Skies (Europe) (En,Fr,De,Es,It) | `YDQP:bF92CETMJgdHayWu` |
-| ds | Dragon Quest IX - Sentinels of the Starry Skies (USA) (En,Fr,Es) | `YDQE:jN8dBmQZyvFi3gYa` |
-| ds | DS Bungaku Zenshuu (Japan) | `YBNJ:TtQDGJgUqw9MAFhn` |
-| ds | Enchanted Folk and the School of Wizardry (Europe) (En,Fr,De,Es,It) | `YNNJ:tXmR4pkEwNVByguK` |
-| ds | FIFA 10 (Europe) (En,Fr,De,Es,It) | `?:h9ipLCSXWQdcG7Yw` |
-| ds | FIFA 10 (Korea) | `?:h9ipLCSXWQdcG7Yw` |
-| ds | FIFA 11 (Europe) (En,Fr,De,Es,It) (NDSi Enhanced) | `?:QAZd7NC3gFiqD4fh` |
-| ds | FIFA Soccer 10 (USA) (En,Fr,De,Es,It) | `?:h9ipLCSXWQdcG7Yw` |
-| ds | FIFA Soccer 11 (USA) (En,Fr,De,Es,It) (NDSi Enhanced) | `?:QAZd7NC3gFiqD4fh` |
-| ds | Fire Emblem - Shin Monshou no Nazo - Hikari to Kage no Eiyuu (Japan) (Rev 1) (NDSi Enhanced) | `VI2J:vKFLcJ5WrAdNh94g` |
-| ds | Fossil Fighters Champions (USA) (NDSi Enhanced) | `VDEE:bTD9RhWBG7kue6KF` |
-| ds | Idolm@ster, The - Dearly Stars (Japan) (NDSi Enhanced) | `VIMJ:7WX5PDbegmstQkHG` |
-| ds | Inazuma Eleven (Europe) | `YEEP:3etvzZxUcG65XLHK` |
-| ds | Inazuma Eleven (France) | `YEEP:3etvzZxUcG65XLHK` |
-| ds | Inazuma Eleven (Germany) | `YEEP:3etvzZxUcG65XLHK` |
-| ds | Inazuma Eleven (Italy) | `YEEP:3etvzZxUcG65XLHK` |
-| ds | Inazuma Eleven (Japan) | `YEEJ:SbEA4WkTYgKGzw8v` |
-| ds | Inazuma Eleven (Japan) (Rev 1) | `YEEJ:SbEA4WkTYgKGzw8v` |
-| ds | Inazuma Eleven (Spain) | `YEEP:3etvzZxUcG65XLHK` |
-| ds | Inazuma Eleven 2 - Blizzard (Europe) | `BEEP:RqhexJMbA74sZr9T` |
-| ds | Inazuma Eleven 2 - Bufera di Neve (Italy) | `BEEP:RqhexJMbA74sZr9T` |
-| ds | Inazuma Eleven 2 - Eissturm (Germany) | `BEEP:RqhexJMbA74sZr9T` |
-| ds | Inazuma Eleven 2 - Feuersturm (Germany) | `BEEP:RqhexJMbA74sZr9T` |
-| ds | Inazuma Eleven 2 - Firestorm (Europe) | `BEEP:RqhexJMbA74sZr9T` |
-| ds | Inazuma Eleven 2 - Kyoui no Shinryakusha - Blizzard (Japan) | `BEEJ:U8jrFYgQmMsn3dHb` |
-| ds | Inazuma Eleven 2 - Kyoui no Shinryakusha - Blizzard (Japan) (Rev 1) | `BEEJ:U8jrFYgQmMsn3dHb` |
-| ds | Inazuma Eleven 2 - Kyoui no Shinryakusha - Fire (Japan) | `BEEJ:U8jrFYgQmMsn3dHb` |
-| ds | Inazuma Eleven 2 - Kyoui no Shinryakusha - Fire (Japan) (Rev 1) | `BEEJ:U8jrFYgQmMsn3dHb` |
-| ds | Inazuma Eleven 2 - Tempesta di Fuoco (Italy) | `BEEP:RqhexJMbA74sZr9T` |
-| ds | Inazuma Eleven 2 - Tempete de Feu (France) | `BEEP:RqhexJMbA74sZr9T` |
-| ds | Inazuma Eleven 2 - Tempete de Glace (France) | `BEEP:RqhexJMbA74sZr9T` |
-| ds | Inazuma Eleven 2 - Tormenta de Fuego (Spain) | `BEEP:RqhexJMbA74sZr9T` |
-| ds | Inazuma Eleven 2 - Ventisca Eterna (Spain) | `BEEP:RqhexJMbA74sZr9T` |
-| ds | Inazuma Eleven 3 - Sekai e no Chousen!! - Bomber (Japan) | `BE8J:TD6EfyacXuSd7GRb` |
-| ds | Inazuma Eleven 3 - Sekai e no Chousen!! - Spark (Japan) | `BE8J:TD6EfyacXuSd7GRb` |
-| ds | Inazuma Eleven 3 - Sekai e no Chousen!! - The Ogre (Japan) | `BE8J:TD6EfyacXuSd7GRb` |
-| ds | Jet Impulse (Japan) | `?:ASJFRbunmB8vdsNM` |
-| ds | Kanshuu Nihon Joushiki Ryoku Kentei Kyoukai - Imasara Hito ni wa Kikenai - Otona no Joushiki Ryoku Training DS (Japan) | `AJYJ:GqXZYngjRE9V56wK` |
-| ds | Kanshuu Nihon Joushiki Ryoku Kentei Kyoukai - Imasara Hito ni wa Kikenai - Otona no Joushiki Ryoku Training DS (Japan) (Rev 1) | `AJYJ:GqXZYngjRE9V56wK` |
-| ds | Kodai Ouja Kyouryuu King - 7-tsu no Kakera (Japan) | `A6KJ:b89Ca7WBwHLuKQnX` |
-| ds | Kousoku Card Battle - Card Hero (Japan) | `YCHJ:yVhLADqMeic2tbXZ` |
-| ds | Layton Gyosuwa Isanghan Maeul (Korea) | `A5FK:4dihuR7g3w8fMJ5t` |
-| ds | Layton Gyosuwa Isanghan Maeul (Korea) (Rev 1) | `A5FK:4dihuR7g3w8fMJ5t` |
-| ds | Layton Kyouju to Akuma no Hako (Japan) | `YLTJ:LfT4wrgySp5m3kBa` |
-| ds | Layton Kyouju to Akuma no Hako (Japan) (Rev 1) | `YLTJ:LfT4wrgySp5m3kBa` |
-| ds | Layton Kyouju to Fushigi na Machi (Japan) | `A5FJ:nzTAaPQCw5dGYciF` |
-| ds | Layton Kyouju to Fushigi na Machi (Japan) (Rev 1) | `A5FJ:nzTAaPQCw5dGYciF` |
-| ds | Layton Kyouju to Fushigi na Machi (Japan) (Rev 2) | `A5FJ:nzTAaPQCw5dGYciF` |
-| ds | Layton Kyouju to Majin no Fue (Japan) | `BLFJ:k7EAvjc2xBMWVmHa` |
-| ds | Layton Kyouju to Majin no Fue (Japan) (Rev 1) | `BLFJ:k7EAvjc2xBMWVmHa` |
-| ds | Layton Kyouju to Saigo no Jikan Ryokou (Japan) | `C3JJ:Rc8PKEH6VDQkBUAv` |
-| ds | Layton Kyouju to Saigo no Jikan Ryokou (Japan) (Rev 1) | `C3JJ:Rc8PKEH6VDQkBUAv` |
-| ds | Magician's Quest - Mysterious Times (USA) (En,Fr,Es) | `YNNJ:tXmR4pkEwNVByguK` |
-| ds | Maru Goukaku - Shikaku Dasshu! Special IT Passport Shiken, Kihon Jouhou Gijutsusha Shiken, Ouyou Jouhou Gijutsusha Shiken (Japan) | `TPPJ:vr8NyXUQ7EDwPiJ6` |
-| ds | Maru Goukaku - Shikaku Dasshu! Special Kaigo Fukushishi Shiken (Japan) | `TAAJ:MryjkeiSNQu6zYJ4` |
-| ds | Maru Goukaku - Shikaku Dasshu! Special Shakai Fukushishi Shiken (Japan) | `TFQJ:HFjRSkP7ELrdntp3` |
-| ds | Maru Goukaku - Shikaku Dasshu! Special Sharoushi Shiken (Japan) | `TC4J:XcxerfhZPNV74mk2` |
-| ds | Maru Goukaku - Shikaku Dasshu! Special Takken Shiken (Japan) | `TAQJ:t8SURDYrvHm5AWbE` |
-| ds | Medarot DS - Kabuto Ver. (Japan) | `C6OJ:P46g3rGyuBAEwZF5` |
-| ds | Medarot DS - Kabuto Ver. (Japan) (Rev 1) | `C6OJ:P46g3rGyuBAEwZF5` |
-| ds | Medarot DS - Kuwagata Ver. (Japan) | `C6OJ:P46g3rGyuBAEwZF5` |
-| ds | Medarot DS - Kuwagata Ver. (Japan) (Rev 1) | `C6OJ:P46g3rGyuBAEwZF5` |
-| ds | Monster Racers (Japan) | `CXMJ:xp38it2n6zSVjAr7` |
-| ds | Monster Racers (USA) (En,Fr,Es) | `CXME:u62MRgfnhDteb8Hp` |
-| ds | Namanui Collection - Girls Style (Korea) | `AZLK:6K4pUu2WVDyRLXtY` |
-| ds | Nettou! Powerful Koushien (Japan) | `BPUJ:hMnUXGzrEVim3g7q` |
-| ds | Ni no Kuni - Shikkoku no Madoushi (Japan) | `B2KJ:kFEapQWCMdPJmK7H` |
-| ds | Nintendo Presents - Style Boutique (Europe) (En,Fr,De,Es,It) (Demo) (Kiosk) | `AZLP:cEXjgzKVtFNLwv9J` |
-| ds | Nintendo Presents - Style Boutique (Europe) (En,Fr,De,Es,It) (Rev 1) | `AZLP:cEXjgzKVtFNLwv9J` |
-| ds | Nintendo Presents - Style Boutique (Europe) (En,Fr,De,Es,It) (Rev 1) (Wii U Virtual Console) | `AZLP:cEXjgzKVtFNLwv9J` |
-| ds | Nobunaga no Yabou DS 2 (Japan) | `CN2J:TYfPqztma6CFpx7v` |
-| ds | One Piece Gigant Battle 2 - Shin Sekai (Japan) | `TGBJ:UwcNe2mrA6B7hjJt` |
-| ds | One Piece Gigant Battle 2 - Shin Sekai (Japan) (Rev 1) | `TGBJ:UwcNe2mrA6B7hjJt` |
-| ds | Otona no Renai Shousetsu - DS Harlequin Selection (Japan) | `BHQJ:5ytvFnebPa8AzpMT` |
-| ds | Penguin no Mondai - The World (Japan) | `BO9J:YkPBfR2jZhXcgKbG` |
-| ds | Picross 3D (Europe) (En,Fr,De,Es,It) | `C6PP:TxSPnVq2bsfdE5Zc` |
-| ds | Picross 3D (Europe) (En,Fr,De,Es,It) (Wii U Virtual Console) | `C6PP:TxSPnVq2bsfdE5Zc` |
-| ds | Picross 3D (USA) (En,Fr,Es) | `C6PE:NfAaPDYsBywumH95` |
-| ds | Picross 3D (USA) (En,Fr,Es) (Wii U Virtual Console) | `C6PE:NfAaPDYsBywumH95` |
-| ds | Picross DS (Europe) (En,Fr,De,Es,It) | `AXPP:MvfLuwKXhT49RkGq` |
-| ds | Picross DS (Japan) | `AXPJ:9zcenWCfDKTkiZjL` |
-| ds | Picross DS (Korea) | `AXPK:gGTKCjJuc5xfkPd3` |
-| ds | Picross DS (USA) (En,Fr,Es) | `AXPE:QUMs4e6S5TBXiv2m` |
-| ds | Pocket Monsters - Black (Japan) (NDSi Enhanced) | `IRAJ:fZrUY6SVMLp4tdmB` |
-| ds | Pocket Monsters - Black (Korea) (NDSi Enhanced) | `IRAK:3F2Uh7Nve4C8LH9z` |
-| ds | Pocket Monsters - Black 2 (Japan) (Rev 1) (NDSi Enhanced) | `IRAJ:fZrUY6SVMLp4tdmB` |
-| ds | Pocket Monsters - Black 2 (Korea) (NDSi Enhanced) | `IRAK:3F2Uh7Nve4C8LH9z` |
-| ds | Pocket Monsters - Diamond (Japan) | `ADAJ:E3npkZwqAHyGCNVb` |
-| ds | Pocket Monsters - Diamond (Japan) (Rev 1) | `ADAJ:E3npkZwqAHyGCNVb` |
-| ds | Pocket Monsters - Diamond (Japan) (Rev 5) | `ADAJ:E3npkZwqAHyGCNVb` |
-| ds | Pocket Monsters - Diamond (Japan) (Rev 6) | `ADAJ:E3npkZwqAHyGCNVb` |
-| ds | Pocket Monsters - HeartGold (Japan) | `IPGJ:RuAy8s9jLeBJ3Qcx` |
-| ds | Pocket Monsters - HeartGold (Korea) | `IPGK:erjaqN4RS5AJwE9f` |
-| ds | Pocket Monsters - Pearl (Japan) | `ADAJ:E3npkZwqAHyGCNVb` |
-| ds | Pocket Monsters - Pearl (Japan) (Rev 1) | `ADAJ:E3npkZwqAHyGCNVb` |
-| ds | Pocket Monsters - Pearl (Japan) (Rev 5) | `ADAJ:E3npkZwqAHyGCNVb` |
-| ds | Pocket Monsters - Pearl (Japan) (Rev 6) | `ADAJ:E3npkZwqAHyGCNVb` |
-| ds | Pocket Monsters - Platinum (Japan) | `CPUJ:KQwJTEevSUdNpPL4` |
-| ds | Pocket Monsters - SoulSilver (Japan) | `IPGJ:RuAy8s9jLeBJ3Qcx` |
-| ds | Pocket Monsters - SoulSilver (Korea) | `IPGK:erjaqN4RS5AJwE9f` |
-| ds | Pocket Monsters - White (Japan) (NDSi Enhanced) | `IRAJ:fZrUY6SVMLp4tdmB` |
-| ds | Pocket Monsters - White (Korea) (NDSi Enhanced) | `IRAK:3F2Uh7Nve4C8LH9z` |
-| ds | Pocket Monsters - White 2 (Japan) (Rev 1) (NDSi Enhanced) | `IRAJ:fZrUY6SVMLp4tdmB` |
-| ds | Pocket Monsters - White 2 (Korea) (NDSi Enhanced) | `IRAK:3F2Uh7Nve4C8LH9z` |
-| ds | Pocket Monsters DP - Dialga (Korea) | `ADAK:FPmMDZU5y2VjLbAd` |
-| ds | Pocket Monsters DP - Palkia (Korea) | `ADAK:FPmMDZU5y2VjLbAd` |
-| ds | Pocket Monsters Pt - Giratina (Korea) | `CPUK:ZEj2kg5ApSnbQhuW` |
-| ds | Pokemon - Black Version (USA, Europe) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Black Version 2 (USA, Europe) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Diamant-Edition (Germany) (Rev 5) | `ADAD:ZzujfnFc5NAy3Bdv` |
-| ds | Pokemon - Diamond Version (Europe) (Rev 5) | `ADAE:Sx439tCkbrWyR8X2` |
-| ds | Pokemon - Diamond Version (USA, Australia) (Rev 5) | `ADAE:Sx439tCkbrWyR8X2` |
-| ds | Pokemon - Diamond Version + Pokemon - Pearl Version (USA) (Demo) (Kiosk) | `ADAE:6E3tTdZcA9niNVw4` |
-| ds | Pokemon - Edicion Blanca (Spain) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Edicion Blanca 2 (Spain) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Edicion Diamante (Spain) (Rev 5) | `ADAS:ZzujfnFc5NAy3Bdv` |
-| ds | Pokemon - Edicion Negra (Spain) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Edicion Negra 2 (Spain) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Edicion Oro HeartGold (Spain) | `IPGS:pbgF5vDieaGX9HmE` |
-| ds | Pokemon - Edicion Perla (Spain) (Rev 5) | `ADAS:ZzujfnFc5NAy3Bdv` |
-| ds | Pokemon - Edicion Plata SoulSilver (Spain) | `IPGS:pbgF5vDieaGX9HmE` |
-| ds | Pokemon - Edicion Platino (Spain) | `CPUS:KVS8p3uyxYZkF4Nm` |
-| ds | Pokemon - Goldene Edition HeartGold (Germany) | `IPGD:6E5jYWBbkZiJnReC` |
-| ds | Pokemon - HeartGold Version (Europe) | `IPGE:K5WfPEw9T3cvqzHa` |
-| ds | Pokemon - HeartGold Version (USA) | `IPGE:K5WfPEw9T3cvqzHa` |
-| ds | Pokemon - Pearl Version (Europe) (Rev 5) | `ADAE:Sx439tCkbrWyR8X2` |
-| ds | Pokemon - Pearl Version (USA) (Rev 5) | `ADAE:Sx439tCkbrWyR8X2` |
-| ds | Pokemon - Perl-Edition (Germany) (Rev 5) | `ADAD:ZzujfnFc5NAy3Bdv` |
-| ds | Pokemon - Platin-Edition (Germany) | `CPUD:Uy56Cte94rT8cdqK` |
-| ds | Pokemon - Schwarze Edition (Germany) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Schwarze Edition 2 (Germany) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Silberne Edition SoulSilver (Germany) | `IPGD:6E5jYWBbkZiJnReC` |
-| ds | Pokemon - SoulSilver Version (Europe) | `IPGE:K5WfPEw9T3cvqzHa` |
-| ds | Pokemon - SoulSilver Version (USA, Australia) | `IPGE:K5WfPEw9T3cvqzHa` |
-| ds | Pokemon - Version Argent SoulSilver (France) | `IPGF:89zRqKB5DPyugWEx` |
-| ds | Pokemon - Version Blanche (France) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Version Blanche 2 (France) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Version Diamant (France) (Rev 5) | `ADAF:ZzujfnFc5NAy3Bdv` |
-| ds | Pokemon - Version Noire (France) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Version Noire 2 (France) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Version Or HeartGold (France) | `IPGF:89zRqKB5DPyugWEx` |
-| ds | Pokemon - Version Perle (France) (Rev 5) | `ADAF:ZzujfnFc5NAy3Bdv` |
-| ds | Pokemon - Version Platine (France) | `CPUF:W4ZKNVsRrnzhutkc` |
-| ds | Pokemon - Versione Bianca (Italy) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Versione Bianca 2 (Italy) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Versione Diamante (Italy) (Rev 5) | `ADAI:ZzujfnFc5NAy3Bdv` |
-| ds | Pokemon - Versione Nera (Italy) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Versione Nera 2 (Italy) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Versione Perla (Italy) (Rev 5) | `ADAI:ZzujfnFc5NAy3Bdv` |
-| ds | Pokemon - Versione Platino (Italy) | `CPUI:FDgcxEP76e5hQiAu` |
-| ds | Pokemon - Weisse Edition (Germany) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - Weisse Edition 2 (Germany) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - White Version (USA, Europe) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon - White Version 2 (USA, Europe) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` |
-| ds | Pokemon Conquest (Europe) (NDSi Enhanced) | `VPYP:XDgPr9aWUjx8G5Vd` |
-| ds | Pokemon Conquest (USA, Australia) (NDSi Enhanced) | `VPYT:FmipebADNPgqB2t5` |
-| ds | Pokemon Conquest (USA, Australia) (Rev 1) (NDSi Enhanced) | `VPYT:FmipebADNPgqB2t5` |
-| ds | Pokemon Fushigi no Dungeon - Toki no Tankentai (Japan) | `?:FYm6NkH74vRys59T` |
-| ds | Pokemon Fushigi no Dungeon - Yami no Tankentai (Japan) | `?:FYm6NkH74vRys59T` |
-| ds | Pokemon Mystery Dungeon - Explorers of Darkness (Europe) (En,Fr,De,Es,It) | `YFTP:VFUXYijc4Bbg8mQJ` |
-| ds | Pokemon Mystery Dungeon - Explorers of Sky (Europe) (En,Fr,De,Es,It) | `?:AyCuHrGSJMKV4qja` |
-| ds | Pokemon Mystery Dungeon - Explorers of Sky (Europe) (En,Fr,De,Es,It) (Wii U Virtual Console) | `?:AyCuHrGSJMKV4qja` |
-| ds | Pokemon Mystery Dungeon - Explorers of Sky (USA) | `?:HauZn7x2QjAJGzPC` |
-| ds | Pokemon Mystery Dungeon - Explorers of Sky (USA) (Wii U Virtual Console) | `?:HauZn7x2QjAJGzPC` |
-| ds | Pokemon Mystery Dungeon - Explorers of Time (Europe) (En,Fr,De,Es,It) | `YFTP:VFUXYijc4Bbg8mQJ` |
-| ds | Pokemon Ranger - Batonnage (Japan) | `YP2J:Q46SiKwLab3F9gyf` |
-| ds | Pokemon Ranger - Batonnage (Japan) (Wii U Virtual Console) | `YP2J:Q46SiKwLab3F9gyf` |
-| ds | Pokemon Ranger - Guardian Signs (Europe) (En,Fr,De,Es,It) | `B3RP:EHpVU5PBqA7Txi62` |
-| ds | Pokemon Ranger - Guardian Signs (Europe) (En,Fr,De,Es,It) (Wii U Virtual Console) | `B3RP:EHpVU5PBqA7Txi62` |
-| ds | Pokemon Ranger - Hikari no Kiseki (Japan) | `B3RJ:D7LygKnFdQHXStvj` |
-| ds | Pokemon Ranger - Hikari no Kiseki (Japan) (Wii U Virtual Console) | `B3RJ:D7LygKnFdQHXStvj` |
-| ds | Pokemon Ranger - Shadows of Almia (USA) | `YP2E:griUBMRWtExs4ZNS` |
-| ds | Pokemon Ranger - Shadows of Almia (USA) (Demo) (Kiosk) | `YP2E:griUBMRWtExs4ZNS` |
-| ds | Pokemon Ranger - Shadows of Almia (USA) (Wii U Virtual Console) | `YP2E:griUBMRWtExs4ZNS` |
-| ds | Power Pro Kun Pocket 12 (Japan) (NDSi Enhanced) | `VPTJ:MhsFmCUuwDd75yTa` |
-| ds | Power Pro Kun Pocket 12 (Japan) (Rev 1) (NDSi Enhanced) | `VPTJ:MhsFmCUuwDd75yTa` |
-| ds | Power Pro Kun Pocket 13 (Japan) (NDSi Enhanced) | `VPLJ:9HwmJi5Zh7aPNz6x` |
-| ds | Profesor Layton y el Futuro Perdido, El (Spain) | `C3JE:VvXqnr6DzFd3jKJY`, `C3JP:9nSG8H64BUVZacNh` |
-| ds | Profesor Layton y la Caja de Pandora, El (Spain) | `YLTP:HdVqyAtMzv7puwnf` |
-| ds | Profesor Layton y la Llamada del Espectro, El (Spain) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` |
-| ds | Professeur Layton et l'Appel du Spectre (France) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` |
-| ds | Professeur Layton et l'Appel du Spectre (France) (Demo) (Kiosk) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` |
-| ds | Professeur Layton et la Boite de Pandore (France) | `YLTP:HdVqyAtMzv7puwnf` |
-| ds | Professeur Layton et le Destin Perdu (France) | `C3JE:VvXqnr6DzFd3jKJY`, `C3JP:9nSG8H64BUVZacNh` |
-| ds | Professor Layton and Pandora's Box (Europe) | `YLTP:HdVqyAtMzv7puwnf` |
-| ds | Professor Layton and the Curious Village (USA) (Demo) (Kiosk) | `A5FE:E2dt4kTVpCsALrfS` |
-| ds | Professor Layton and the Curious Village (USA, Australia) | `A5FE:E2dt4kTVpCsALrfS` |
-| ds | Professor Layton and the Diabolical Box (USA) | `YLTE:4DKvPk6UCbAz9aSq` |
-| ds | Professor Layton and the Last Specter (USA) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` |
-| ds | Professor Layton and the Lost Future (Europe) | `C3JE:VvXqnr6DzFd3jKJY`, `C3JP:9nSG8H64BUVZacNh` |
-| ds | Professor Layton and the Spectre's Call (Europe) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` |
-| ds | Professor Layton and the Spectre's Call (Europe) (Demo) (Kiosk) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` |
-| ds | Professor Layton and the Unwound Future (USA) | `C3JE:VvXqnr6DzFd3jKJY`, `C3JP:9nSG8H64BUVZacNh` |
-| ds | Professor Layton e il Futuro Perduto, Il (Italy) | `C3JE:VvXqnr6DzFd3jKJY`, `C3JP:9nSG8H64BUVZacNh` |
-| ds | Professor Layton e il Richiamo dello Spettro, Il (Italy) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` |
-| ds | Professor Layton e il Richiamo dello Spettro, Il (Italy) (Demo) (Kiosk) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` |
-| ds | Professor Layton e lo Scrigno di Pandora, Il (Italy) | `YLTP:HdVqyAtMzv7puwnf` |
-| ds | Professor Layton en de Doos van Pandora (Netherlands) | `YLTP:HdVqyAtMzv7puwnf` |
-| ds | Professor Layton en de Melodie van het Spook (Netherlands) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` |
-| ds | Professor Layton en de Verloren Toekomst (Netherlands) | `C3JE:VvXqnr6DzFd3jKJY`, `C3JP:9nSG8H64BUVZacNh` |
-| ds | Professor Layton und der Ruf des Phantoms (Germany) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` |
-| ds | Professor Layton und die Schatulle der Pandora (Germany) | `YLTP:HdVqyAtMzv7puwnf` |
-| ds | Professor Layton und die Verlorene Zukunft (Germany) | `C3JE:VvXqnr6DzFd3jKJY`, `C3JP:9nSG8H64BUVZacNh` |
-| ds | Quiz Magic Academy DS (Japan) | `YZKJ:wgHphjqyeuP4DzXR` |
-| ds | Quiz Magic Academy DS (Japan) (Rev 1) | `YZKJ:wgHphjqyeuP4DzXR` |
-| ds | Quiz Magic Academy DS - Futatsu no Jikuuseki (Japan) | `BQ2J:StLE2ZJF4UifpzkK` |
-| ds | Rittai Picross (Japan) | `C6PJ:rL4BZ3bcES2ApgDR` |
-| ds | Rittai Picross (Japan) (Wii U Virtual Console) | `C6PJ:rL4BZ3bcES2ApgDR` |
-| ds | RPG Tsukuru DS (Japan) (NDSi Enhanced) | `V29J:hdmkzpPYiNeVv3BJ` |
-| ds | RPG Tsukuru DS+ - Create The New World (Japan) (NDSi Enhanced) | `VEBJ:gQEzJReYvH5qhLKf` |
-| ds | Saka Tsuku DS - World Challenge 2010 (Japan) | `BSWJ:g2Suf7GHLjYd4wUQ` |
-| ds | Samgukji DS 2 (Korea) | `A3FJ:2XScqVUhWdKt4Fys` |
-| ds | Sangokushi DS 2 (Japan) | `A3FJ:2XScqVUhWdKt4Fys` |
-| ds | Sangokushi DS 2 (Japan) (Rev 1) | `A3FJ:2XScqVUhWdKt4Fys` |
-| ds | Shin Lucky Star Moe Drill - Tabidachi (Japan) | `ARTJ:ST8HupkRG6vwVB7q` |
-| ds | Solatorobo - Sorekara Coda e (Japan) (NDSi Enhanced) | `VCDJ:MvYxUEbXDH6S9kJm` |
-| ds | Spectrobes - Beyond the Portals (Europe) (En,Fr,De,Es,It,Nl) | `YV4P:r98h4zi6xSte7LYJ` |
-| ds | Spectrobes - Beyond the Portals (Europe) (En,Fr,De,Es,It,Nl) (Beta) | `YV4P:r98h4zi6xSte7LYJ` |
-| ds | Spectrobes - Beyond the Portals (USA) | `YV4E:SQ9CvB5V3kY7KaZz` |
-| ds | Style Savvy (USA) | `AZLE:au4z3rYhyN6tEDLK` |
-| ds | Style Savvy (USA) (Demo) (Kiosk) | `AZLE:au4z3rYhyN6tEDLK` |
-| ds | Style Savvy (USA) (Wii U Virtual Console) | `AZLE:au4z3rYhyN6tEDLK` |
-| ds | Sudoku DS - Nikoli no 'Sudoku' Ketteiban (Japan) | `YSUJ:4FY29ZXMHmV6SWRU` |
-| ds | Super Kaseki Horider (Japan) (NDSi Enhanced) | `VDEJ:TbrKc3SJyXQfj2zd` |
-| ds | Super Kaseki Horider (Japan) (Rev 1) (NDSi Enhanced) | `VDEJ:TbrKc3SJyXQfj2zd` |
-| ds | Tacticslayer - Retainer Guard Senki (Japan) | `?:rDS359PpFqitVCwQ` |
-| ds | Tokuten Ryoku Gakushuu DS - Koukou Juken 5 Kyouka Pack (Japan) (TQ8J) | `?:Jnr2cPvUh6djGTC8`, `?:b3e5BZ9rNSGvawWf` |
-| ds | Tongari Boushi to Mahou no 365-nichi (Japan) | `YNNJ:tXmR4pkEwNVByguK` |
-| ds | Tongari Boushi to Mahou no 365-nichi (Japan) (Rev 1) | `YNNJ:tXmR4pkEwNVByguK` |
-| ds | Tongari Boushi to Mahou no Omise (Japan) | `BMOJ:YcD6LdAwyRxtQG8K` |
-| ds | Tongari Boushi to Mahou no Omise (Japan) (Rev 1) | `BMOJ:YcD6LdAwyRxtQG8K` |
-| ds | Tongari Boushi to Oshare na Mahou Tsukai (Japan) | `TB4J:yVDLG69rcRjdgfN2` |
-| ds | Tongari Boushi to Oshare na Mahou Tsukai (Japan) (Rev 1) | `TB4J:yVDLG69rcRjdgfN2` |
-| ds | Wagamama Fashion - Girls Mode (Japan) | `AZLJ:GkESmANg4hvieM6p` |
-| ds | Wagamama Fashion - Girls Mode (Japan) (Wii U Virtual Console) | `AZLJ:GkESmANg4hvieM6p` |
-| ds | Yu-Gi-Oh! - World Championship 2007 (Europe) (En,Ja,Fr,De,Es,It) | `AY7J:WtRiM3JZSbL7TKdU` |
-| ds | Yu-Gi-Oh! - World Championship 2007 (USA) (En,Ja) | `AY7J:WtRiM3JZSbL7TKdU` |
-| ds | Yu-Gi-Oh! - World Championship 2008 (Europe) (En,Ja,Fr,De,Es,It) | `?:A85qzyUEQkH7vDwK` |
-| ds | Yu-Gi-Oh! - World Championship 2008 (Korea) (En,Ja,Ko) | `?:A85qzyUEQkH7vDwK` |
-| ds | Yu-Gi-Oh! - World Championship 2008 (USA) (En,Ja) | `?:A85qzyUEQkH7vDwK` |
-| ds | Yu-Gi-Oh! 5D's - Stardust Accelerator - World Championship 2009 (Europe) (En,Ja,Fr,De,Es,It) | `?:MGJPrpgnkhV28xe4` |
-| ds | Yu-Gi-Oh! 5D's - Stardust Accelerator - World Championship 2009 (Japan) (En,Ja,Fr,De,Es,It) | `?:MGJPrpgnkhV28xe4` |
-| ds | Yu-Gi-Oh! 5D's - Stardust Accelerator - World Championship 2009 (Korea) (En,Ja,Ko) | `?:MGJPrpgnkhV28xe4` |
-| ds | Yu-Gi-Oh! 5D's - Stardust Accelerator - World Championship 2009 (Korea) (En,Ja,Ko) (Rev 1) | `?:MGJPrpgnkhV28xe4` |
-| ds | Yu-Gi-Oh! 5D's - Stardust Accelerator - World Championship 2009 (USA) (En,Ja,Fr,De,Es,It) | `?:MGJPrpgnkhV28xe4` |
-| ds | Yu-Gi-Oh! 5D's - World Championship 2010 - Reverse of Arcadia (Europe) (En,Ja,Fr,De,Es,It) | `?:P6WS9ChRZGyYAfVu` |
-| ds | Yu-Gi-Oh! 5D's - World Championship 2010 - Reverse of Arcadia (Japan) (En,Ja,Fr,De,Es,It) | `?:P6WS9ChRZGyYAfVu` |
-| ds | Yu-Gi-Oh! 5D's - World Championship 2010 - Reverse of Arcadia (Korea) (En,Ja,Ko) | `?:P6WS9ChRZGyYAfVu` |
-| ds | Yu-Gi-Oh! 5D's - World Championship 2010 - Reverse of Arcadia (USA) (En,Ja,Fr,De,Es,It) | `?:P6WS9ChRZGyYAfVu` |
-| ds | Yu-Gi-Oh! 5D's - World Championship 2011 - Over the Nexus (Europe) (En,Ja,Fr,De,Es,It) | `BYYJ:97vScFubNtfGWpd4` |
-| ds | Yu-Gi-Oh! 5D's - World Championship 2011 - Over the Nexus (Japan) (En,Ja,Fr,De,Es,It) | `BYYJ:97vScFubNtfGWpd4` |
-| ds | Yu-Gi-Oh! 5D's - World Championship 2011 - Over the Nexus (Korea) (En,Ja,Ko) | `BYYJ:97vScFubNtfGWpd4` |
-| ds | Yu-Gi-Oh! 5D's - World Championship 2011 - Over the Nexus (USA) (En,Ja,Fr,De,Es,It) | `BYYJ:97vScFubNtfGWpd4` |
-| ds | Yu-Gi-Oh! Duel Monsters - World Championship 2007 (Japan) (En,Ja,Fr,De,Es,It) | `AY7J:WtRiM3JZSbL7TKdU` |
-| ds | Yu-Gi-Oh! Duel Monsters - World Championship 2008 (Japan) (En,Ja) | `?:A85qzyUEQkH7vDwK` |
-| ds | Yumeiro Patissiere - My Sweets Cooking (Japan) | `?:LniHtAuG7CfVdJZa` |
-| ds | Zac to Ombra - Maboroshi no Yuuenchi (Japan) | `BZQJ:cyuJxzw38GRLpfYA` |
-| dsiware | Futo Sutando Tsuki - Banbura DX Rajio (Japan) | `?:gscxdJiVvL2qKTYQ` |
-| wii | And-Kensaku (Japan) | `RK3J:u2LWbmTFr6ANKVQt`, `RK3J:uteVasqdYrC8Gx3b` |
-| wii | Champion Jockey - G1 Jockey & Gallop Racer (Europe) | `?:3XB4Kn2jEJfpF78Q` |
-| wii | Champion Jockey - G1 Jockey & Gallop Racer (USA) | `?:TynWR45eYMH9NXGF` |
-| wii | Conduit 2 (Europe) (En,Fr,De,Es,It) | `SC2E:NTvwZJpncaDyU5jY`, `SC2E:U7ZVmyDW8B4dcMiL`, `SC2P:LmFrRXBW92DGgxzH`, `SC2P:vfCzyc3hQiRrUu7T` |
-| wii | Conduit 2 (USA) (En,Fr,Es) | `SC2E:NTvwZJpncaDyU5jY`, `SC2E:U7ZVmyDW8B4dcMiL`, `SC2P:LmFrRXBW92DGgxzH`, `SC2P:vfCzyc3hQiRrUu7T` |
-| wii | Daenantu Smash Brothers X (Korea) | `?:LeNKXTpZy9Y48swJ` |
-| wii | Dairantou Smash Brothers X (Japan) | `?:LeNKXTpZy9Y48swJ` |
-| wii | Dairantou Smash Brothers X (Japan) (Rev 1) | `?:LeNKXTpZy9Y48swJ` |
-| wii | Fushigi no Dungeon - Fuurai no Shiren 3 - Karakuri Yashiki no Nemurihime (Japan) | `?:yCGM6XWw35Laej7r` |
-| wii | G1 Jockey Wii 2008 (UK) | `R8GP:f8ZXhNkSLbxM6sQP` |
-| wii | GI Jockey Wii 2008 (Japan) | `R8GJ:bRkzejCsm6LUhGH2` |
-| wii | GTI Club - World City Race (Japan) | `?:z8MDh9i7gsdTaZWb` |
-| wii | GTI Club Supermini Festa! (Europe) (En,Fr,De,Es,It,Nl) | `?:z8MDh9i7gsdTaZWb` |
-| wii | GTI Club Supermini Festa! (USA) (En,Fr) | `?:z8MDh9i7gsdTaZWb` |
-| wii | Minna no Joushiki Ryoku TV (Japan) | `?:NMLxGcQ4EKpwDrCs`, `?:rGeJiWB5NUgzA7Ly` |
-| wii | Sing 4 - The Hits Edition (USA) (En,Fr,Es) | `SIHE:dQnpBLYHtyf8D6Kh` |
-| wii | Super Smash Bros. Brawl (Europe, Australia) (En,Fr,De,Es,It) | `?:LeNKXTpZy9Y48swJ` |
-| wii | Super Smash Bros. Brawl (Europe, Australia) (En,Fr,De,Es,It) (Rev 1) | `?:LeNKXTpZy9Y48swJ` |
-| wii | Super Smash Bros. Brawl (USA) (Rev 1) | `?:LeNKXTpZy9Y48swJ` |
-| wii | Super Smash Bros. Brawl (USA, Canada) (Rev 2) | `?:LeNKXTpZy9Y48swJ` |
-| wii | Tales of Graces (Japan) | `?:EUyFhQ4RefPHGVT8`, `?:n37kvgX5jyHVDewQ` |
-| wii | Tales of Graces (Japan) (Rev 2) | `?:EUyFhQ4RefPHGVT8`, `?:n37kvgX5jyHVDewQ` |
-| wii | Worms - Battle Islands (Europe) (En,Fr,De,Es,It) | `?:8CJeDvNsjdYGV95T`, `?:FEgDMJ2YjP4yHzU3` |
-| wii | Worms - Battle Islands (USA) (En,Fr,Es) | `?:8CJeDvNsjdYGV95T`, `?:FEgDMJ2YjP4yHzU3` |
-| wii | Yu-Gi-Oh! 5D's - Duel Transer (Japan) (Rev 1) | `?:TXhPzveFi4W2c5Hg` |
-| wii | Yu-Gi-Oh! 5D's - Duel Transer (USA) (En,Fr,Es) | `?:BqiLPnSyE3kvHMDV` |
-| wii | Yu-Gi-Oh! 5D's - Master of the Cards (Europe) (En,Fr,De,Es,It) | `?:dCuhzsGW7FKiDX85` |
-| wiiware | Alien Crush Returns (Europe) (WiiWare) | `?:u7bhTkB3pG9FNRUY` |
-| wiiware | Alien Crush Returns (Japan) (WiiWare) | `?:u7bhTkB3pG9FNRUY` |
-| wiiware | Alien Crush Returns (USA) (WiiWare) | `?:u7bhTkB3pG9FNRUY` |
-| wiiware | Pokemon Fushigi no Dungeon - Ikuzo! Arashi no Boukendan (Japan) (WiiWare) | `?:ZH5ufUAag38i6EJn` |
-| wiiware | Pokemon Fushigi no Dungeon - Mezase! Hikari no Boukendan (Japan) (Demo) (WiiWare) | `?:ZH5ufUAag38i6EJn` |
-| wiiware | Pokemon Fushigi no Dungeon - Mezase! Hikari no Boukendan (Japan) (WiiWare) | `?:ZH5ufUAag38i6EJn` |
-| wiiware | Pokemon Fushigi no Dungeon - Susume! Honou no Boukendan (Japan) (WiiWare) | `?:ZH5ufUAag38i6EJn` |
-| wiiware | Rubik's Puzzle Galaxy - RUSH (Europe) (WiiWare) | `WZIP:fmrPQ592AGxkEqt6` |
-| wiiware | Rubik's Puzzle Galaxy - RUSH (USA) (WiiWare) | `WZIE:63tiPTzmAwMu9Ldf` |
-| wiiware | WarioWare D.I.Y. Showcase (USA) (WiiWare) | `RVL-WA4E:XHrACw4r` |
-| wiiware | WarioWare Do it Yourself - Showcase (Europe) (WiiWare) | `RVL-WA4E:XHrACw4r` |
-| wiiware | Yakuman Wii - Ide Yosuke no Kenkou Mahjong (Japan) (WiiWare) | `WAQJ:Ttx3ebMEwWJLQDV9` |
+Upstream coverage (checked live against Billy's DLS1): it has files for 260 of the 316 DS games below, and for these Wii/WiiWare codes only: `RVL-RSBJ` Brawl (8), `RVL-R2WP` PES 2009 (2), `RVL-SUXP` PES 2010 (13), `RVL-SPVX` PES 2011 (5), `RVL-S2PX` PES 2012 (11), `RVL-S3IX` PES 2013 (9), `RVL-SJWJ` Winning Eleven Play Maker 2010 Aoki Samurai (2), `RVL-WA4E` / `RVL-WA4J` / `RVL-WA4P` WarioWare D.I.Y. Showcase (168 / 1049 / 915) and `RVL-WPFJ` (9, probably one of the Pokemon Mystery Dungeon WiiWare titles, whose codes the scan could not read). It has nothing for Fishing Resort, GTI Club Supermini Festa! or Minna no Joushiki Ryoku TV, which is why yawfc serves Fishing Resort from `dlc/RVL-S22J/`.
+
+Found by the scanner (every game whose code contains the DLS1 client; some may include it without using it). `?` as the code means the game takes it from the disc header. **Billy** is the number of files the upstream DLS1 (`dls1.wiimmfi.de`, which yawfc forwards to) has for the game's own code (the disc's code when the login has none), checked live; `-` means none.
+
+| Platform | Game | Code:password | Billy |
+|---|---|---|---|
+| ds | 100 Classic Book Collection (Europe) | `YBNP:XVDnxv7yAkfGamqj` | 13 |
+| ds | 100 Classic Books (USA) | `YBNE:HWm2ywr5UCc7PKGv` | 11 |
+| ds | 100 Livres Classiques (France) | `YBNF:myn8iX5sFh3N7vGp` | 11 |
+| ds | Bibliothek der Klassischen Buecher (Germany) | `YBND:3XvsEY6SVmrtPFUh` | 12 |
+| ds | Blazer Drive (Japan) | `CVZJ:XYwhvDFksaVKU7Nd` | 30 |
+| ds | Bleach - Dark Souls (Europe) (En,Fr,De,Es,It) | `ABZP:CYfEUP7gQSb9cZxN` | - |
+| ds | Bleach - Dark Souls (USA) | `ABZE:CYfEUP7gQSb9cZxN` | - |
+| ds | Bleach DS 2nd - Kokui Hirameku Requiem (Japan) | `ABZJ:CYfEUP7gQSb9cZxN` | 2 |
+| ds | Bokura no Taiyou - Django & Sabata (Japan) | `ALKJ:waDedLJ7WEZnT9Sv` | 2 |
+| ds | Bokura no Taiyou - Django & Sabata (Japan) (Rev 1) | `ALKJ:waDedLJ7WEZnT9Sv` | 2 |
+| ds | Chou Kaseki Monster Battle - Gekitotsu Galaxy (Japan) | `YV4J:nED2Gm3yJzFUie6W` | - |
+| ds | Coropata (Japan) | `B8TJ:C8495iPLUAeBENtr` | 1 |
+| ds | Culdcept DS (Japan) | `YKRJ:bpwvDF54QHfgeP7x` | 29 |
+| ds | Custom Beat Battle - Draglade (Japan) | `AD9J:MNBtbpQLdJsP8UnC` | 2 |
+| ds | Custom Beat Battle - Draglade 2 (Japan) | `CD9J:U7Edh9enCmftYcVB` | 22 |
+| ds | Daigassou! Band-Brothers DX (Japan) | `?:gscxdJiVvL2qKTYQ` | 18642 |
+| ds | Daigassou! Band-Brothers DX (Japan) (Rev 1) | `?:gscxdJiVvL2qKTYQ` | 18642 |
+| ds | Derby Stallion DS (Japan) | `AUMJ:Pq64UXGBMFRpda7c` | - |
+| ds | Dinosaur King (Europe) (En,Fr,De,Es,It) | `A6KP:4YWNiApnr3yM5khT` | 5 |
+| ds | Dinosaur King (USA) | `A6KE:7DHhEcBCZA4guYaS` | 1 |
+| ds | Dragon Quest IX - Hoshizora no Mamoribito (Japan) | `YDQJ:5DKazhJUeXPkfwv9` | 3 |
+| ds | Dragon Quest IX - Sentinels of the Starry Skies (Europe) (En,Fr,De,Es,It) | `YDQP:bF92CETMJgdHayWu` | 2 |
+| ds | Dragon Quest IX - Sentinels of the Starry Skies (USA) (En,Fr,Es) | `YDQE:jN8dBmQZyvFi3gYa` | 3 |
+| ds | DS Bungaku Zenshuu (Japan) | `YBNJ:TtQDGJgUqw9MAFhn` | 63 |
+| ds | Enchanted Folk and the School of Wizardry (Europe) (En,Fr,De,Es,It) | `YNNJ:tXmR4pkEwNVByguK` | 12 |
+| ds | FIFA 10 (Europe) (En,Fr,De,Es,It) | `?:h9ipLCSXWQdcG7Yw` | - |
+| ds | FIFA 10 (Korea) | `?:h9ipLCSXWQdcG7Yw` | - |
+| ds | FIFA 11 (Europe) (En,Fr,De,Es,It) (NDSi Enhanced) | `?:QAZd7NC3gFiqD4fh` | - |
+| ds | FIFA Soccer 10 (USA) (En,Fr,De,Es,It) | `?:h9ipLCSXWQdcG7Yw` | - |
+| ds | FIFA Soccer 11 (USA) (En,Fr,De,Es,It) (NDSi Enhanced) | `?:QAZd7NC3gFiqD4fh` | - |
+| ds | Fire Emblem - Shin Monshou no Nazo - Hikari to Kage no Eiyuu (Japan) (Rev 1) (NDSi Enhanced) | `VI2J:vKFLcJ5WrAdNh94g` | 6 |
+| ds | Fossil Fighters Champions (USA) (NDSi Enhanced) | `VDEE:bTD9RhWBG7kue6KF` | 7 |
+| ds | Idolm@ster, The - Dearly Stars (Japan) (NDSi Enhanced) | `VIMJ:7WX5PDbegmstQkHG` | 21 |
+| ds | Inazuma Eleven (Europe) | `YEEP:3etvzZxUcG65XLHK` | 1 |
+| ds | Inazuma Eleven (France) | `YEEP:3etvzZxUcG65XLHK` | 1 |
+| ds | Inazuma Eleven (Germany) | `YEEP:3etvzZxUcG65XLHK` | 1 |
+| ds | Inazuma Eleven (Italy) | `YEEP:3etvzZxUcG65XLHK` | 1 |
+| ds | Inazuma Eleven (Japan) | `YEEJ:SbEA4WkTYgKGzw8v` | 1 |
+| ds | Inazuma Eleven (Japan) (Rev 1) | `YEEJ:SbEA4WkTYgKGzw8v` | 1 |
+| ds | Inazuma Eleven (Spain) | `YEEP:3etvzZxUcG65XLHK` | 1 |
+| ds | Inazuma Eleven 2 - Blizzard (Europe) | `BEEP:RqhexJMbA74sZr9T` | 1 |
+| ds | Inazuma Eleven 2 - Bufera di Neve (Italy) | `BEEP:RqhexJMbA74sZr9T` | 1 |
+| ds | Inazuma Eleven 2 - Eissturm (Germany) | `BEEP:RqhexJMbA74sZr9T` | 1 |
+| ds | Inazuma Eleven 2 - Feuersturm (Germany) | `BEEP:RqhexJMbA74sZr9T` | 1 |
+| ds | Inazuma Eleven 2 - Firestorm (Europe) | `BEEP:RqhexJMbA74sZr9T` | 1 |
+| ds | Inazuma Eleven 2 - Kyoui no Shinryakusha - Blizzard (Japan) | `BEEJ:U8jrFYgQmMsn3dHb` | 1 |
+| ds | Inazuma Eleven 2 - Kyoui no Shinryakusha - Blizzard (Japan) (Rev 1) | `BEEJ:U8jrFYgQmMsn3dHb` | 1 |
+| ds | Inazuma Eleven 2 - Kyoui no Shinryakusha - Fire (Japan) | `BEEJ:U8jrFYgQmMsn3dHb` | 1 |
+| ds | Inazuma Eleven 2 - Kyoui no Shinryakusha - Fire (Japan) (Rev 1) | `BEEJ:U8jrFYgQmMsn3dHb` | 1 |
+| ds | Inazuma Eleven 2 - Tempesta di Fuoco (Italy) | `BEEP:RqhexJMbA74sZr9T` | 1 |
+| ds | Inazuma Eleven 2 - Tempete de Feu (France) | `BEEP:RqhexJMbA74sZr9T` | 1 |
+| ds | Inazuma Eleven 2 - Tempete de Glace (France) | `BEEP:RqhexJMbA74sZr9T` | 1 |
+| ds | Inazuma Eleven 2 - Tormenta de Fuego (Spain) | `BEEP:RqhexJMbA74sZr9T` | 1 |
+| ds | Inazuma Eleven 2 - Ventisca Eterna (Spain) | `BEEP:RqhexJMbA74sZr9T` | 1 |
+| ds | Inazuma Eleven 3 - Sekai e no Chousen!! - Bomber (Japan) | `BE8J:TD6EfyacXuSd7GRb` | 4 |
+| ds | Inazuma Eleven 3 - Sekai e no Chousen!! - Spark (Japan) | `BE8J:TD6EfyacXuSd7GRb` | 4 |
+| ds | Inazuma Eleven 3 - Sekai e no Chousen!! - The Ogre (Japan) | `BE8J:TD6EfyacXuSd7GRb` | 4 |
+| ds | Jet Impulse (Japan) | `?:ASJFRbunmB8vdsNM` | 6 |
+| ds | Kanshuu Nihon Joushiki Ryoku Kentei Kyoukai - Imasara Hito ni wa Kikenai - Otona no Joushiki Ryoku Training DS (Japan) | `AJYJ:GqXZYngjRE9V56wK` | - |
+| ds | Kanshuu Nihon Joushiki Ryoku Kentei Kyoukai - Imasara Hito ni wa Kikenai - Otona no Joushiki Ryoku Training DS (Japan) (Rev 1) | `AJYJ:GqXZYngjRE9V56wK` | - |
+| ds | Kodai Ouja Kyouryuu King - 7-tsu no Kakera (Japan) | `A6KJ:b89Ca7WBwHLuKQnX` | 1 |
+| ds | Kousoku Card Battle - Card Hero (Japan) | `YCHJ:yVhLADqMeic2tbXZ` | 5 |
+| ds | Layton Gyosuwa Isanghan Maeul (Korea) | `A5FK:4dihuR7g3w8fMJ5t` | 1 |
+| ds | Layton Gyosuwa Isanghan Maeul (Korea) (Rev 1) | `A5FK:4dihuR7g3w8fMJ5t` | 1 |
+| ds | Layton Kyouju to Akuma no Hako (Japan) | `YLTJ:LfT4wrgySp5m3kBa` | 2 |
+| ds | Layton Kyouju to Akuma no Hako (Japan) (Rev 1) | `YLTJ:LfT4wrgySp5m3kBa` | 2 |
+| ds | Layton Kyouju to Fushigi na Machi (Japan) | `A5FJ:nzTAaPQCw5dGYciF` | 2 |
+| ds | Layton Kyouju to Fushigi na Machi (Japan) (Rev 1) | `A5FJ:nzTAaPQCw5dGYciF` | 2 |
+| ds | Layton Kyouju to Fushigi na Machi (Japan) (Rev 2) | `A5FJ:nzTAaPQCw5dGYciF` | 2 |
+| ds | Layton Kyouju to Majin no Fue (Japan) | `BLFJ:k7EAvjc2xBMWVmHa` | 2 |
+| ds | Layton Kyouju to Majin no Fue (Japan) (Rev 1) | `BLFJ:k7EAvjc2xBMWVmHa` | 2 |
+| ds | Layton Kyouju to Saigo no Jikan Ryokou (Japan) | `C3JJ:Rc8PKEH6VDQkBUAv` | 1 |
+| ds | Layton Kyouju to Saigo no Jikan Ryokou (Japan) (Rev 1) | `C3JJ:Rc8PKEH6VDQkBUAv` | 1 |
+| ds | Magician's Quest - Mysterious Times (USA) (En,Fr,Es) | `YNNJ:tXmR4pkEwNVByguK` | 12 |
+| ds | Maru Goukaku - Shikaku Dasshu! Special IT Passport Shiken, Kihon Jouhou Gijutsusha Shiken, Ouyou Jouhou Gijutsusha Shiken (Japan) | `TPPJ:vr8NyXUQ7EDwPiJ6` | - |
+| ds | Maru Goukaku - Shikaku Dasshu! Special Kaigo Fukushishi Shiken (Japan) | `TAAJ:MryjkeiSNQu6zYJ4` | - |
+| ds | Maru Goukaku - Shikaku Dasshu! Special Shakai Fukushishi Shiken (Japan) | `TFQJ:HFjRSkP7ELrdntp3` | - |
+| ds | Maru Goukaku - Shikaku Dasshu! Special Sharoushi Shiken (Japan) | `TC4J:XcxerfhZPNV74mk2` | - |
+| ds | Maru Goukaku - Shikaku Dasshu! Special Takken Shiken (Japan) | `TAQJ:t8SURDYrvHm5AWbE` | - |
+| ds | Medarot DS - Kabuto Ver. (Japan) | `C6OJ:P46g3rGyuBAEwZF5` | 1 |
+| ds | Medarot DS - Kabuto Ver. (Japan) (Rev 1) | `C6OJ:P46g3rGyuBAEwZF5` | 1 |
+| ds | Medarot DS - Kuwagata Ver. (Japan) | `C6OJ:P46g3rGyuBAEwZF5` | 1 |
+| ds | Medarot DS - Kuwagata Ver. (Japan) (Rev 1) | `C6OJ:P46g3rGyuBAEwZF5` | 1 |
+| ds | Monster Racers (Japan) | `CXMJ:xp38it2n6zSVjAr7` | 1 |
+| ds | Monster Racers (USA) (En,Fr,Es) | `CXME:u62MRgfnhDteb8Hp` | 1 |
+| ds | Namanui Collection - Girls Style (Korea) | `AZLK:6K4pUu2WVDyRLXtY` | - |
+| ds | Nettou! Powerful Koushien (Japan) | `BPUJ:hMnUXGzrEVim3g7q` | - |
+| ds | Ni no Kuni - Shikkoku no Madoushi (Japan) | `B2KJ:kFEapQWCMdPJmK7H` | 3 |
+| ds | Nintendo Presents - Style Boutique (Europe) (En,Fr,De,Es,It) (Demo) (Kiosk) | `AZLP:cEXjgzKVtFNLwv9J` | 14 |
+| ds | Nintendo Presents - Style Boutique (Europe) (En,Fr,De,Es,It) (Rev 1) | `AZLP:cEXjgzKVtFNLwv9J` | 14 |
+| ds | Nintendo Presents - Style Boutique (Europe) (En,Fr,De,Es,It) (Rev 1) (Wii U Virtual Console) | `AZLP:cEXjgzKVtFNLwv9J` | 14 |
+| ds | Nobunaga no Yabou DS 2 (Japan) | `CN2J:TYfPqztma6CFpx7v` | 1 |
+| ds | One Piece Gigant Battle 2 - Shin Sekai (Japan) | `TGBJ:UwcNe2mrA6B7hjJt` | 5 |
+| ds | One Piece Gigant Battle 2 - Shin Sekai (Japan) (Rev 1) | `TGBJ:UwcNe2mrA6B7hjJt` | 5 |
+| ds | Otona no Renai Shousetsu - DS Harlequin Selection (Japan) | `BHQJ:5ytvFnebPa8AzpMT` | 2 |
+| ds | Penguin no Mondai - The World (Japan) | `BO9J:YkPBfR2jZhXcgKbG` | 1 |
+| ds | Picross 3D (Europe) (En,Fr,De,Es,It) | `C6PP:TxSPnVq2bsfdE5Zc` | 79 |
+| ds | Picross 3D (Europe) (En,Fr,De,Es,It) (Wii U Virtual Console) | `C6PP:TxSPnVq2bsfdE5Zc` | 79 |
+| ds | Picross 3D (USA) (En,Fr,Es) | `C6PE:NfAaPDYsBywumH95` | 56 |
+| ds | Picross 3D (USA) (En,Fr,Es) (Wii U Virtual Console) | `C6PE:NfAaPDYsBywumH95` | 56 |
+| ds | Picross DS (Europe) (En,Fr,De,Es,It) | `AXPP:MvfLuwKXhT49RkGq` | 26 |
+| ds | Picross DS (Japan) | `AXPJ:9zcenWCfDKTkiZjL` | 111 |
+| ds | Picross DS (Korea) | `AXPK:gGTKCjJuc5xfkPd3` | 22 |
+| ds | Picross DS (USA) (En,Fr,Es) | `AXPE:QUMs4e6S5TBXiv2m` | 108 |
+| ds | Pocket Monsters - Black (Japan) (NDSi Enhanced) | `IRAJ:fZrUY6SVMLp4tdmB` | 199 |
+| ds | Pocket Monsters - Black (Korea) (NDSi Enhanced) | `IRAK:3F2Uh7Nve4C8LH9z` | 79 |
+| ds | Pocket Monsters - Black 2 (Japan) (Rev 1) (NDSi Enhanced) | `IRAJ:fZrUY6SVMLp4tdmB` | 199 |
+| ds | Pocket Monsters - Black 2 (Korea) (NDSi Enhanced) | `IRAK:3F2Uh7Nve4C8LH9z` | 79 |
+| ds | Pocket Monsters - Diamond (Japan) | `ADAJ:E3npkZwqAHyGCNVb` | 1 |
+| ds | Pocket Monsters - Diamond (Japan) (Rev 1) | `ADAJ:E3npkZwqAHyGCNVb` | 1 |
+| ds | Pocket Monsters - Diamond (Japan) (Rev 5) | `ADAJ:E3npkZwqAHyGCNVb` | 1 |
+| ds | Pocket Monsters - Diamond (Japan) (Rev 6) | `ADAJ:E3npkZwqAHyGCNVb` | 1 |
+| ds | Pocket Monsters - HeartGold (Japan) | `IPGJ:RuAy8s9jLeBJ3Qcx` | 1 |
+| ds | Pocket Monsters - HeartGold (Korea) | `IPGK:erjaqN4RS5AJwE9f` | 1 |
+| ds | Pocket Monsters - Pearl (Japan) | `ADAJ:E3npkZwqAHyGCNVb` | 1 |
+| ds | Pocket Monsters - Pearl (Japan) (Rev 1) | `ADAJ:E3npkZwqAHyGCNVb` | 1 |
+| ds | Pocket Monsters - Pearl (Japan) (Rev 5) | `ADAJ:E3npkZwqAHyGCNVb` | 1 |
+| ds | Pocket Monsters - Pearl (Japan) (Rev 6) | `ADAJ:E3npkZwqAHyGCNVb` | 1 |
+| ds | Pocket Monsters - Platinum (Japan) | `CPUJ:KQwJTEevSUdNpPL4` | 1 |
+| ds | Pocket Monsters - SoulSilver (Japan) | `IPGJ:RuAy8s9jLeBJ3Qcx` | 1 |
+| ds | Pocket Monsters - SoulSilver (Korea) | `IPGK:erjaqN4RS5AJwE9f` | 1 |
+| ds | Pocket Monsters - White (Japan) (NDSi Enhanced) | `IRAJ:fZrUY6SVMLp4tdmB` | 199 |
+| ds | Pocket Monsters - White (Korea) (NDSi Enhanced) | `IRAK:3F2Uh7Nve4C8LH9z` | 79 |
+| ds | Pocket Monsters - White 2 (Japan) (Rev 1) (NDSi Enhanced) | `IRAJ:fZrUY6SVMLp4tdmB` | 199 |
+| ds | Pocket Monsters - White 2 (Korea) (NDSi Enhanced) | `IRAK:3F2Uh7Nve4C8LH9z` | 79 |
+| ds | Pocket Monsters DP - Dialga (Korea) | `ADAK:FPmMDZU5y2VjLbAd` | 1 |
+| ds | Pocket Monsters DP - Palkia (Korea) | `ADAK:FPmMDZU5y2VjLbAd` | 1 |
+| ds | Pocket Monsters Pt - Giratina (Korea) | `CPUK:ZEj2kg5ApSnbQhuW` | 1 |
+| ds | Pokemon - Black Version (USA, Europe) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Black Version 2 (USA, Europe) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Diamant-Edition (Germany) (Rev 5) | `ADAD:ZzujfnFc5NAy3Bdv` | 1 |
+| ds | Pokemon - Diamond Version (Europe) (Rev 5) | `ADAE:Sx439tCkbrWyR8X2` | 1 |
+| ds | Pokemon - Diamond Version (USA, Australia) (Rev 5) | `ADAE:Sx439tCkbrWyR8X2` | 1 |
+| ds | Pokemon - Diamond Version + Pokemon - Pearl Version (USA) (Demo) (Kiosk) | `ADAE:6E3tTdZcA9niNVw4` | 1 |
+| ds | Pokemon - Edicion Blanca (Spain) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Edicion Blanca 2 (Spain) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Edicion Diamante (Spain) (Rev 5) | `ADAS:ZzujfnFc5NAy3Bdv` | 1 |
+| ds | Pokemon - Edicion Negra (Spain) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Edicion Negra 2 (Spain) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Edicion Oro HeartGold (Spain) | `IPGS:pbgF5vDieaGX9HmE` | 1 |
+| ds | Pokemon - Edicion Perla (Spain) (Rev 5) | `ADAS:ZzujfnFc5NAy3Bdv` | 1 |
+| ds | Pokemon - Edicion Plata SoulSilver (Spain) | `IPGS:pbgF5vDieaGX9HmE` | 1 |
+| ds | Pokemon - Edicion Platino (Spain) | `CPUS:KVS8p3uyxYZkF4Nm` | 1 |
+| ds | Pokemon - Goldene Edition HeartGold (Germany) | `IPGD:6E5jYWBbkZiJnReC` | 1 |
+| ds | Pokemon - HeartGold Version (Europe) | `IPGE:K5WfPEw9T3cvqzHa` | 1 |
+| ds | Pokemon - HeartGold Version (USA) | `IPGE:K5WfPEw9T3cvqzHa` | 1 |
+| ds | Pokemon - Pearl Version (Europe) (Rev 5) | `ADAE:Sx439tCkbrWyR8X2` | 1 |
+| ds | Pokemon - Pearl Version (USA) (Rev 5) | `ADAE:Sx439tCkbrWyR8X2` | 1 |
+| ds | Pokemon - Perl-Edition (Germany) (Rev 5) | `ADAD:ZzujfnFc5NAy3Bdv` | 1 |
+| ds | Pokemon - Platin-Edition (Germany) | `CPUD:Uy56Cte94rT8cdqK` | 1 |
+| ds | Pokemon - Schwarze Edition (Germany) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Schwarze Edition 2 (Germany) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Silberne Edition SoulSilver (Germany) | `IPGD:6E5jYWBbkZiJnReC` | 1 |
+| ds | Pokemon - SoulSilver Version (Europe) | `IPGE:K5WfPEw9T3cvqzHa` | 1 |
+| ds | Pokemon - SoulSilver Version (USA, Australia) | `IPGE:K5WfPEw9T3cvqzHa` | 1 |
+| ds | Pokemon - Version Argent SoulSilver (France) | `IPGF:89zRqKB5DPyugWEx` | 1 |
+| ds | Pokemon - Version Blanche (France) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Version Blanche 2 (France) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Version Diamant (France) (Rev 5) | `ADAF:ZzujfnFc5NAy3Bdv` | 1 |
+| ds | Pokemon - Version Noire (France) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Version Noire 2 (France) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Version Or HeartGold (France) | `IPGF:89zRqKB5DPyugWEx` | 1 |
+| ds | Pokemon - Version Perle (France) (Rev 5) | `ADAF:ZzujfnFc5NAy3Bdv` | 1 |
+| ds | Pokemon - Version Platine (France) | `CPUF:W4ZKNVsRrnzhutkc` | 1 |
+| ds | Pokemon - Versione Bianca (Italy) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Versione Bianca 2 (Italy) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Versione Diamante (Italy) (Rev 5) | `ADAI:ZzujfnFc5NAy3Bdv` | 1 |
+| ds | Pokemon - Versione Nera (Italy) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Versione Nera 2 (Italy) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Versione Perla (Italy) (Rev 5) | `ADAI:ZzujfnFc5NAy3Bdv` | 1 |
+| ds | Pokemon - Versione Platino (Italy) | `CPUI:FDgcxEP76e5hQiAu` | 1 |
+| ds | Pokemon - Weisse Edition (Germany) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - Weisse Edition 2 (Germany) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - White Version (USA, Europe) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon - White Version 2 (USA, Europe) (NDSi Enhanced) | `IRAO:WX9x7Zh6J3aBC4zQ` | 125 |
+| ds | Pokemon Conquest (Europe) (NDSi Enhanced) | `VPYP:XDgPr9aWUjx8G5Vd` | 1 |
+| ds | Pokemon Conquest (USA, Australia) (NDSi Enhanced) | `VPYT:FmipebADNPgqB2t5` | 2 |
+| ds | Pokemon Conquest (USA, Australia) (Rev 1) (NDSi Enhanced) | `VPYT:FmipebADNPgqB2t5` | 2 |
+| ds | Pokemon Fushigi no Dungeon - Toki no Tankentai (Japan) | `?:FYm6NkH74vRys59T` | 9 |
+| ds | Pokemon Fushigi no Dungeon - Yami no Tankentai (Japan) | `?:FYm6NkH74vRys59T` | - |
+| ds | Pokemon Mystery Dungeon - Explorers of Darkness (Europe) (En,Fr,De,Es,It) | `YFTP:VFUXYijc4Bbg8mQJ` | 51 |
+| ds | Pokemon Mystery Dungeon - Explorers of Sky (Europe) (En,Fr,De,Es,It) | `?:AyCuHrGSJMKV4qja` | 1 |
+| ds | Pokemon Mystery Dungeon - Explorers of Sky (Europe) (En,Fr,De,Es,It) (Wii U Virtual Console) | `?:AyCuHrGSJMKV4qja` | 1 |
+| ds | Pokemon Mystery Dungeon - Explorers of Sky (USA) | `?:HauZn7x2QjAJGzPC` | 1 |
+| ds | Pokemon Mystery Dungeon - Explorers of Sky (USA) (Wii U Virtual Console) | `?:HauZn7x2QjAJGzPC` | 1 |
+| ds | Pokemon Mystery Dungeon - Explorers of Time (Europe) (En,Fr,De,Es,It) | `YFTP:VFUXYijc4Bbg8mQJ` | 51 |
+| ds | Pokemon Ranger - Batonnage (Japan) | `YP2J:Q46SiKwLab3F9gyf` | 6 |
+| ds | Pokemon Ranger - Batonnage (Japan) (Wii U Virtual Console) | `YP2J:Q46SiKwLab3F9gyf` | 6 |
+| ds | Pokemon Ranger - Guardian Signs (Europe) (En,Fr,De,Es,It) | `B3RP:EHpVU5PBqA7Txi62` | 30 |
+| ds | Pokemon Ranger - Guardian Signs (Europe) (En,Fr,De,Es,It) (Wii U Virtual Console) | `B3RP:EHpVU5PBqA7Txi62` | 30 |
+| ds | Pokemon Ranger - Hikari no Kiseki (Japan) | `B3RJ:D7LygKnFdQHXStvj` | 6 |
+| ds | Pokemon Ranger - Hikari no Kiseki (Japan) (Wii U Virtual Console) | `B3RJ:D7LygKnFdQHXStvj` | 6 |
+| ds | Pokemon Ranger - Shadows of Almia (USA) | `YP2E:griUBMRWtExs4ZNS` | 6 |
+| ds | Pokemon Ranger - Shadows of Almia (USA) (Demo) (Kiosk) | `YP2E:griUBMRWtExs4ZNS` | 6 |
+| ds | Pokemon Ranger - Shadows of Almia (USA) (Wii U Virtual Console) | `YP2E:griUBMRWtExs4ZNS` | 6 |
+| ds | Power Pro Kun Pocket 12 (Japan) (NDSi Enhanced) | `VPTJ:MhsFmCUuwDd75yTa` | 56 |
+| ds | Power Pro Kun Pocket 12 (Japan) (Rev 1) (NDSi Enhanced) | `VPTJ:MhsFmCUuwDd75yTa` | 56 |
+| ds | Power Pro Kun Pocket 13 (Japan) (NDSi Enhanced) | `VPLJ:9HwmJi5Zh7aPNz6x` | 29 |
+| ds | Profesor Layton y el Futuro Perdido, El (Spain) | `C3JE:VvXqnr6DzFd3jKJY`, `C3JP:9nSG8H64BUVZacNh` | 2 |
+| ds | Profesor Layton y la Caja de Pandora, El (Spain) | `YLTP:HdVqyAtMzv7puwnf` | 2 |
+| ds | Profesor Layton y la Llamada del Espectro, El (Spain) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` | 2 |
+| ds | Professeur Layton et l'Appel du Spectre (France) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` | 2 |
+| ds | Professeur Layton et l'Appel du Spectre (France) (Demo) (Kiosk) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` | 2 |
+| ds | Professeur Layton et la Boite de Pandore (France) | `YLTP:HdVqyAtMzv7puwnf` | 2 |
+| ds | Professeur Layton et le Destin Perdu (France) | `C3JE:VvXqnr6DzFd3jKJY`, `C3JP:9nSG8H64BUVZacNh` | 2 |
+| ds | Professor Layton and Pandora's Box (Europe) | `YLTP:HdVqyAtMzv7puwnf` | 2 |
+| ds | Professor Layton and the Curious Village (USA) (Demo) (Kiosk) | `A5FE:E2dt4kTVpCsALrfS` | 2 |
+| ds | Professor Layton and the Curious Village (USA, Australia) | `A5FE:E2dt4kTVpCsALrfS` | 2 |
+| ds | Professor Layton and the Diabolical Box (USA) | `YLTE:4DKvPk6UCbAz9aSq` | 1 |
+| ds | Professor Layton and the Last Specter (USA) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` | 2 |
+| ds | Professor Layton and the Lost Future (Europe) | `C3JE:VvXqnr6DzFd3jKJY`, `C3JP:9nSG8H64BUVZacNh` | 2 |
+| ds | Professor Layton and the Spectre's Call (Europe) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` | 2 |
+| ds | Professor Layton and the Spectre's Call (Europe) (Demo) (Kiosk) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` | 2 |
+| ds | Professor Layton and the Unwound Future (USA) | `C3JE:VvXqnr6DzFd3jKJY`, `C3JP:9nSG8H64BUVZacNh` | 2 |
+| ds | Professor Layton e il Futuro Perduto, Il (Italy) | `C3JE:VvXqnr6DzFd3jKJY`, `C3JP:9nSG8H64BUVZacNh` | 2 |
+| ds | Professor Layton e il Richiamo dello Spettro, Il (Italy) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` | 2 |
+| ds | Professor Layton e il Richiamo dello Spettro, Il (Italy) (Demo) (Kiosk) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` | 2 |
+| ds | Professor Layton e lo Scrigno di Pandora, Il (Italy) | `YLTP:HdVqyAtMzv7puwnf` | 2 |
+| ds | Professor Layton en de Doos van Pandora (Netherlands) | `YLTP:HdVqyAtMzv7puwnf` | 2 |
+| ds | Professor Layton en de Melodie van het Spook (Netherlands) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` | 2 |
+| ds | Professor Layton en de Verloren Toekomst (Netherlands) | `C3JE:VvXqnr6DzFd3jKJY`, `C3JP:9nSG8H64BUVZacNh` | 2 |
+| ds | Professor Layton und der Ruf des Phantoms (Germany) | `BLFE:8ubgezRvYfrUmLHy`, `BLFP:k64wujqrceNzGaF9` | 2 |
+| ds | Professor Layton und die Schatulle der Pandora (Germany) | `YLTP:HdVqyAtMzv7puwnf` | 2 |
+| ds | Professor Layton und die Verlorene Zukunft (Germany) | `C3JE:VvXqnr6DzFd3jKJY`, `C3JP:9nSG8H64BUVZacNh` | 2 |
+| ds | Quiz Magic Academy DS (Japan) | `YZKJ:wgHphjqyeuP4DzXR` | - |
+| ds | Quiz Magic Academy DS (Japan) (Rev 1) | `YZKJ:wgHphjqyeuP4DzXR` | - |
+| ds | Quiz Magic Academy DS - Futatsu no Jikuuseki (Japan) | `BQ2J:StLE2ZJF4UifpzkK` | - |
+| ds | Rittai Picross (Japan) | `C6PJ:rL4BZ3bcES2ApgDR` | 65 |
+| ds | Rittai Picross (Japan) (Wii U Virtual Console) | `C6PJ:rL4BZ3bcES2ApgDR` | 65 |
+| ds | RPG Tsukuru DS (Japan) (NDSi Enhanced) | `V29J:hdmkzpPYiNeVv3BJ` | - |
+| ds | RPG Tsukuru DS+ - Create The New World (Japan) (NDSi Enhanced) | `VEBJ:gQEzJReYvH5qhLKf` | 2 |
+| ds | Saka Tsuku DS - World Challenge 2010 (Japan) | `BSWJ:g2Suf7GHLjYd4wUQ` | - |
+| ds | Samgukji DS 2 (Korea) | `A3FJ:2XScqVUhWdKt4Fys` | 60 |
+| ds | Sangokushi DS 2 (Japan) | `A3FJ:2XScqVUhWdKt4Fys` | 60 |
+| ds | Sangokushi DS 2 (Japan) (Rev 1) | `A3FJ:2XScqVUhWdKt4Fys` | 60 |
+| ds | Shin Lucky Star Moe Drill - Tabidachi (Japan) | `ARTJ:ST8HupkRG6vwVB7q` | 36 |
+| ds | Solatorobo - Sorekara Coda e (Japan) (NDSi Enhanced) | `VCDJ:MvYxUEbXDH6S9kJm` | 12 |
+| ds | Spectrobes - Beyond the Portals (Europe) (En,Fr,De,Es,It,Nl) | `YV4P:r98h4zi6xSte7LYJ` | 1 |
+| ds | Spectrobes - Beyond the Portals (Europe) (En,Fr,De,Es,It,Nl) (Beta) | `YV4P:r98h4zi6xSte7LYJ` | 1 |
+| ds | Spectrobes - Beyond the Portals (USA) | `YV4E:SQ9CvB5V3kY7KaZz` | 1 |
+| ds | Style Savvy (USA) | `AZLE:au4z3rYhyN6tEDLK` | 14 |
+| ds | Style Savvy (USA) (Demo) (Kiosk) | `AZLE:au4z3rYhyN6tEDLK` | 14 |
+| ds | Style Savvy (USA) (Wii U Virtual Console) | `AZLE:au4z3rYhyN6tEDLK` | 14 |
+| ds | Sudoku DS - Nikoli no 'Sudoku' Ketteiban (Japan) | `YSUJ:4FY29ZXMHmV6SWRU` | 10 |
+| ds | Super Kaseki Horider (Japan) (NDSi Enhanced) | `VDEJ:TbrKc3SJyXQfj2zd` | 7 |
+| ds | Super Kaseki Horider (Japan) (Rev 1) (NDSi Enhanced) | `VDEJ:TbrKc3SJyXQfj2zd` | 7 |
+| ds | Tacticslayer - Retainer Guard Senki (Japan) | `?:rDS359PpFqitVCwQ` | - |
+| ds | Tokuten Ryoku Gakushuu DS - Koukou Juken 5 Kyouka Pack (Japan) (TQ8J) | `?:Jnr2cPvUh6djGTC8`, `?:b3e5BZ9rNSGvawWf` | - |
+| ds | Tongari Boushi to Mahou no 365-nichi (Japan) | `YNNJ:tXmR4pkEwNVByguK` | 12 |
+| ds | Tongari Boushi to Mahou no 365-nichi (Japan) (Rev 1) | `YNNJ:tXmR4pkEwNVByguK` | 12 |
+| ds | Tongari Boushi to Mahou no Omise (Japan) | `BMOJ:YcD6LdAwyRxtQG8K` | 18 |
+| ds | Tongari Boushi to Mahou no Omise (Japan) (Rev 1) | `BMOJ:YcD6LdAwyRxtQG8K` | 18 |
+| ds | Tongari Boushi to Oshare na Mahou Tsukai (Japan) | `TB4J:yVDLG69rcRjdgfN2` | 48 |
+| ds | Tongari Boushi to Oshare na Mahou Tsukai (Japan) (Rev 1) | `TB4J:yVDLG69rcRjdgfN2` | 48 |
+| ds | Wagamama Fashion - Girls Mode (Japan) | `AZLJ:GkESmANg4hvieM6p` | 26 |
+| ds | Wagamama Fashion - Girls Mode (Japan) (Wii U Virtual Console) | `AZLJ:GkESmANg4hvieM6p` | 26 |
+| ds | Yu-Gi-Oh! - World Championship 2007 (Europe) (En,Ja,Fr,De,Es,It) | `AY7J:WtRiM3JZSbL7TKdU` | 33 |
+| ds | Yu-Gi-Oh! - World Championship 2007 (USA) (En,Ja) | `AY7J:WtRiM3JZSbL7TKdU` | 33 |
+| ds | Yu-Gi-Oh! - World Championship 2008 (Europe) (En,Ja,Fr,De,Es,It) | `?:A85qzyUEQkH7vDwK` | - |
+| ds | Yu-Gi-Oh! - World Championship 2008 (Korea) (En,Ja,Ko) | `?:A85qzyUEQkH7vDwK` | - |
+| ds | Yu-Gi-Oh! - World Championship 2008 (USA) (En,Ja) | `?:A85qzyUEQkH7vDwK` | 47 |
+| ds | Yu-Gi-Oh! 5D's - Stardust Accelerator - World Championship 2009 (Europe) (En,Ja,Fr,De,Es,It) | `?:MGJPrpgnkhV28xe4` | - |
+| ds | Yu-Gi-Oh! 5D's - Stardust Accelerator - World Championship 2009 (Japan) (En,Ja,Fr,De,Es,It) | `?:MGJPrpgnkhV28xe4` | 47 |
+| ds | Yu-Gi-Oh! 5D's - Stardust Accelerator - World Championship 2009 (Korea) (En,Ja,Ko) | `?:MGJPrpgnkhV28xe4` | - |
+| ds | Yu-Gi-Oh! 5D's - Stardust Accelerator - World Championship 2009 (Korea) (En,Ja,Ko) (Rev 1) | `?:MGJPrpgnkhV28xe4` | - |
+| ds | Yu-Gi-Oh! 5D's - Stardust Accelerator - World Championship 2009 (USA) (En,Ja,Fr,De,Es,It) | `?:MGJPrpgnkhV28xe4` | - |
+| ds | Yu-Gi-Oh! 5D's - World Championship 2010 - Reverse of Arcadia (Europe) (En,Ja,Fr,De,Es,It) | `?:P6WS9ChRZGyYAfVu` | - |
+| ds | Yu-Gi-Oh! 5D's - World Championship 2010 - Reverse of Arcadia (Japan) (En,Ja,Fr,De,Es,It) | `?:P6WS9ChRZGyYAfVu` | 75 |
+| ds | Yu-Gi-Oh! 5D's - World Championship 2010 - Reverse of Arcadia (Korea) (En,Ja,Ko) | `?:P6WS9ChRZGyYAfVu` | - |
+| ds | Yu-Gi-Oh! 5D's - World Championship 2010 - Reverse of Arcadia (USA) (En,Ja,Fr,De,Es,It) | `?:P6WS9ChRZGyYAfVu` | - |
+| ds | Yu-Gi-Oh! 5D's - World Championship 2011 - Over the Nexus (Europe) (En,Ja,Fr,De,Es,It) | `BYYJ:97vScFubNtfGWpd4` | 71 |
+| ds | Yu-Gi-Oh! 5D's - World Championship 2011 - Over the Nexus (Japan) (En,Ja,Fr,De,Es,It) | `BYYJ:97vScFubNtfGWpd4` | 71 |
+| ds | Yu-Gi-Oh! 5D's - World Championship 2011 - Over the Nexus (Korea) (En,Ja,Ko) | `BYYJ:97vScFubNtfGWpd4` | 71 |
+| ds | Yu-Gi-Oh! 5D's - World Championship 2011 - Over the Nexus (USA) (En,Ja,Fr,De,Es,It) | `BYYJ:97vScFubNtfGWpd4` | 71 |
+| ds | Yu-Gi-Oh! Duel Monsters - World Championship 2007 (Japan) (En,Ja,Fr,De,Es,It) | `AY7J:WtRiM3JZSbL7TKdU` | 33 |
+| ds | Yu-Gi-Oh! Duel Monsters - World Championship 2008 (Japan) (En,Ja) | `?:A85qzyUEQkH7vDwK` | - |
+| ds | Yumeiro Patissiere - My Sweets Cooking (Japan) | `?:LniHtAuG7CfVdJZa` | - |
+| ds | Zac to Ombra - Maboroshi no Yuuenchi (Japan) | `BZQJ:cyuJxzw38GRLpfYA` | 1 |
+| dsiware | Futo Sutando Tsuki - Banbura DX Rajio (Japan) | `?:gscxdJiVvL2qKTYQ` | - |
+| wii | And-Kensaku (Japan) | `RVL-RK3J:u2LWbmTFr6ANKVQt`, `RVL-RK3J:uteVasqdYrC8Gx3b` | - |
+| wii | Champion Jockey - G1 Jockey & Gallop Racer (Europe) | `?:3XB4Kn2jEJfpF78Q` | - |
+| wii | Champion Jockey - G1 Jockey & Gallop Racer (USA) | `?:TynWR45eYMH9NXGF` | - |
+| wii | Conduit 2 (Europe) (En,Fr,De,Es,It) | `RVL-SC2E:NTvwZJpncaDyU5jY`, `RVL-SC2E:U7ZVmyDW8B4dcMiL`, `RVL-SC2P:LmFrRXBW92DGgxzH`, `RVL-SC2P:vfCzyc3hQiRrUu7T` | - |
+| wii | Conduit 2 (USA) (En,Fr,Es) | `RVL-SC2E:NTvwZJpncaDyU5jY`, `RVL-SC2E:U7ZVmyDW8B4dcMiL`, `RVL-SC2P:LmFrRXBW92DGgxzH`, `RVL-SC2P:vfCzyc3hQiRrUu7T` | - |
+| wii | Daenantu Smash Brothers X (Korea) | `?:LeNKXTpZy9Y48swJ` | - |
+| wii | Dairantou Smash Brothers X (Japan) | `?:LeNKXTpZy9Y48swJ` | 8 |
+| wii | Dairantou Smash Brothers X (Japan) (Rev 1) | `?:LeNKXTpZy9Y48swJ` | 8 |
+| wii | Fushigi no Dungeon - Fuurai no Shiren 3 - Karakuri Yashiki no Nemurihime (Japan) | `?:yCGM6XWw35Laej7r` | - |
+| wii | G1 Jockey Wii 2008 (UK) | `RVL-R8GP:f8ZXhNkSLbxM6sQP` | - |
+| wii | GI Jockey Wii 2008 (Japan) | `RVL-R8GJ:bRkzejCsm6LUhGH2` | - |
+| wii | GTI Club - World City Race (Japan) | `?:z8MDh9i7gsdTaZWb` | - |
+| wii | GTI Club Supermini Festa! (Europe) (En,Fr,De,Es,It,Nl) | `?:z8MDh9i7gsdTaZWb` | - |
+| wii | GTI Club Supermini Festa! (USA) (En,Fr) | `?:z8MDh9i7gsdTaZWb` | - |
+| wii | Minna no Joushiki Ryoku TV (Japan) | `?:NMLxGcQ4EKpwDrCs`, `?:rGeJiWB5NUgzA7Ly` | - |
+| wii | Sing 4 - The Hits Edition (USA) (En,Fr,Es) | `RVL-SIHE:dQnpBLYHtyf8D6Kh` | - |
+| wii | Super Smash Bros. Brawl (Europe, Australia) (En,Fr,De,Es,It) | `?:LeNKXTpZy9Y48swJ` | - |
+| wii | Super Smash Bros. Brawl (Europe, Australia) (En,Fr,De,Es,It) (Rev 1) | `?:LeNKXTpZy9Y48swJ` | - |
+| wii | Super Smash Bros. Brawl (USA) (Rev 1) | `?:LeNKXTpZy9Y48swJ` | - |
+| wii | Super Smash Bros. Brawl (USA, Canada) (Rev 2) | `?:LeNKXTpZy9Y48swJ` | - |
+| wii | Tales of Graces (Japan) | `?:EUyFhQ4RefPHGVT8`, `?:n37kvgX5jyHVDewQ` | - |
+| wii | Tales of Graces (Japan) (Rev 2) | `?:EUyFhQ4RefPHGVT8`, `?:n37kvgX5jyHVDewQ` | - |
+| wii | Worms - Battle Islands (Europe) (En,Fr,De,Es,It) | `?:8CJeDvNsjdYGV95T`, `?:FEgDMJ2YjP4yHzU3` | - |
+| wii | Worms - Battle Islands (USA) (En,Fr,Es) | `?:8CJeDvNsjdYGV95T`, `?:FEgDMJ2YjP4yHzU3` | - |
+| wii | Yu-Gi-Oh! 5D's - Duel Transer (Japan) (Rev 1) | `?:TXhPzveFi4W2c5Hg` | - |
+| wii | Yu-Gi-Oh! 5D's - Duel Transer (USA) (En,Fr,Es) | `?:BqiLPnSyE3kvHMDV` | - |
+| wii | Yu-Gi-Oh! 5D's - Master of the Cards (Europe) (En,Fr,De,Es,It) | `?:dCuhzsGW7FKiDX85` | - |
+| wiiware | Alien Crush Returns (Europe) (WiiWare) | `?:u7bhTkB3pG9FNRUY` | - |
+| wiiware | Alien Crush Returns (Japan) (WiiWare) | `?:u7bhTkB3pG9FNRUY` | - |
+| wiiware | Alien Crush Returns (USA) (WiiWare) | `?:u7bhTkB3pG9FNRUY` | - |
+| wiiware | Pokemon Fushigi no Dungeon - Ikuzo! Arashi no Boukendan (Japan) (WiiWare) | `?:ZH5ufUAag38i6EJn` | - |
+| wiiware | Pokemon Fushigi no Dungeon - Mezase! Hikari no Boukendan (Japan) (Demo) (WiiWare) | `?:ZH5ufUAag38i6EJn` | - |
+| wiiware | Pokemon Fushigi no Dungeon - Mezase! Hikari no Boukendan (Japan) (WiiWare) | `?:ZH5ufUAag38i6EJn` | - |
+| wiiware | Pokemon Fushigi no Dungeon - Susume! Honou no Boukendan (Japan) (WiiWare) | `?:ZH5ufUAag38i6EJn` | - |
+| wiiware | Rubik's Puzzle Galaxy - RUSH (Europe) (WiiWare) | `RVL-WZIP:fmrPQ592AGxkEqt6` | - |
+| wiiware | Rubik's Puzzle Galaxy - RUSH (USA) (WiiWare) | `RVL-WZIE:63tiPTzmAwMu9Ldf` | - |
+| wiiware | WarioWare D.I.Y. Showcase (USA) (WiiWare) | `RVL-WA4E:XHrACw4r` | 168 |
+| wiiware | WarioWare Do it Yourself - Showcase (Europe) (WiiWare) | `RVL-WA4E:XHrACw4r` | 168 |
+| wiiware | Yakuman Wii - Ide Yosuke no Kenkou Mahjong (Japan) (WiiWare) | `RVL-WAQJ:Ttx3ebMEwWJLQDV9` | - |
 
 79 further games contain the DLS1 client but no login was found (the code is stored as a pointer, as in Fishing Resort above).
 
