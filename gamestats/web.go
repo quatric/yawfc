@@ -115,12 +115,51 @@ func calculateToken(u *url.URL, host string) string {
 	return base64.URLEncoding.EncodeToString(hasher.Sum(nil))[:32]
 }
 
-func handleGet2(game *common.GameInfo, query url.Values) []byte {
-	// TODO
-	common.MaybeUnused(game, query)
+// decodeWebData unscrambles the base64url "data" of get2/put2: a 4-byte checksum, then bytes XORed with an LCG
+// stream seeded from the checksum. It returns nil if the game has no constants or the checksum does not match.
+func decodeWebData(game *common.GameInfo, b64 string) []byte {
+	c := game.GameStatsConstants
+	if len(c) != 32 {
+		return nil
+	}
+	var k [4]uint64
+	for i := range k {
+		v, err := strconv.ParseUint(c[i*8:i*8+8], 16, 32)
+		if err != nil {
+			return nil
+		}
+		k[i] = v
+	}
+	data, err := base64.URLEncoding.DecodeString(b64)
+	if err != nil || len(data) < 4 {
+		return nil
+	}
 
-	data := binary.LittleEndian.AppendUint32([]byte{}, 1) // RNK_GET
-	data = binary.LittleEndian.AppendUint32(data, 0)      // count
+	seed := uint64(binary.BigEndian.Uint32(data)^uint32(k[3])) & 0xFFFF
+	seed |= seed << 16
+	sum := uint64(0)
+	for i := 4; i < len(data); i++ {
+		seed = (seed*k[0] + k[1]) % k[2]
+		data[i] ^= byte(seed >> 16)
+		sum += uint64(data[i])
+	}
+	if uint32(sum)^uint32(k[3]) != binary.BigEndian.Uint32(data) {
+		return nil
+	}
+	return data
+}
+
+// get2 request: checksum, pid, length, region, category, mode, mode data size, mode data.
+// shortcut: no rankings are stored yet, so every get2 answers with zero rows.
+func handleGet2(game *common.GameInfo, query url.Values) []byte {
+	mode := uint32(1)
+	if data := decodeWebData(game, query.Get("data")); len(data) >= 28 {
+		mode = binary.LittleEndian.Uint32(data[20:])
+	}
+
+	data := binary.LittleEndian.AppendUint32([]byte{}, mode)
+	data = binary.LittleEndian.AppendUint32(data, 0) // row count
+	data = binary.LittleEndian.AppendUint32(data, 0) // total rows
 	return data
 }
 
