@@ -22,17 +22,27 @@ import (
 // tab-separated line per file: name, (unused), attr1, attr2, attr3, size. Games without a local
 // folder are passed to Billy's (InternalLoss) DLS1. Wii games send gamecd as "RVL-XXXX" (Brawl, WarioWare D.I.Y.).
 
-// Billy's DLS1 only answers on the dls1.wiimmfi.de vhost: a DS/Wii sends Host: dls1.nintendowifi.net, which 404s there.
-var dlsUpstream = &httputil.ReverseProxy{
-	Rewrite: func(r *httputil.ProxyRequest) {
-		r.SetURL(&url.URL{Scheme: "http", Host: "services.billy.wales"})
-		r.Out.Host = "dls1.wiimmfi.de"
-	},
-	ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
-		logging.Error(getModuleName(r), "DLS1 upstream error:", err)
-		replyHTTPError(w, http.StatusBadGateway, "502 Bad Gateway")
-	},
+// dlsProxy forwards DLS1 requests to host, presenting vhost as the Host header.
+func dlsProxy(host, vhost string) *httputil.ReverseProxy {
+	return &httputil.ReverseProxy{
+		Rewrite: func(r *httputil.ProxyRequest) {
+			r.SetURL(&url.URL{Scheme: "http", Host: host})
+			r.Out.Host = vhost
+		},
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			logging.Error(getModuleName(r), "DLS1 upstream error:", err)
+			replyHTTPError(w, http.StatusBadGateway, "502 Bad Gateway")
+		},
+	}
 }
+
+// Billy's DLS1 only answers on the dls1.wiimmfi.de vhost: a DS/Wii sends Host: dls1.nintendowifi.net, which 404s there.
+var dlsUpstream = dlsProxy("services.billy.wales", "dls1.wiimmfi.de")
+
+// DIY-Fi (diy-fi.net) serves WarioWare D.I.Y. Showcase, which Billy's server only mirrors.
+var diyFiDLS = dlsProxy("3.22.166.69", "dls1.nintendowifi.net")
+
+var diyFiGameCodes = map[string]bool{"RVL-WA4E": true, "RVL-WA4J": true, "RVL-WA4P": true}
 
 func handleDownloadEndpoint(w http.ResponseWriter, r *http.Request) {
 	moduleName := getModuleName(r)
@@ -53,6 +63,14 @@ func handleDownloadEndpoint(w http.ResponseWriter, r *http.Request) {
 	if len(code) != 4 || !common.IsUppercaseAlphanumeric(code) {
 		logging.Error(moduleName, "Missing or invalid DLS1 gamecd:", aurora.Cyan(gamecd))
 		replyHTTPError(w, 400, "400 Bad Request")
+		return
+	}
+
+	if diyFiGameCodes[gamecd] {
+		logging.Info(moduleName, "Passing DLS1 request for", aurora.Cyan(gamecd), "to DIY-Fi")
+		r.Body = io.NopCloser(bytes.NewReader(raw))
+		r.ContentLength = int64(len(raw))
+		diyFiDLS.ServeHTTP(w, r)
 		return
 	}
 

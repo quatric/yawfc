@@ -63,6 +63,9 @@ You will need:
    Fishing Resort (USA) and Family Fishing (Japan) send gamecd `RVL-S22J` and unlock one bonus fish per file name listed in
    `dlc/RVL-S22J/` (`<Fish>_usa` on the USA disc, `<Fish>` on the Japanese discs); they never download the files themselves,
    so those are 1-byte placeholders. The Korean disc has no network code and the game was never released in Europe.
+   GTI Club Supermini Festa! (`RVL-SGIJ`) only reads the list; `dlc/RVL-SGIJ/` announces `DL_JPN_00`-`DL_JPN_15` for each region
+   (a guess, untested on hardware). WarioWare: D.I.Y. Showcase (`RVL-WA4E`, `RVL-WA4J`, `RVL-WA4P`) DLS1 requests go to DIY-Fi
+   (`3.22.166.69`) instead of Billy's server.
 
 ## License
 AGPL-3.0, the same as the upstream WiiLink WFC server. See `LICENSE`.
