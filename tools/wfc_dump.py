@@ -364,7 +364,9 @@ def main():
             out = os.path.join(root, kind)
             os.makedirs(out, exist_ok=True)
             files = listing(remote, sub, os.path.join(root, ".lists", kind + ".txt"))
-            todo = [p for p in files if p.endswith(suffix) and (not a.match or a.match.lower() in p.lower())]
+            # Drive can hold several files with one name; dump each name once so workers don't race
+            todo = list(dict.fromkeys(p for p in files if p.endswith(suffix)
+                                      and (not a.match or a.match.lower() in p.lower())))
             if a.limit:
                 todo = todo[:a.limit]
             print(f"{kind}: {len(todo)} files", flush=True)
