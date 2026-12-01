@@ -14,12 +14,9 @@ import argparse
 import csv
 import os
 import re
-import struct
 import sys
 
-from Crypto.Cipher import AES
-
-from wfc_dump import title_key
+from wfc_dump import wad_contents
 
 STR = re.compile(rb"[\x20-\x7e]{4,}")
 GSBLOB = re.compile(r"([A-Za-z]{20})([0-9a-f]{32})([A-Za-z0-9_]*)")
@@ -30,21 +27,6 @@ try:
     WORDS = {w.strip().lower() for w in open("/usr/share/dict/words")}
 except OSError:
     WORDS = set()
-
-
-def wad_contents(data, ckey):
-    hdr, _, _, cert, _, tik, tmd = struct.unpack_from(">IHHIIII", data, 0)
-    up = lambda x: (x + 0x3F) & ~0x3F
-    tik_off = up(hdr) + up(cert)
-    tmd_off = tik_off + up(tik)
-    tkey = title_key(data[tik_off:tik_off + tik], ckey)
-    m = data[tmd_off:tmd_off + tmd]
-    pos = tmd_off + up(tmd)
-    for i in range(struct.unpack_from(">H", m, 0x1DE)[0]):
-        _, idx, _, size = struct.unpack_from(">IHHQ", m, 0x1E4 + i * 36)
-        enc = data[pos:pos + ((size + 15) & ~15)]
-        yield AES.new(tkey, AES.MODE_CBC, struct.pack(">H", idx) + bytes(14)).decrypt(enc)[:size]
-        pos += up(size)
 
 
 def mixed(s, n=6):
@@ -83,13 +65,13 @@ def scan(blob, games):
 def units(root, ckey):
     for d, dirs, files in os.walk(root):
         dirs[:] = [x for x in dirs if not x.startswith(".")]
-        code = sorted(f for f in files if f.lower().endswith((".bin", ".dol", ".rel", ".rso", ".sel")))
+        code = sorted(f for f in files if f.lower().endswith((".bin", ".dol", ".rel", ".rso", ".sel", ".elf")))
         if code:
             yield os.path.relpath(d, root), b"\0".join(open(os.path.join(d, f), "rb").read() for f in code)
         for f in sorted(files):
             if f.endswith(".wad") and ckey:
                 try:
-                    yield os.path.join(os.path.relpath(d, root), f), b"\0".join(
+                    yield os.path.join(os.path.relpath(d, root), f), b"\0".join(c for _, c in
                         wad_contents(open(os.path.join(d, f), "rb").read(), ckey))
                 except Exception as e:
                     print(f"{f}: WAD error {e!r}", file=sys.stderr)
