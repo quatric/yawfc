@@ -34,6 +34,9 @@ func TestSakeFilter(t *testing.T) {
 	testGenerateFilter(t, "SUBSTRING(country, 5, 1) & 32 > 0")
 	testGenerateFilter(t, "uniqueid = '7ACeoVFlNDUwNTAxGRkCCv///////////////////////////////w=='")
 
+	// From gokuidsi: a file attribute
+	testGenerateFilter(t, "playfile.name = '043949672966010'")
+
 	// Random complex filter I made up
 	testGenerateFilter(t, "gameid = 1687 and (test = 'aaa' or (DROP = 100000) and ((((UPDATE != 4))))) or (1 = 2 + 7  &   SELECT - 9)")
 }

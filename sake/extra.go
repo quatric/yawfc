@@ -260,8 +260,16 @@ func sortRecords(records []database.SakeRecord, expr string) {
 	var keys []key
 	for _, part := range strings.Split(expr, ",") {
 		p := strings.Fields(part)
+		// "+ field" and "- field" (or "+field") are ascending and descending.
+		desc := false
+		if len(p) > 0 && (p[0][0] == '+' || p[0][0] == '-') {
+			desc = p[0][0] == '-'
+			if p[0] = p[0][1:]; p[0] == "" {
+				p = p[1:]
+			}
+		}
 		if len(p) > 0 {
-			keys = append(keys, key{p[0], len(p) > 1 && strings.EqualFold(p[1], "desc")})
+			keys = append(keys, key{p[0], desc || len(p) > 1 && strings.EqualFold(p[1], "desc")})
 		}
 	}
 	if len(keys) == 0 {
