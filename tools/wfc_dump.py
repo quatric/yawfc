@@ -242,14 +242,17 @@ class Wbfs:
         return out
 
     def read(self, off, n):
-        out = b""
+        out = bytearray()
         while n:
             sec, within = divmod(off, self.sec_sz)
             take = min(n, self.sec_sz - within)
             lba = self.wlba[sec]
             out += self.raw(lba * self.sec_sz + within, take) if lba else bytes(take)
             off, n = off + take, n - take
-        return out
+        return bytes(out)
+
+
+MAX_READ = 64 << 20  # largest DOL/REL/FST we expect on a disc
 
 
 def partition_reader(disc, ckey):
@@ -268,13 +271,16 @@ def partition_reader(disc, ckey):
     data_off = poff + (struct.unpack(">I", disc.read(poff + 0x2B8, 4))[0] << 2)
 
     def read(off, n):
-        out = b""
+        # garbage headers (dev-signed or odd discs) otherwise ask for gigabytes of zero clusters
+        if n > MAX_READ:
+            raise ValueError(f"read of {n:#x} bytes at {off:#x}: bad header or wrong key")
+        out = bytearray()
         while len(out) < n:
             cl, within = divmod(off + len(out), 0x7C00)
             c = disc.read(data_off + cl * 0x8000, 0x8000)
             plain = AES.new(tkey, AES.MODE_CBC, c[0x3D0:0x3E0]).decrypt(c[0x400:])
             out += plain[within:within + n - len(out)]
-        return out
+        return bytes(out)
     return read
 
 
