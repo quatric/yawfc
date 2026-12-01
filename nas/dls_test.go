@@ -57,6 +57,11 @@ func TestDLS1Local(t *testing.T) {
 	if w := dlsRequest(t, "action", "contents", "gamecd", "TEST", "contents", "nope.bin"); w.Code != 404 {
 		t.Errorf("missing file: %d, want 404", w.Code)
 	}
+	_ = os.MkdirAll(filepath.Join(dlcDir, "RVL-TEST"), 0o755)
+	_ = os.WriteFile(filepath.Join(dlcDir, "RVL-TEST", "w.bin"), []byte("W"), 0o644)
+	if w := dlsRequest(t, "action", "count", "gamecd", "RVL-TEST"); w.Body.String() != "1" {
+		t.Errorf("RVL- gamecd: %d %q, want 1", w.Code, w.Body.String())
+	}
 	if w := dlsRequest(t, "action", "count", "gamecd", "../x"); w.Code != 400 {
 		t.Errorf("bad gamecd: %d, want 400", w.Code)
 	}

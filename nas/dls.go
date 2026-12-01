@@ -20,9 +20,9 @@ import (
 // DLS1 (Nintendo's download server), after dwc_network_server_emulator's dls1_server.py:
 // files for a game live in dlc/<gamecd>/, optionally described by dlc/<gamecd>/_list.txt with one
 // tab-separated line per file: name, (unused), attr1, attr2, attr3, size. Games without a local
-// folder are passed to Wiimmfi's DLS1.
+// folder are passed to Billy's (InternalLoss) DLS1. Wii games send gamecd as "RVL-XXXX" (Brawl, WarioWare D.I.Y.).
 
-// Wiimmfi's DLS1 only answers on its own vhost: a DS/Wii sends Host: dls1.nintendowifi.net, which 404s there.
+// Billy's DLS1 only answers on the dls1.wiimmfi.de vhost: a DS/Wii sends Host: dls1.nintendowifi.net, which 404s there.
 var dlsUpstream = &httputil.ReverseProxy{
 	Rewrite: func(r *httputil.ProxyRequest) {
 		r.SetURL(&url.URL{Scheme: "http", Host: "services.billy.wales"})
@@ -49,7 +49,8 @@ func handleDownloadEndpoint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	gamecd := string(fields["gamecd"])
-	if len(gamecd) != 4 || !common.IsUppercaseAlphanumeric(gamecd) {
+	code := strings.TrimPrefix(gamecd, "RVL-")
+	if len(code) != 4 || !common.IsUppercaseAlphanumeric(code) {
 		logging.Error(moduleName, "Missing or invalid DLS1 gamecd:", aurora.Cyan(gamecd))
 		replyHTTPError(w, 400, "400 Bad Request")
 		return
@@ -57,7 +58,7 @@ func handleDownloadEndpoint(w http.ResponseWriter, r *http.Request) {
 
 	dir := filepath.Join(dlcDir, gamecd)
 	if _, err := os.Stat(dir); err != nil {
-		logging.Info(moduleName, "No local DLC for", aurora.Cyan(gamecd), "- passing DLS1 request to Wiimmfi")
+		logging.Info(moduleName, "No local DLC for", aurora.Cyan(gamecd), "- passing DLS1 request to Billy's server")
 		r.Body = io.NopCloser(bytes.NewReader(raw))
 		r.ContentLength = int64(len(raw))
 		dlsUpstream.ServeHTTP(w, r)
