@@ -19,4 +19,10 @@ strs = [(0, "mariokartds"), (12, "yeJ3x8"), (100, "getSeconds"), (112, "getDay")
 assert name_secret_pairs(strs) == {("mariokartds", "yeJ3x8")}, name_secret_pairs(strs)
 # a name with two equally near secrets is ambiguous
 assert name_secret_pairs([(0, "TWoodsds"), (10, "JFuryk"), (18, "VSingh")]) == set()
+from wfc_keyscan import net_info  # noqa: E402
+
+# TrackMania Wii: both gamestats clients; Mario Kart Wii's letterform; a revival host next to certificate noise
+n = net_info(b"\\getpdr\\\0/web/client/get2.asp\0letter_LZ.bin\0cod5-wii.lsg.mmp3.demonware.net\0www.thawte.com\0x.info")
+assert n == {"wfc": False, "gamestats": "tcp+http", "letterform": True,
+             "hosts": ["cod5-wii.lsg.mmp3.demonware.net"]}, n
 print("ok")
