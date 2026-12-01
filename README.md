@@ -10,6 +10,7 @@ Currently this covers the online modes of:
 
 | Game | Platform | Online features | Status |
 |---|---|---|---|
+| And-Kensaku | Wii | English quiz update over DLS1: the blog quiz and "which gets more hits?" quiz with US search data ([`tools/andkensaku_dls.py`](tools/andkensaku_dls.py)) | ✅ Tested, working |
 | Animal Crossing: Wild World | DS | Nintendo's letters | ✅ Tested, working |
 | Mario vs. Donkey Kong: March of the Minis | DS | Level sharing | ✅ Tested, working |
 | Mario vs. Donkey Kong: Mini-Land Mayhem! | DS | Level sharing | ✅ Tested, working |
@@ -54,6 +55,10 @@ You will need:
    matchmaking calls are only logged so far.
 11. For PMD: Adventure Squad, build `pmdungeon` with `go build ./pmdungeon` and run it with the flags shown in
    `pmdungeon/pmdungeon.service`. It creates its SQLite database on first start.
+12. DLS1 (game update downloads) is served from `dlc/<gamecd>/`; Wii games send gamecd as `RVL-XXXX`. Games without a
+   folder are passed to Billy's (InternalLoss) DLS1. For And-Kensaku's English update, run `tools/andkensaku_quiz.py`
+   on the disc's `.tr2` files, then `tools/andkensaku_dls.py --notes tools/andkensaku_en/update_notes.txt`, and copy
+   `dlc/RVL-RK3J/` next to `wwfc`. Wiimmfi-patched discs log in at `naswii.wiimmfi.de`, so point that host here too.
 
 ## License
 AGPL-3.0, the same as the upstream WiiLink WFC server. See `LICENSE`.
