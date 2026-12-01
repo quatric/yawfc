@@ -71,7 +71,7 @@ func HandleWebRequest(w http.ResponseWriter, r *http.Request) {
 		}
 
 		switch subPath {
-		case "/web/client/get.asp", "/web/client/get2.asp", "/web/client/put.asp", "/web/client/put2.asp":
+		case "/web/client/get.asp", "/web/client/get2.asp", "/web/client/put.asp", "/web/client/put2.asp", "/web/client/calc.asp":
 			response, exact = handleRanking(game, subPath, query)
 			if !exact {
 				// No key constants for this game (or a bad request): an empty "top" answer.
@@ -239,6 +239,12 @@ func handleRanking(game *common.GameInfo, subPath string, query url.Values) ([]b
 		}
 		return []byte("done"), true
 
+	case "/web/client/calc.asp":
+		// Advance Wars: Days of Ruin. Only a trace for now: the request is 4 words after the checksum, and "done" is
+		// the reply of a put (the library only rejects replies starting with "error:").
+		logging.Info("GSTATS", "calc.asp", game.Name, "words", wordsOf(data[4:]))
+		return []byte("done"), true
+
 	case "/web/client/get.asp", "/web/client/get2.asp":
 		req, ok := parseWebRequest(data, subPath == "/web/client/get2.asp")
 		if !ok {
@@ -289,4 +295,13 @@ func walkingTopRows() []database.RankingRow {
 		rows[i] = database.RankingRow{Order: uint32(i + 1), Pid: uint32(i)}
 	}
 	return rows
+}
+
+// wordsOf lists the little-endian 32-bit words of b.
+func wordsOf(b []byte) []uint32 {
+	var w []uint32
+	for ; len(b) >= 4; b = b[4:] {
+		w = append(w, binary.LittleEndian.Uint32(b))
+	}
+	return w
 }

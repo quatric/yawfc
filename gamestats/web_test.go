@@ -1,8 +1,10 @@
 package gamestats
 
 import (
+	"encoding/base64"
 	"encoding/binary"
 	"net/url"
+	"strconv"
 	"testing"
 	"wwfc/common"
 )
@@ -44,5 +46,47 @@ func TestPackRankingRows(t *testing.T) {
 	r := packRankingRows(2, 5, nil)
 	if len(r) != 12 || binary.LittleEndian.Uint32(r) != 2 || binary.LittleEndian.Uint32(r[8:]) != 5 {
 		t.Errorf("empty pack %x", r)
+	}
+}
+
+// encodeWebData is the inverse of decodeWebData, to build requests for games nobody captured yet.
+func encodeWebData(t *testing.T, game *common.GameInfo, plain []byte) string {
+	t.Helper()
+	var k [4]uint64
+	for i := range k {
+		v, err := strconv.ParseUint(game.GameStatsConstants[i*8:i*8+8], 16, 32)
+		if err != nil {
+			t.Fatal(err)
+		}
+		k[i] = v
+	}
+	sum := uint64(0)
+	for _, b := range plain {
+		sum += uint64(b)
+	}
+	check := uint32(sum) ^ uint32(k[3])
+	seed := uint64(check^uint32(k[3])) & 0xFFFF
+	seed |= seed << 16
+	out := binary.BigEndian.AppendUint32(nil, check)
+	for _, b := range plain {
+		seed = (seed*k[0] + k[1]) % k[2]
+		out = append(out, b^byte(seed>>16))
+	}
+	return base64.URLEncoding.EncodeToString(out)
+}
+
+// Advance Wars: Days of Ruin's calc.asp: four words after the checksum (layout still being learned).
+func TestCalcRequest(t *testing.T) {
+	game := &common.GameInfo{Name: "DSwars2ds", GameStatsKey: "SqjRjgtBldqjVDNShTRS", GameStatsConstants: "00032bbd000031250000010010d606b0"}
+	plain := binary.LittleEndian.AppendUint32(nil, 1000000006)
+	for _, w := range []uint32{1, 2, 3} {
+		plain = binary.LittleEndian.AppendUint32(plain, w)
+	}
+	reply, ok := handleRanking(game, "/web/client/calc.asp", url.Values{"data": {encodeWebData(t, game, plain)}})
+	if !ok || string(reply) != "done" {
+		t.Errorf("calc reply %q ok=%v", reply, ok)
+	}
+	if _, ok := handleRanking(game, "/web/client/calc.asp", url.Values{"data": {"AAAA"}}); ok {
+		t.Error("garbage calc request accepted")
 	}
 }
