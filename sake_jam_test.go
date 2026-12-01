@@ -40,7 +40,6 @@ func TestJam(t *testing.T) {
 	a := song(alice, "Zebra Tune", "alice")
 	b := song(bob, "Apple Song", "bob")
 
-
 	const fields = "<fields><string>serialid</string><string>song_name</string><string>average_rating</string></fields>"
 	// Any region index must match: byte idx/8+1, bit 128>>(idx%8).
 	for _, idx := range []int{0, 7, 21, 100, 255} {
