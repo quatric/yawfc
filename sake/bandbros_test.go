@@ -11,3 +11,14 @@ func TestDefaultBandBrosInfo(t *testing.T) {
 		t.Fatal("isBandBros")
 	}
 }
+
+func TestBandBrosSongName(t *testing.T) {
+	for _, n := range []string{"S0437070499.bin", "S0437070499_PR.bin"} {
+		if !bandBrosSongRe.MatchString(n) {
+			t.Fatal(n)
+		}
+	}
+	if bandBrosSongRe.MatchString("../S0437070499.bin") || bandBrosSongRe.MatchString("S1.bin") {
+		t.Fatal("matched a bad name")
+	}
+}

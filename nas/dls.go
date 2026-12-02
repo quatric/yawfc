@@ -13,6 +13,7 @@ import (
 	"strings"
 	"wwfc/common"
 	"wwfc/logging"
+	"wwfc/sake"
 
 	"github.com/logrusorgru/aurora/v3"
 )
@@ -107,6 +108,12 @@ func handleDownloadEndpoint(w http.ResponseWriter, r *http.Request) {
 	case "contents":
 		name := filepath.Base(string(fields["contents"]))
 		data, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil && gamecd == "UXBP" {
+			data, err = nil, os.ErrNotExist
+			if d, ok := sake.BandBrosSongFile(name); ok {
+				data, err = d, nil
+			}
+		}
 		if err != nil || name == "." || name == string(filepath.Separator) {
 			logging.Warn(moduleName, "DLS1 file not found:", aurora.Cyan(gamecd+"/"+name))
 			w.WriteHeader(http.StatusNotFound)
