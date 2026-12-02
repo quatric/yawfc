@@ -407,14 +407,18 @@ func validGhost(g []byte) bool {
 func (q *request) binary(cmd string) error {
 	switch cmd {
 	case "0":
-		// Online-only levels (track ids >= 5000) arrived here; ours use built-in tracks, which the game loads
-		// from the disc, so this is a small valid stand-in: u32 size, 4 header bytes, zlib data.
+		// The game asks for the level of every event. Its map is the extracted one, or a small valid stand-in
+		// (an empty level) without it. Reply: u32 size, 4 header bytes (the world first), zlib data.
 		ev, ok := running(int(q.qint("eid")))
 		if !ok {
 			q.reply(typeFail, 0)
 			return nil
 		}
-		raw := make([]byte, 4)
+		raw, found := mapFile(ev.Track)
+		if !found {
+			logging.Warn("MOTO", "No extracted map for track", ev.Track, "- sending an empty level; run tools/moto_maps.py")
+			raw = make([]byte, 4)
+		}
 		var z bytes.Buffer
 		zw := zlib.NewWriter(&z)
 		_, _ = zw.Write(raw)

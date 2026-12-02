@@ -2,6 +2,8 @@ package moto
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"time"
 )
 
@@ -26,16 +28,29 @@ var places = []struct {
 	{"Cape Town", -33.92, 18.42}, {"Moscow", 55.76, 37.62}, {"Vancouver", 49.28, -123.12}, {"Mumbai", 19.08, 72.88},
 }
 
-// shortcut: only world 0 (always unlocked) is used until a console confirms that events on tracks of a locked world are
-// what stopped the challenges from starting; then drop worldZero and pick from every track again.
-var worldZero = func() (t []struct{ id, world int }) {
+// MapDir holds the track maps tools/moto_maps.py extracts from the game (<track id>.bin).
+var MapDir = "motoheroz/maps"
+
+// mapFile returns the extracted map of a track.
+func mapFile(id int) ([]byte, bool) {
+	b, err := os.ReadFile(filepath.Join(MapDir, fmt.Sprintf("%04d.bin", id)))
+	return b, err == nil && len(b) > 0
+}
+
+// usableTracks is the tracks with an extracted map, or every track when none were extracted (the game then gets
+// an empty level, but the event list and leaderboards still work).
+func usableTracks() []struct{ id, world int } {
+	var t []struct{ id, world int }
 	for _, tr := range tracks {
-		if tr.world == 0 {
+		if _, ok := mapFile(tr.id); ok {
 			t = append(t, tr)
 		}
 	}
-	return
-}()
+	if len(t) == 0 {
+		return tracks
+	}
+	return t
+}
 
 const eventsPerDay = 3
 
@@ -51,13 +66,24 @@ func eventsAt(t time.Time) []event {
 	day := int(t.UTC().Unix() / 86400)
 	end := time.Unix(int64(day+1)*86400, 0)
 	var evs []event
+	ts := usableTracks()
 	for slot := range eventsPerDay {
 		n := day*eventsPerDay + slot
-		tr := worldZero[(n*7)%len(worldZero)] // stride 7 is coprime with the track count, so every track comes round
+		tr := ts[(n*stride(len(ts)))%len(ts)]
 		pl := places[n%len(places)]
 		evs = append(evs, event{ID: n + 1, Track: tr.id, World: tr.world, Place: pl.name, Lat: pl.lat, Lon: pl.lon, Ends: end})
 	}
 	return evs
+}
+
+// stride is the first small prime that is coprime with the track count, so every track comes round.
+func stride(n int) int {
+	for _, p := range []int{7, 11, 13, 17, 19, 23} {
+		if n%p != 0 {
+			return p
+		}
+	}
+	return 1
 }
 
 func (e event) String() string { return fmt.Sprintf("event %d (track %d, %s)", e.ID, e.Track, e.Place) }
