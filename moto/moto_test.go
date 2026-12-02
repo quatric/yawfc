@@ -189,7 +189,14 @@ func TestExtractedMaps(t *testing.T) {
 	DBPath, once, store = filepath.Join(t.TempDir(), "moto.db"), sync.Once{}, nil // a fresh database
 	MapDir = t.TempDir()
 	defer func(d string) { MapDir = d }("motoheroz/maps")
-	want := map[int][]byte{31: bytes.Repeat([]byte{7}, 100), 77: bytes.Repeat([]byte{9}, 80)}
+	level := func(world byte) []byte {
+		return append([]byte{1, 3, 5, 0, 0, 0xf2, 0, 0, 0, 0, 0, 1, world}, make([]byte, 90)...)
+	}
+	want := map[int][]byte{31: level(0), 77: level(3)}
+	// A map from an older extraction (no level header) is not sent.
+	if err := os.WriteFile(filepath.Join(MapDir, "0060.bin"), bytes.Repeat([]byte{9}, 80), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	for id, b := range want {
 		if err := os.WriteFile(filepath.Join(MapDir, fmt.Sprintf("%04d.bin", id)), b, 0o644); err != nil {
 			t.Fatal(err)

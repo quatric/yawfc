@@ -52,8 +52,9 @@ You will need:
 9. MotoHeroz (WiiWare) talks to its own server at `https://gs1.motoheroz.com:7003/BrServer/` (`moto/`): point that
    host here and forward TCP 7003 to the NAS HTTPS port. The game skips certificate checks, so any certificate the
    NAS has loaded works. Daily events race on the game's own tracks; scores and ghosts go in `motoheroz/motoheroz.db`.
-   The game asks the server for each event's level, so extract the maps from your copy once, `python3 tools/moto_maps.py
-   <MotoHeroz>.wad motoheroz/maps --common-key common-key.bin`; without them every event is an empty blue level. A
+   The game asks the server for each event's level (the track's own `datapack/gen/tile/map/NNNN.bin`), so extract the
+   119 track levels from your copy once, `python3 tools/moto_maps.py <MotoHeroz>.wad motoheroz/maps --common-key
+   common-key.bin` (about 11 MB); without them every event is an empty blue level. A
    NoSSL-patched disc speaks plain HTTP, which the HTTPS port also accepts.
 10. Raving Rabbids: Travel in Time (Wii) asks `onlineconfigservice.ubi.com` (plain HTTP) for its Rendez-Vous server,
    which listens on UDP 21170 and 21171: point that host here and open those ports. Login works; its friends and

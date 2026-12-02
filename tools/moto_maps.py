@@ -1,16 +1,17 @@
-"""Extract MotoHeroz's track maps from the game's own data, for the server's online events.
+"""Extract MotoHeroz's track levels from the game's own data, for the server's online events.
 
-The game asks the server for the level of every online event and shows an empty one (a blue screen with a
-timer) when it gets none, so the server sends the map of the event's track. Those maps are the game's, so they
-are not in this repository: run this once on your copy and put the output folder next to wwfc as motoheroz/maps/.
+An online event races on track id N (below 5000): the game asks the server for that level and loads the reply in
+place of datapack/gen/tile/map/%04u.bin, so the server must send the game's own file (the game shows an empty
+blue level with a timer otherwise). Those files are the game's, so they are not in this repository: run this once
+on your copy and put the output folder next to wwfc as motoheroz/maps/.
 
     python3 tools/moto_maps.py "MotoHeroz (USA) (WiiWare).wad" motoheroz/maps --common-key common-key.bin
     python3 tools/moto_maps.py 00000002.app motoheroz/maps          (a WAD's already unpacked big content)
 
-content.dat is a pack: u32 1000, u32 count, u32 12, then count x (u32 size, u32 offset, u32 checksum), then the
+content.dat is a pack: u32 1000, u32 count, u32 12, then count x (u32 size, u32 offset, u32 name hash), then the
 entries at 12 + 12 * count + offset, each one u32 stored length, 01 or 00, DE C0 DE, and the data (zlib if the
-flag is 1). Entries have no names; the track maps sit at their track id (30-49, 52-72, 77-96 and a few more),
-small files that start with a big-endian u32 size and a u32 offset.
+flag is 1). The name hash is the game's own (name_hash below). A level starts with 01 03 (version 1, 3), then
+chunks; byte 12 is its world.
 """
 import argparse
 import os
@@ -18,8 +19,20 @@ import struct
 import sys
 import zlib
 
-MAP_IDS = range(22, 100)
-MAX_MAP = 1024  # the real maps are 80-660 bytes; everything bigger in that range is a model or a texture
+LEVEL = "datapack/gen/tile/map/%04u.bin"
+LEVEL_IDS = range(5000)  # ids from 5000 up are the online level itself
+
+
+def name_hash(name):
+    """The pack's hash of a file name: sum of each signed byte times a multiply-with-carry sequence seeded with
+    the name's length."""
+    s = name.encode()
+    m, h = len(s), 0
+    for i, c in enumerate(s):
+        h = (h + m * (c - 256 if c > 127 else c)) & 0xFFFFFFFF
+        if i + 1 < len(s):
+            m = ((m >> 16) + (m & 0xFFFF) * 18000) & 0xFFFFFFFF
+    return h
 
 
 def u8_file(b, name):
@@ -35,24 +48,28 @@ def u8_file(b, name):
     raise KeyError(name)
 
 
-def entries(pack):
-    """Every entry of a content pack, decoded, in index order."""
+def files(pack):
+    """{name hash: decoded data} for every entry of a content pack."""
     magic, n, stride = struct.unpack_from(">III", pack, 0)
     if magic != 1000 or stride != 12:
         raise ValueError("not a MotoHeroz content pack")
     base = 12 + 12 * n
+    out = {}
     for i in range(n):
-        _, off, _ = struct.unpack_from(">III", pack, 12 + 12 * i)
+        _, off, h = struct.unpack_from(">III", pack, 12 + 12 * i)
         p = base + off
         length = struct.unpack_from(">I", pack, p)[0]
         data = pack[p + 8:p + 4 + length]
-        yield zlib.decompressobj().decompress(data) if pack[p + 4] == 1 else data
+        out[h] = zlib.decompressobj().decompress(data) if pack[p + 4] == 1 else data
+    return out
 
 
-def maps(pack):
-    """(track id, map) for the entries that look like track maps."""
-    for i, data in enumerate(entries(pack)):
-        if i in MAP_IDS and 8 <= len(data) <= MAX_MAP and struct.unpack_from(">I", data, 0)[0] > len(data):
+def levels(pack):
+    """(track id, level) for every track level in the pack."""
+    by_hash = files(pack)
+    for i in LEVEL_IDS:
+        data = by_hash.get(name_hash(LEVEL % i))
+        if data is not None and data[:2] == b"\x01\x03":
             yield i, data
 
 
@@ -80,11 +97,11 @@ def main():
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     n = 0
-    for i, data in maps(content_of(a.src, a.common_key)):
+    for i, data in levels(content_of(a.src, a.common_key)):
         with open(os.path.join(a.out, "%04d.bin" % i), "wb") as f:
             f.write(data)
         n += 1
-    print("wrote %d track maps to %s" % (n, a.out))
+    print("wrote %d track levels to %s" % (n, a.out))
 
 
 if __name__ == "__main__":
