@@ -28,13 +28,14 @@ var places = []struct {
 	{"Cape Town", -33.92, 18.42}, {"Moscow", 55.76, 37.62}, {"Vancouver", 49.28, -123.12}, {"Mumbai", 19.08, 72.88},
 }
 
-// MapDir holds the track maps tools/moto_maps.py extracts from the game (<track id>.bin).
+// MapDir holds the track levels tools/moto_maps.py extracts from the game (<track id>.bin).
 var MapDir = "motoheroz/maps"
 
-// mapFile returns the extracted map of a track.
+// mapFile returns the extracted level of a track. The game rejects anything that does not start with its level
+// header (version 1, then 3), which older extractions did not.
 func mapFile(id int) ([]byte, bool) {
 	b, err := os.ReadFile(filepath.Join(MapDir, fmt.Sprintf("%04d.bin", id)))
-	return b, err == nil && len(b) > 0
+	return b, err == nil && len(b) > 12 && b[0] == 1 && b[1] == 3
 }
 
 // usableTracks is the tracks with an extracted map, or every track when none were extracted (the game then gets

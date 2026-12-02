@@ -415,8 +415,10 @@ func validGhost(g []byte) bool {
 func (q *request) binary(cmd string) error {
 	switch cmd {
 	case "0":
-		// The game asks for the level of every event. Its map is the extracted one, or a small valid stand-in
-		// (an empty level) without it. Reply: u32 size, 4 header bytes (the world first), zlib data.
+		// The game asks for the level of every event and loads it in place of the track's own
+		// datapack/gen/tile/map/%04u.bin, so this is that file, extracted by tools/moto_maps.py. Without it the
+		// game draws an empty level. Reply: u32 size (at most 256 KiB), 4 bytes the game hands its listeners
+		// (the world first), zlib data.
 		ev, ok := running(int(q.qint("eid")))
 		if !ok {
 			q.reply(typeFail, 0)

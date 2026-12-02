@@ -2,15 +2,19 @@
 import struct
 import zlib
 
-from moto_maps import entries, maps, u8_file
+from moto_maps import LEVEL, levels, name_hash, u8_file
+
+# The USA content.dat lists datapack/ancestorframes.bin first, under this hash.
+assert name_hash("datapack/ancestorframes.bin") == 0x3D9C144C
+assert name_hash("ab") == (2 * 97 + 36000 * 98) & 0xFFFFFFFF
 
 
 def pack(items):
-    """A content pack of (stored raw?, data) entries."""
+    """A content pack of (name, stored raw?, data) entries."""
     body, index = b"", b""
-    for raw, data in items:
+    for name, raw, data in items:
         blob = data if raw else zlib.compress(data)
-        index += struct.pack(">III", len(data), len(body), 0)
+        index += struct.pack(">III", len(data), len(body), name_hash(name))
         body += struct.pack(">I", len(blob) + 4) + bytes([0 if raw else 1]) + b"\xde\xc0\xde" + blob
     return struct.pack(">III", 1000, len(items), 12) + index + body
 
@@ -22,10 +26,10 @@ def u8(name, data):
         + nodes + names + data
 
 
-small = struct.pack(">II", 0x678, 0x6BD0) + bytes(60)
-items = [(True, bytes(5000))] * 30 + [(True, small), (False, small), (False, bytes(5000)), (True, small)]
-p = pack(items)
-assert [len(e) for e in entries(p)][30:] == [len(small), len(small), 5000, len(small)]
-assert [i for i, _ in maps(p)] == [30, 31, 33], "entries of a map's size and header at ids 22-99"
+level = b"\x01\x03" + bytes(10) + b"\x02" + bytes(100)
+p = pack([("datapack/g3d/hero.brres", True, bytes(500)), (LEVEL % 31, False, level), (LEVEL % 60, True, level),
+          (LEVEL % 7, True, b"not a level")])
+assert [i for i, _ in levels(p)] == [31, 60], "levels found by name, other files skipped"
+assert dict(levels(p))[31] == level
 assert u8_file(u8("content.dat", p), "content.dat") == p
 print("ok")
