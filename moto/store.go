@@ -25,6 +25,7 @@ create table if not exists scores (
 	score integer not null, time integer not null, icol integer not null, iuse integer not null,
 	ghost blob, created integer not null,
 	unique (eid, plid));
+create table if not exists leagues (name text primary key, pass text not null);
 create index if not exists scores_eid on scores (eid, score desc);
 `
 
@@ -44,6 +45,14 @@ func Open(path string) (*Store, error) {
 	db.SetMaxOpenConns(1)
 	if _, err := db.Exec(schema); err != nil {
 		return nil, err
+	}
+	// A league is a name and password that several players join. Earlier versions kept one account per name.
+	if _, err := db.Exec(`alter table players add column league text`); err == nil {
+		_, err = db.Exec(`insert or ignore into leagues select name, pass from players where name is not null;
+			update players set league = name`)
+		if err != nil {
+			return nil, err
+		}
 	}
 	s := &Store{db: db}
 	// The session key survives restarts so service tokens and session ids stay valid.
@@ -76,66 +85,57 @@ func (s *Store) player(userID uint64, slot int, call string) (*player, error) {
 		return nil, err
 	}
 	p := &player{}
-	err = s.db.QueryRow(`select plid, call, name, pass from players where userid = ? and slot = ?`, int64(userID), slot).
+	err = s.db.QueryRow(`select p.plid, p.call, p.league, l.pass from players p left join leagues l on l.name = p.league where p.userid = ? and p.slot = ?`, int64(userID), slot).
 		Scan(&p.PLID, &p.Call, &p.Name, &p.Pass)
 	return p, err
 }
 
 func (s *Store) playerByID(plid int64) (*player, error) {
 	p := &player{}
-	err := s.db.QueryRow(`select plid, call, name, pass from players where plid = ?`, plid).Scan(&p.PLID, &p.Call, &p.Name, &p.Pass)
+	err := s.db.QueryRow(`select p.plid, p.call, p.league, l.pass from players p left join leagues l on l.name = p.league where p.plid = ?`, plid).Scan(&p.PLID, &p.Call, &p.Name, &p.Pass)
 	return p, err
 }
 
 var errTaken = errors.New("name taken")
 
-// register gives the player an online name and password (cmd 13).
+// register creates the league (cmd 13) and puts the player in it. A league that exists is joined if the password
+// matches, so asking twice is harmless.
 func (s *Store) register(plid int64, name, pass string) error {
-	var other int64
-	err := s.db.QueryRow(`select plid from players where name = ?`, name).Scan(&other)
-	if err == nil && other != plid {
+	var stored string
+	err := s.db.QueryRow(`select pass from leagues where name = ?`, name).Scan(&stored)
+	if err == nil && stored != pass {
 		return errTaken
 	}
-	_, err = s.db.Exec(`update players set name = ?, pass = ? where plid = ?`, name, pass, plid)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if _, err = s.db.Exec(`insert or ignore into leagues (name, pass) values (?, ?)`, name, pass); err != nil {
+		return err
+	}
+	_, err = s.db.Exec(`update players set league = ? where plid = ?`, name, plid)
 	return err
 }
 
-// login moves an existing online name onto this profile (cmd 14), keeping its scores.
+// login joins an existing league (cmd 14); a wrong name or password reports false.
 func (s *Store) login(plid int64, name, pass string) (bool, error) {
-	var other int64
-	var stored string
-	err := s.db.QueryRow(`select plid, pass from players where name = ?`, name).Scan(&other, &stored)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && stored != pass) {
-		return false, nil
-	}
-	if err != nil || other == plid {
-		return err == nil, err
-	}
-	tx, err := s.db.Begin()
+	res, err := s.db.Exec(`update players set league = ? where plid = ? and exists
+		(select 1 from leagues where name = ? and pass = ?)`, name, plid, name, pass)
 	if err != nil {
 		return false, err
 	}
-	defer tx.Rollback()
-	// The account's scores move over, except where this profile already has one for the same event.
-	for _, q := range []struct {
-		sql  string
-		args []any
-	}{
-		{`delete from scores where plid = ? and eid in (select eid from scores where plid = ?)`, []any{other, plid}},
-		{`update scores set plid = ? where plid = ?`, []any{plid, other}},
-		{`update players set name = null, pass = null where plid = ?`, []any{other}},
-		{`update players set name = ?, pass = ? where plid = ?`, []any{name, pass, plid}},
-	} {
-		if _, err := tx.Exec(q.sql, q.args...); err != nil {
-			return false, err
-		}
-	}
-	return true, tx.Commit()
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 func (s *Store) logout(plid int64) error {
-	_, err := s.db.Exec(`update players set name = null, pass = null where plid = ?`, plid)
+	_, err := s.db.Exec(`update players set league = null where plid = ?`, plid)
 	return err
+}
+
+// members counts the players in a league.
+func (s *Store) members(name string) (n int, err error) {
+	err = s.db.QueryRow(`select count(*) from players where league = ?`, name).Scan(&n)
+	return
 }
 
 type score struct {

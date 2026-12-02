@@ -288,7 +288,11 @@ func (q *request) service(cmd string) error {
 			q.reply(typ, obj{"errr": 1})
 			return nil
 		}
-		q.reply(typ, obj{"errr": 0, "name": name, "pass": pass, "coun": 0})
+		n, err := q.s.members(name)
+		if err != nil {
+			return err
+		}
+		q.reply(typ, obj{"errr": 0, "name": name, "pass": pass, "coun": n})
 	case "15":
 		if err := q.s.logout(q.p.PLID); err != nil {
 			return err
@@ -310,7 +314,11 @@ func (q *request) events() error {
 	}
 	acct := obj{"coun": 0}
 	if q.p.Name.Valid {
-		acct["name"], acct["pass"] = q.p.Name.String, q.p.Pass.String
+		n, err := q.s.members(q.p.Name.String)
+		if err != nil {
+			return err
+		}
+		acct["name"], acct["pass"], acct["coun"] = q.p.Name.String, q.p.Pass.String, n
 	}
 	out := []any{acct, stats}
 	now := time.Now()

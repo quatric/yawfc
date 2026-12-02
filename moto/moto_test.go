@@ -149,7 +149,12 @@ func TestBrServer(t *testing.T) {
 	}
 	m, _ = post(t, sess(tokB)+"cmd=13&name=alice&passwd=x", nil)
 	if msg(t, m, "msg15", &acct); acct.Errr == 0 {
-		t.Fatal("a taken name registered twice")
+		t.Fatal("a league was taken over with another password")
+	}
+	m, _ = post(t, sess(tokB)+"cmd=14&name=alice&passwd=pw", nil)
+	var joined struct{ Errr, Coun int }
+	if msg(t, m, "msg16", &joined); joined.Errr != 0 || joined.Coun != 2 {
+		t.Fatalf("join %s", m["msg16"])
 	}
 	m, _ = post(t, sess(tokB)+"cmd=14&name=alice&passwd=wrong", nil)
 	if msg(t, m, "msg16", &acct); acct.Errr == 0 {
