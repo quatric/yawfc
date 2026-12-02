@@ -39,6 +39,7 @@ var devSakePath = regexp.MustCompile(`^/[^/]+(/Sake(?:Storage|File)Server/.*)$`)
 var hostMuxes = map[*regexp.Regexp]http.Handler{
 	regexp.MustCompile(`^(nas|naswii)\.`):                         authMux,
 	regexp.MustCompile(`^dls1\.`):                                 dlsMux,
+	regexp.MustCompile(`^wf001\.wifi\.square-enix\.com(:\d+)?$`):  dlsMux, // Dragon Quest IX's own DLS1 host
 	regexp.MustCompile(`^axing\.nintendowifi\.net(:\d+)?$`):       http.HandlerFunc(handleAxing),
 	regexp.MustCompile(`^gs1\.motoheroz\.com(:\d+)?$`):            http.HandlerFunc(moto.Handler),
 	regexp.MustCompile(`^bbxserver\.ea\.com(:\d+)?$`):             http.HandlerFunc(boomblox.Handler),

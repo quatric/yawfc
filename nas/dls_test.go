@@ -115,3 +115,22 @@ func TestDLS1GTIClub(t *testing.T) {
 		}
 	}
 }
+
+// Dragon Quest IX asks wf001.wifi.square-enix.com for its DLS1 downloads instead of dls1.nintendowifi.net.
+func TestDLS1SquareEnixHost(t *testing.T) {
+	dlsMux.HandleFunc("/download", handleDownloadEndpoint) // StartServer does this at runtime
+	t.Chdir(t.TempDir())
+	dir := filepath.Join(dlcDir, "YDQE")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.WriteFile(filepath.Join(dir, "q.bin"), []byte("Q"), 0o644)
+	form := url.Values{"action": {common.Base64DwcEncoding.EncodeToString([]byte("count"))}, "gamecd": {common.Base64DwcEncoding.EncodeToString([]byte("YDQE"))}}
+	r := httptest.NewRequest("POST", "http://wf001.wifi.square-enix.com/download", strings.NewReader(form.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	handleRequest(w, r)
+	if w.Code != 200 || w.Body.String() != "1" {
+		t.Errorf("%d %q, want 200 \"1\"", w.Code, w.Body.String())
+	}
+}
