@@ -154,9 +154,8 @@
           <route gamecd="RJA" dns="67.222.156.250" />
           <!-- Rock Band 3 (GoCentral) -->
           <route gamecd="SZB" dns="45.33.44.103" />
-          <!-- Call of Duty: Black Ops (codn.live) and Modern Warfare 3 (codw.online): fill in their DNS servers -->
-          <!-- <route gamecd="SC7" dns="" /> -->
-          <!-- <route gamecd="SM8" dns="" /> -->
+          <!-- Call of Duty: Black Ops (codn.live) and Modern Warfare 3 (codw.online) have their own revivals that need no
+               DNS and no route here -->
      </gameRoutes>
 
      <!--
