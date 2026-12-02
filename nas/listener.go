@@ -104,8 +104,24 @@ func (l *tlsListener) acceptLoop() {
 		}
 
 		go func() {
+			pc := withProxyHeader(conn)
+			// A NoSSL-patched game speaks plain HTTP to the same host and port; a request starts with an upper-case
+			// method letter, a TLS (0x16) or SSLv2-style (0x80) hello never does.
+			if b, err := pc.r.Peek(1); err == nil && b[0] >= 'A' && b[0] <= 'Z' {
+				pr, pw := io.Pipe()
+				go func() {
+					if err := filterDuplicateHost(pw, pc.r); err != nil {
+						_ = pw.CloseWithError(err)
+						return
+					}
+					_, err := io.Copy(pw, pc.r)
+					_ = pw.CloseWithError(err)
+				}()
+				l.ready <- &nasInConn{Conn: pc, in: pr, remote: pc.RemoteAddr()}
+				return
+			}
 			tlsConn := tlsConnection{
-				Conn: withProxyHeader(conn),
+				Conn: pc,
 			}
 
 			// Do the crypto handshake here, before this connection is ever handed to net/http's
