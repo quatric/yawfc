@@ -448,3 +448,63 @@ Hosts: `mdc-web-tomcat17.ubisoft.org`
 |---|---|---|---|---|---|
 | wii | NCIS - Based on the TV Series | 1 |  |  |  |
 
+## Second pass: games the first filter missed
+
+The first pass dropped hosts that did not look like a game server. Re-reading every host in the dumps (minus certificate, middleware and
+website noise) adds these. Same caveat: a hostname is a lead, not proof the game still talks to it.
+
+| Platform | Game | Host(s) |
+|---|---|---|
+| wii | Boom Blox Bash Party (level sharing; also uses WFC) | `bbxserver.foci.com` |
+| wii | Line Rider Freestyle / Line Rider 2: Unbound | `wii.linerider.com` |
+| ds | Line Rider Freestyle / Line Rider 2: Unbound | `ds.linerider.com` |
+| ds | TouchMaster / TouchMaster Connect / TouchMaster 4 Connect | `ds.touchmastergame.com`, `secure.touchmasterconnect.com` |
+| ds | N+ | `nplus.prod.silverbirchstudios.com` |
+| wii | NBA 2K10 / NBA 2K11 | `nba2k10wii.2ksports.com` |
+| wii | NHL 2K10 / NHL 2K11 | `nhl2k10wii.2ksports.com` |
+| wii | UFC Personal Trainer | `ufctma2.heavy-iron.com` |
+| wii | Greg Hastings Paintball 2 / Wild Earth: African Safari | `redirect.superxstudios.com`, `update.superxstudios.com` |
+| wii | LEGO Batman 2 / Harry Potter Years 5-7 / Pirates of the Caribbean / The Lord of the Rings | `ukknulp-iportal.intl.warnerbros.com` |
+| wii | U-Sing / U-Sing 2 (song downloads) | `usingdownload.mindscape.com` |
+| wii | Jikkyou Powerful Pro Yakyuu Wii (2012) | `pawa14auth.pawapuro.konami.jp`, `pawa14gm.pawapuro.konami.jp` |
+| wii | Tales of Graces (Japan) | `tog.talesweb.com`, `tog-confirm.talesweb.com`, `namco-talesstudio.co.jp` |
+| wii | Monster Hunter G / 3 tri- / Tri | `mmh-t1-opn01..04.mmh-service.capcom.co.jp` |
+| wii | Minna no Theater Wii | `wii.theaterwii.jp` |
+| wiiware | MotoHeroz (already in yawfc) | `gs1.motoheroz.com` |
+| wii | Guitar Hero (Aerosmith, III, World Tour, Metallica, Greatest Hits, Van Halen) | `iface.*.guitarhero.com`, `iface.vanhalen.aghq.net`, `gh4-wii-*.mmp3.demonware.net` |
+| wii | DJ Hero / DJ Hero 2 | `djhero*.mmp3.demonware.net` |
+| wii | GoldenEye 007 / 007 Blood Stone / Quantum of Solace | `jb*.mmp3.demonware.net` |
+| wii | Call of Duty: Modern Warfare 3 / Black Ops | `mw3-*.demonware.net`, `cod7-wii-*.demonware.net` |
+| wii | Cabela's Big Game Hunter 2012, Top Shot Arcade, Skylanders (Spyro, Giants, Swap Force, Trap Team, SuperChargers) | `*.prod.demonware.net`, `*.live.demonware.net` |
+| ds | Shiren 4 and 5 (DS) | `fds3.chunsoft.co.jp`, `shiren5.chunsoft.co.jp` |
+| ds | Katekyoo Hitman Reborn! DS | `ds.takaratomy.co.jp` |
+| ds | Quiz Magic Academy DS | `www.konami.jp` |
+| ds | Sankei Sports Wi-Fi Baken Yosou Ryoku Training: Umania | `umania.umanity.jp` |
+| ds | Gaitame Baibai Trainer: Kabutore FX | `trade.virtualfx.jp`, `stg2.virtualfx.jp` |
+| ds | Moshi Monsters: Katsuma Unleashed | `www.moshimonsters.com` |
+| ds | Konductra | `secure.konductra.com` |
+| wii | Winning Post World / 2010 | `www.gamecity.ne.jp` |
+| wii | Takt of Magic | `taito.co.jp` |
+| dsiware | Flipnote Studio / Ugoku Memochou | `*.hatena.ne.jp`, `flipnote.hatena.com` |
+| dsiware | Nintendo 3DS Transfer Tool, iQue DSi Shop | `t.shop.shenqudigital.com` |
+
+## Revival status (checked December 2026)
+
+Method: each of the 155 hosts above was resolved against Wiimmfi (`178.62.43.212`), AltWFC (`172.104.88.237`), Sudomemo (`104.248.0.110`),
+the Call of Duty revival (`67.222.156.250`) and DIY-Fi (`3.22.166.69`), and compared with public DNS. A revival that serves a host answers with
+its own address; the others just forward. WiiLink WFC and the Rock Band 3 DNS did not answer, so they are not covered. A public name that
+resolves is not proof the server works (`wf001.wifi.square-enix.com` still resolves, but nothing listens on 80/443).
+
+| Server | Games | Revival found |
+|---|---|---|
+| `*.pokemon-gl.com` | Pokemon Black/White, Black 2/White 2 (24 builds) | Wiimmfi and AltWFC DNS both point it at their own servers (Dream World restoration is also a Project Pokemon effort) |
+| `*.hatena.ne.jp`, `flipnote.hatena.com` | Flipnote Studio, Ugoku Memochou | Sudomemo (and Wiimmfi DNS) |
+| CoD4 Reflex / World at War hosts + `stun.*.demonware.net` | Call of Duty: World at War, Modern Warfare Reflex | CoD revival DNS (already a `gameRoutes` entry) |
+| `bbxserver.foci.com` | Boom Blox Bash Party | Experimental fan server, `geigerowl/bbxserver` (needs a WFC replacement too); no host is hijacked by any DNS above |
+| Capcom `mmh-service` | Monster Hunter G, 3 tri-, Tri | MH3SP (`sepalani/MH3SP`), DNS based, incomplete |
+| `gs1.motoheroz.com` | MotoHeroz | yawfc (`moto/`) |
+| `*.demonware.net` other than CoD4/WaW | Black Ops, MW3, Skylanders, Guitar Hero, DJ Hero, GoldenEye, Cabela's, Top Shot Arcade | none of the DNS servers above answers them; a Black Ops / MW3 revival exists per `config_example.xml` but its DNS is unknown |
+| everything else | Square Enix `wf001`, Sega `segaonline.jp`, Chunsoft, Club Penguin, Transformers, Tony Hawk, Ubisoft, EA (FIFA, Tiger Woods), Konami, Namco, 2K, Warner, TouchMaster, Line Rider, N+, ... | none found |
+
+Hosts ending `.online` / `.live` (`nutmeg.online`, `gosredirector.online`, `0006.online`, `net.online`, `spyro-wii-auth.live`, `top-shot-arcade-wii-*.live`)
+do not resolve publicly or on any revival above; they look like strings patched in by someone, but I found no running server behind them.
