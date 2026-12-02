@@ -507,6 +507,13 @@ func searchForRecords(moduleName string, profileId uint32, gameInfo common.GameI
 				SearchForRecordsResult: ResultDatabaseUnavailable,
 			}}
 		}
+
+		// Band Brothers DX never creates its own bbdx_info record; the original backend provisioned one per console.
+		if len(records) == 0 && isBandBros(gameInfo.Name) && request.TableID == "bbdx_info" {
+			if _, err := db.InsertSakeRecord(defaultBandBrosInfo(gameInfo.GameID, int32(profileId), request.Filter)); err == nil {
+				records, _ = db.GetSakeRecords(gameInfo.GameID, ownerIds, request.TableID, nil, request.Fields.String, request.Filter)
+			}
+		}
 	}
 
 	// Sort the records now. TODO: This can be done more effectively in the database query.
