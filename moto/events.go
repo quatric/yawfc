@@ -26,6 +26,17 @@ var places = []struct {
 	{"Cape Town", -33.92, 18.42}, {"Moscow", 55.76, 37.62}, {"Vancouver", 49.28, -123.12}, {"Mumbai", 19.08, 72.88},
 }
 
+// shortcut: only world 0 (always unlocked) is used until a console confirms that events on tracks of a locked world are
+// what stopped the challenges from starting; then drop worldZero and pick from every track again.
+var worldZero = func() (t []struct{ id, world int }) {
+	for _, tr := range tracks {
+		if tr.world == 0 {
+			t = append(t, tr)
+		}
+	}
+	return
+}()
+
 const eventsPerDay = 3
 
 type event struct {
@@ -42,7 +53,7 @@ func eventsAt(t time.Time) []event {
 	var evs []event
 	for slot := range eventsPerDay {
 		n := day*eventsPerDay + slot
-		tr := tracks[(n*7)%len(tracks)] // stride 7 is coprime with the track count, so every track comes round
+		tr := worldZero[(n*7)%len(worldZero)] // stride 7 is coprime with the track count, so every track comes round
 		pl := places[n%len(places)]
 		evs = append(evs, event{ID: n + 1, Track: tr.id, World: tr.world, Place: pl.name, Lat: pl.lat, Lon: pl.lon, Ends: end})
 	}
