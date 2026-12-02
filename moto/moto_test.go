@@ -5,13 +5,17 @@ import (
 	"compress/zlib"
 	"encoding/binary"
 	"encoding/json"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 // post sends a request the way the game builds it and returns the decoded "JSO" reply or the "BIN" payload.
@@ -174,3 +178,31 @@ func TestBrServer(t *testing.T) {
 }
 
 func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
+
+// With maps extracted by tools/moto_maps.py the events use those tracks and the level request returns the map.
+func TestExtractedMaps(t *testing.T) {
+	DBPath, once, store = filepath.Join(t.TempDir(), "moto.db"), sync.Once{}, nil // a fresh database
+	MapDir = t.TempDir()
+	defer func(d string) { MapDir = d }("motoheroz/maps")
+	want := map[int][]byte{31: bytes.Repeat([]byte{7}, 100), 77: bytes.Repeat([]byte{9}, 80)}
+	for id, b := range want {
+		if err := os.WriteFile(filepath.Join(MapDir, fmt.Sprintf("%04d.bin", id)), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tok := ServiceToken(5)
+	for _, ev := range eventsAt(time.Now()) {
+		if _, ok := want[ev.Track]; !ok {
+			t.Fatalf("%s uses a track without a map", ev)
+		}
+		_, bin := post(t, "https://gs1.motoheroz.com:7003/BrServer/BrBinaryService;jsessionid="+tok+"?id2=0&token="+tok+"&cmd=0&eid="+itoa(ev.ID), nil)
+		zr, err := zlib.NewReader(bytes.NewReader(bin[8:]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := io.ReadAll(zr)
+		if !bytes.Equal(raw, want[ev.Track]) || int(binary.BigEndian.Uint32(bin)) != len(raw) || int(bin[4]) != ev.World {
+			t.Fatalf("%s: level %x", ev, bin)
+		}
+	}
+}
