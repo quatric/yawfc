@@ -120,6 +120,7 @@ func handleDownloadEndpoint(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply = data
+		logging.Info(moduleName, "DLS1 sending", aurora.Cyan(name), "(", len(data), "bytes )")
 		w.Header().Set("Content-Type", "application/x-dsdl")
 		w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
 	default:
