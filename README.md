@@ -12,6 +12,7 @@ Currently this covers the online modes of:
 |---|---|---|---|
 | And-Kensaku | Wii | English quiz update over DLS1: the blog quiz and "which gets more hits?" quiz with US search data ([`tools/andkensaku_dls.py`](tools/andkensaku_dls.py)) | ✅ Tested, working |
 | Animal Crossing: Wild World | DS | Nintendo's letters | ✅ Tested, working |
+| Boom Blox Bash Party | Wii | Level sharing: publish, search, download, rate and report levels ([`boomblox/`](boomblox/), a Go port of geigerowl's [bbxserver](https://github.com/geigerowl/bbxserver), GPL-3.0) | ⚠️ Implemented, not tested on a console |
 | Fishing Resort | Wii | Ten bonus fish unlocked over DLS1 (`dlc/RVL-S22J/`, one file name per fish; USA and Japanese discs) | ⚠️ Untested on hardware |
 | Mario vs. Donkey Kong: March of the Minis | DS | Level sharing | ✅ Tested, working |
 | Mario vs. Donkey Kong: Mini-Land Mayhem! | DS | Level sharing | ✅ Tested, working |
@@ -66,10 +67,16 @@ You will need:
    GTI Club Supermini Festa! (`RVL-SGIJ`) only reads the list; `dlc/RVL-SGIJ/` announces `DL_JPN_00`-`DL_JPN_15` for each region
    (a guess, untested on hardware). WarioWare: D.I.Y. Showcase (`RVL-WA4E`, `RVL-WA4J`, `RVL-WA4P`) DLS1 requests go to DIY-Fi
    (`3.22.166.69`) instead of Billy's server.
+13. Boom Blox Bash Party (Wii) talks to `bbxserver.ea.com` (`boomblox/`): point that host here (and, behind `l4front`, forward 443
+   and 32223 like bbxserver's nginx example). The game's own TLS is SSLv3 with RC4, which Go cannot serve, so the disc needs the
+   NoSSL patch (WfcPatcher's default NoSSL mode, or the Fix94 NoSSL Gecko code) and, if it still refuses, a code that defeats its
+   certificate check; both are listed in bbxserver's `Notes/bbxserver_connect.txt`. Levels are stored in `boomblox/boomblox.db`.
+   Consoles are told apart by address, as EA's server did, so players behind one IP rely on their source ports being close together.
+   Three players reporting a level hide it from searches.
 
 ## License
 AGPL-3.0, the same as the upstream WiiLink WFC server. See `LICENSE`.
-`pmdungeon/` is GPL-3.0 (by irdkwia); see `pmdungeon/LICENSE`.
+`pmdungeon/` is GPL-3.0 (by irdkwia); see `pmdungeon/LICENSE`. `boomblox/` is GPL-3.0 (port of geigerowl's bbxserver); see `boomblox/LICENSE`.
 
 ## Contact
 

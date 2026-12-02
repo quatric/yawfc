@@ -455,7 +455,7 @@ website noise) adds these. Same caveat: a hostname is a lead, not proof the game
 
 | Platform | Game | Host(s) |
 |---|---|---|
-| wii | Boom Blox Bash Party (level sharing; also uses WFC) | `bbxserver.foci.com` |
+| wii | Boom Blox Bash Party (level sharing; also uses WFC) | `bbxserver.ea.com`, `bbxserver.foci.com` |
 | wii | Line Rider Freestyle / Line Rider 2: Unbound | `wii.linerider.com` |
 | ds | Line Rider Freestyle / Line Rider 2: Unbound | `ds.linerider.com` |
 | ds | TouchMaster / TouchMaster Connect / TouchMaster 4 Connect | `ds.touchmastergame.com`, `secure.touchmasterconnect.com` |
@@ -492,18 +492,19 @@ website noise) adds these. Same caveat: a hostname is a lead, not proof the game
 
 Method: each of the 155 hosts above was resolved against Wiimmfi (`178.62.43.212`), AltWFC (`172.104.88.237`), Sudomemo (`104.248.0.110`),
 the Call of Duty revival (`67.222.156.250`) and DIY-Fi (`3.22.166.69`), and compared with public DNS. A revival that serves a host answers with
-its own address; the others just forward. WiiLink WFC and the Rock Band 3 DNS did not answer, so they are not covered. A public name that
+its own address; the others just forward. A revival that needs no DNS (Black Ops, MW3) cannot show up this way. WiiLink WFC and the Rock Band 3 DNS did not answer, so they are not covered. A public name that
 resolves is not proof the server works (`wf001.wifi.square-enix.com` still resolves, but nothing listens on 80/443).
 
 | Server | Games | Revival found |
 |---|---|---|
 | `*.pokemon-gl.com` | Pokemon Black/White, Black 2/White 2 (24 builds) | Wiimmfi and AltWFC DNS both point it at their own servers (Dream World restoration is also a Project Pokemon effort) |
 | `*.hatena.ne.jp`, `flipnote.hatena.com` | Flipnote Studio, Ugoku Memochou | Sudomemo (and Wiimmfi DNS) |
-| CoD4 Reflex / World at War hosts + `stun.*.demonware.net` | Call of Duty: World at War, Modern Warfare Reflex | CoD revival DNS (already a `gameRoutes` entry) |
-| `bbxserver.foci.com` | Boom Blox Bash Party | Experimental fan server, `geigerowl/bbxserver` (needs a WFC replacement too); no host is hijacked by any DNS above |
+| Demonware, Call of Duty | Call of Duty: World at War, Modern Warfare Reflex Edition | Other people's revival; needs its DNS (`67.222.156.250`, already a `gameRoutes` entry) |
+| Demonware, Call of Duty | Call of Duty: Black Ops, Modern Warfare 3 | Other people's revivals (codn.live, codw.online) that need no DNS, so no route is needed |
+| `bbxserver.ea.com` (`bbxserver.foci.com` is the test host) | Boom Blox Bash Party | yawfc (`boomblox/`, a Go port of geigerowl's `bbxserver`); no host is hijacked by any DNS above |
 | Capcom `mmh-service` | Monster Hunter G, 3 tri-, Tri | MH3SP (`sepalani/MH3SP`), DNS based, incomplete |
 | `gs1.motoheroz.com` | MotoHeroz | yawfc (`moto/`) |
-| `*.demonware.net` other than CoD4/WaW | Black Ops, MW3, Skylanders, Guitar Hero, DJ Hero, GoldenEye, Cabela's, Top Shot Arcade | none of the DNS servers above answers them; a Black Ops / MW3 revival exists per `config_example.xml` but its DNS is unknown |
+| `*.demonware.net`, not Call of Duty | Skylanders, Guitar Hero, DJ Hero, GoldenEye, Cabela's, Top Shot Arcade | none of the DNS servers above answers them |
 | everything else | Square Enix `wf001`, Sega `segaonline.jp`, Chunsoft, Club Penguin, Transformers, Tony Hawk, Ubisoft, EA (FIFA, Tiger Woods), Konami, Namco, 2K, Warner, TouchMaster, Line Rider, N+, ... | none found |
 
 Hosts ending `.online` / `.live` (`nutmeg.online`, `gosredirector.online`, `0006.online`, `net.online`, `spyro-wii-auth.live`, `top-shot-arcade-wii-*.live`)
