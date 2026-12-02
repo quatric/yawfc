@@ -1,6 +1,7 @@
 package moto
 
 import (
+	"encoding/binary"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -38,12 +39,31 @@ func mapFile(id int) ([]byte, bool) {
 	return b, err == nil && len(b) > 12 && b[0] == 1 && b[1] == 3
 }
 
-// usableTracks is the tracks with an extracted map, or every track when none were extracted (the game then gets
-// an empty level, but the event list and leaderboards still work).
+// onlineSafe reports whether a level has no kind-3 trigger zones (chunk 6: u32 count, 58-byte records, the kind
+// in the high nibble of byte 1). Story levels with them (tracks 10 and 24) crash the game as online events, and
+// one without (17) runs; they look like story-only triggers.
+func onlineSafe(b []byte) bool {
+	for p := 2; p+8 <= len(b); {
+		typ, size := b[p], int(b[p+1])<<16|int(binary.BigEndian.Uint16(b[p+2:]))
+		body := b[p+8 : min(p+8+size, len(b))]
+		if typ == 6 && len(body) >= 4 {
+			for k := 0; k < int(binary.BigEndian.Uint32(body)) && 4+58*k+1 < len(body); k++ {
+				if body[4+58*k+1]>>4 == 3 {
+					return false
+				}
+			}
+		}
+		p += 8 + size
+	}
+	return true
+}
+
+// usableTracks is the tracks with an extracted level that runs online, or every track when none were extracted
+// (the game then gets an empty level, but the event list and leaderboards still work).
 func usableTracks() []struct{ id, world int } {
 	var t []struct{ id, world int }
 	for _, tr := range tracks {
-		if _, ok := mapFile(tr.id); ok {
+		if b, ok := mapFile(tr.id); ok && onlineSafe(b) {
 			t = append(t, tr)
 		}
 	}

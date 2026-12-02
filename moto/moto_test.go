@@ -193,8 +193,12 @@ func TestExtractedMaps(t *testing.T) {
 		return append([]byte{1, 3, 5, 0, 0, 0xf2, 0, 0, 0, 0, 0, 1, world}, make([]byte, 90)...)
 	}
 	want := map[int][]byte{31: level(0), 77: level(3)}
-	// A map from an older extraction (no level header) is not sent.
+	// A map from an older extraction (no level header) is not sent, nor a level with story triggers.
 	if err := os.WriteFile(filepath.Join(MapDir, "0060.bin"), bytes.Repeat([]byte{9}, 80), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	story := append([]byte{1, 3, 6, 0, 0, 62, 0, 0, 0, 0, 0, 0, 0, 1, 0x05, 0x31}, make([]byte, 56)...)
+	if err := os.WriteFile(filepath.Join(MapDir, "0017.bin"), story, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	for id, b := range want {
