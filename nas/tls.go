@@ -498,10 +498,22 @@ func (c *consoleTLSConn) Read(b []byte) (n int, err error) {
 	return copy(b, buf[5:5+recordLength-16]), nil
 }
 
+// maxConsoleRecord keeps each record small: the console's SSL library fails on larger ones (a 32 KB Band
+// Brothers DX song sent as one record gave a communication error).
+const maxConsoleRecord = 4096
+
 func (c *consoleTLSConn) Write(b []byte) (n int, err error) {
-	var record []byte
-	record, c.Seq = encryptTLS(c.MacFn, c.Cipher, b, c.Seq, []byte{0x17, 0x03, 0x01, byte(len(b) >> 8), byte(len(b))})
-	return c.Conn.Write(record)
+	for len(b) > 0 {
+		chunk := b[:min(len(b), maxConsoleRecord)]
+		var record []byte
+		record, c.Seq = encryptTLS(c.MacFn, c.Cipher, chunk, c.Seq, []byte{0x17, 0x03, 0x01, byte(len(chunk) >> 8), byte(len(chunk))})
+		if _, err = c.Conn.Write(record); err != nil {
+			return n, err
+		}
+		n += len(chunk)
+		b = b[len(chunk):]
+	}
+	return n, nil
 }
 
 func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunction, cipher *rc4.Cipher, clientCipher *rc4.Cipher, err error) {
