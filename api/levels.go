@@ -1,0 +1,144 @@
+package api
+
+import (
+	"net/http"
+	"strconv"
+	"wwfc/common"
+	"wwfc/logging"
+
+	"github.com/logrusorgru/aurora/v3"
+)
+
+const (
+	APIErrorInvalidGame   APIErrorString = "invalid_game"
+	APIErrorInvalidLevel  APIErrorString = "invalid_level"
+	APIErrorLevelNotFound APIErrorString = "level_not_found"
+	APIErrorQueryFailed   APIErrorString = "query_failed"
+)
+
+// The three Mario vs. Donkey Kong games, by the slug the site uses, mapped to their game names.
+var mvdkGames = map[string]string{
+	"march-of-the-minis": "mmvdkds",
+	"mini-land-mayhem":   "playgroundds",
+	"minis-march-again":  "mvsdk25ds",
+}
+
+func mvdkGameID(slug string) (int, bool) {
+	name, ok := mvdkGames[slug]
+	if !ok {
+		return 0, false
+	}
+	return common.GetGameIDOrPanic(name), true
+}
+
+// HandleLevels lists a game's public levels: GET /api/levels?game=<slug>&sort=newest|top&limit=24&offset=0
+func HandleLevels(w http.ResponseWriter, r *http.Request) {
+	query, err := parseGet(r, w, RoleNone)
+	if err != nil {
+		return
+	}
+
+	gameID, ok := mvdkGameID(query.Get("game"))
+	if !ok {
+		replyError(w, http.StatusBadRequest, APIErrorInvalidGame)
+		return
+	}
+	sort := query.Get("sort")
+	if sort != "newest" && sort != "top" {
+		sort = "newest"
+	}
+	limit, offset := 24, 0
+	if v, err := strconv.Atoi(query.Get("limit")); err == nil && v >= 1 && v <= 100 {
+		limit = v
+	}
+	if v, err := strconv.Atoi(query.Get("offset")); err == nil && v >= 0 {
+		offset = v
+	}
+
+	levels, err := db.ListSakeLevels(gameID, sort, limit, offset)
+	if err != nil {
+		logging.Error("API", "Listing levels:", err)
+		replyError(w, http.StatusInternalServerError, APIErrorQueryFailed)
+		return
+	}
+	replyOK(w, map[string]any{"game": query.Get("game"), "levels": levels})
+}
+
+type ReportsRequestSpec struct {
+	AuthInfo
+}
+
+// HandleReports lists the reported levels of all three games, most reported first.
+func HandleReports(w http.ResponseWriter, r *http.Request) {
+	req := ReportsRequestSpec{}
+	if err := parsePost(r, w, &req, RoleModerator); err != nil {
+		return
+	}
+
+	ids := []int{}
+	slugOf := map[int]string{}
+	for slug := range mvdkGames {
+		id, _ := mvdkGameID(slug)
+		ids = append(ids, id)
+		slugOf[id] = slug
+	}
+
+	reports, err := db.ListSakeReports(ids)
+	if err != nil {
+		logging.Error("API", "Listing reports:", err)
+		replyError(w, http.StatusInternalServerError, APIErrorQueryFailed)
+		return
+	}
+	out := make([]map[string]any, 0, len(reports))
+	for _, rep := range reports {
+		out = append(out, map[string]any{
+			"game": slugOf[rep.GameID], "level_id": rep.LevelID, "reports": rep.Reports, "reporters": rep.Reporters,
+			"first": rep.First, "last": rep.Last, "exists": rep.Exists, "name": rep.Name, "author": rep.Author,
+			"author_pid": rep.AuthorPID,
+		})
+	}
+	replyOK(w, map[string]any{"reports": out})
+}
+
+type LevelRemoveRequestSpec struct {
+	AuthInfo
+	Game      string `json:"game"`
+	Level     int32  `json:"level"`
+	Moderator string `json:"moderator"`
+}
+
+// HandleLevelRemove deletes one level with its ratings and reports.
+func HandleLevelRemove(w http.ResponseWriter, r *http.Request) {
+	req := LevelRemoveRequestSpec{}
+	if err := parsePost(r, w, &req, RoleModerator); err != nil {
+		return
+	}
+
+	gameID, ok := mvdkGameID(req.Game)
+	if !ok {
+		replyError(w, http.StatusBadRequest, APIErrorInvalidGame)
+		return
+	}
+	if req.Level <= 0 {
+		replyError(w, http.StatusBadRequest, APIErrorInvalidLevel)
+		return
+	}
+	moderator := req.Moderator
+	if moderator == "" {
+		moderator = "admin"
+	}
+
+	removed, err := db.RemoveSakeLevel(gameID, req.Level)
+	if err != nil {
+		logging.Error("API", "Removing level:", err)
+		replyError(w, http.StatusInternalServerError, APIErrorQueryFailed)
+		return
+	}
+	if !removed {
+		replyError(w, http.StatusNotFound, APIErrorLevelNotFound)
+		return
+	}
+
+	logging.Notice("API:"+moderator, "Removed level", aurora.Cyan(req.Level), "from", aurora.BrightCyan(req.Game))
+	replyOK(w, nil)
+}
