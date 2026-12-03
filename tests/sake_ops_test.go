@@ -1,9 +1,9 @@
 //go:build integration
 
-package main
+package tests
 
 // Integration test for the Sake operations used by the Mario vs. Donkey Kong games.
-// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestSakeOps -v .
+// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestSakeOps -v ./tests
 
 import (
 	"fmt"

@@ -1,10 +1,10 @@
 //go:build integration
 
-package main
+package tests
 
 // Spectrobes: Origins (spectro2wii): one PlayInfo record per player, ranked by a stage's dig time, with screenshots
 // uploaded as files and attached afterwards by an update.
-// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestSpectrobes -v .
+// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestSpectrobes -v ./tests
 
 import (
 	"fmt"

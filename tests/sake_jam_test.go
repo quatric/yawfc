@@ -1,9 +1,9 @@
 //go:build integration
 
-package main
+package tests
 
 // Jam with the Band (EU): song upload, region-bitmap and LIKE searches on bbdx_search, rating through the view.
-// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestJam -v .
+// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestJam -v ./tests
 
 import (
 	"fmt"

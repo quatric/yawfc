@@ -1,9 +1,9 @@
 //go:build integration
 
-package main
+package tests
 
 // Web ranking store behind get.asp / put.asp: put, top, nearby, friends and own modes.
-// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestRanking -v .
+// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestRanking -v ./tests
 
 import (
 	"os"

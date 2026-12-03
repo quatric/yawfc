@@ -1,9 +1,9 @@
 //go:build integration
 
-package main
+package tests
 
 // Personal Trainer: Walking's journey lists (gamestats/walking.go): month totals and planet arrivals.
-// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestWalkingJourney -v .
+// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestWalkingJourney -v ./tests
 
 import (
 	"os"

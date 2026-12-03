@@ -1,10 +1,10 @@
 //go:build integration
 
-package main
+package tests
 
 // Level lists, friend lookups, ratings and sorting for the three Mario vs. Donkey Kong games, using the
 // filter and sort strings each game builds (from their ROMs and captured traffic).
-// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestMvDKLists -v .
+// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestMvDKLists -v ./tests
 
 import (
 	"fmt"

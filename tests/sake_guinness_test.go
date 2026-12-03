@@ -1,9 +1,9 @@
 //go:build integration
 
-package main
+package tests
 
 // Guinness World Records (DS): the game stores "Country" and searches on "country"; field names are case-insensitive.
-// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestGuinness -v .
+// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestGuinness -v ./tests
 
 import (
 	"fmt"
