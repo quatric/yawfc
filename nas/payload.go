@@ -70,6 +70,14 @@ func forwardPayloadRequest(w http.ResponseWriter, r *http.Request) {
 		_ = resp.Body.Close()
 	}()
 
+	// Read the response body before sending headers so read errors can still return 500
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		logging.Error(moduleName, "Error reading payload response body:", err)
+		replyHTTPError(w, http.StatusInternalServerError, "500 Internal Server Error")
+		return
+	}
+
 	// Copy the response headers and status code
 	for key, values := range resp.Header {
 		for _, value := range values {
@@ -77,14 +85,6 @@ func forwardPayloadRequest(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.WriteHeader(resp.StatusCode)
-
-	// Copy the response body
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		logging.Error(moduleName, "Error reading payload response body:", err)
-		replyHTTPError(w, http.StatusInternalServerError, "500 Internal Server Error")
-		return
-	}
 	_, err = w.Write(body)
 	if err != nil {
 		logging.Error(moduleName, "Error writing payload response body:", err)
