@@ -36,4 +36,7 @@ func TestApproval(t *testing.T) {
 	if n := strings.Count(out, fmt.Sprintf("<value>%d</value>", id)); n != 2 { // recordid and approval_recordid
 		t.Errorf("want the record id as recordid and approval_recordid, got %d in %s", n, out)
 	}
+	// The game then fetches the approval row by that id and wants approval_flag 1.
+	out = c.call(owner, "GetSpecificRecords", fmt.Sprintf("<tableid>tblApproval</tableid><recordids><int>%d</int></recordids><fields><string>map_recordid</string><string>approval_flag</string></fields>", id))
+	expect(t, "tblApproval row", out, fmt.Sprintf("<value>%d</value>", id), "<value>1</value>")
 }
