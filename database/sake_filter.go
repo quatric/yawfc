@@ -239,7 +239,9 @@ func (e *expression) filterAppendQueryValue(token *filter.IdentityToken) {
 		return
 	}
 
-	e.query += "COALESCE(fields->" + e.filterPushArg(token.Name) + "->>'value', '0')"
+	// Field names are case-insensitive (Guinness World Records stores "Country" and filters on "country"); the exact name wins.
+	name := e.filterPushArg(token.Name)
+	e.query += "COALESCE(fields->" + name + "->>'value', (SELECT f.v->>'value' FROM jsonb_each(fields) f(k, v) WHERE lower(f.k) = lower(" + name + ") LIMIT 1), '0')"
 }
 
 func (e *expression) filterPushArg(arg string) string {

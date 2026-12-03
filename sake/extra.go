@@ -283,8 +283,15 @@ func sortRecords(records []database.SakeRecord, expr string) {
 		case "recordid":
 			return strconv.Itoa(int(r.RecordId)), true
 		}
-		f, ok := r.Fields[field]
-		return f.Value, ok
+		if f, ok := r.Fields[field]; ok {
+			return f.Value, true
+		}
+		for name, f := range r.Fields { // field names are case-insensitive
+			if strings.EqualFold(name, field) {
+				return f.Value, true
+			}
+		}
+		return "", false
 	}
 
 	// cmp returns <0, 0 or >0; records missing the field sort last regardless of direction.
