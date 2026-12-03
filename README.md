@@ -19,7 +19,7 @@ Currently this covers the online modes of:
 | Mario vs. Donkey Kong: Minis March Again! | DSiWare | Level sharing | ✅ Tested, working |
 | Metal Torrent | DSiWare | Online ranking, replays | ✅ Tested, working |
 | Pokémon Mystery Dungeon: Adventure Squad | WiiWare | Game services served by [`pmdungeon/`](pmdungeon/), a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0) | ✅ Tested, working |
-| Jam with the Band (EU) | DS | Song sharing, search and rating (plain-HTTP Sake, no patch needed) | ⚠️ Implemented, not tested on a console |
+| Jam with the Band (EU) | DS | Song sharing, search and rating (plain-HTTP Sake, no patch needed) | ✅ Tested, working |
 | MotoHeroz | WiiWare | Online events, leaderboards and ghosts | ⚠️ Implemented, not tested on a console |
 | Rabbids Channel | Wii | Through Ubisoft's Quazal Rendez-Vous ([`rv/`](rv/)) | ⚠️ Implemented, not tested on a console |
 | Raving Rabbids: Travel in Time | Wii | Login only; friends and matchmaking are not done | ⚠️ Partial, not tested on a console |
