@@ -138,16 +138,9 @@ var sakeVirtualTables = map[string]string{
 
 	// Minis March Again! (mvsdk25ds) lists other players' levels through tblApproval rows, which GameSpy
 	// created on approval; the game never creates them. One row per level, same record id as the level.
-	"2448/tblApproval": `
-		SELECT m.game_id, $2::varchar AS table_id, m.record_id, m.owner_id,
-			'{"num_ratings": {"type": 2, "value": "0"}, "average_rating": {"type": 3, "value": "0"}}'::jsonb
-			|| m.fields
-			|| jsonb_build_object(
-				'map_recordid', jsonb_build_object('type', 2, 'value', m.record_id::text),
-				'approval_flag', jsonb_build_object('type', 2, 'value',
-					CASE WHEN m.fields->'private'->>'value' IN ('1', 'true') THEN '0' ELSE '1' END)) AS fields
-		FROM sake_records m
-		WHERE m.game_id = $1 AND m.table_id = 'tblMapInfo'`,
+	"2448/tblApproval": approvalView,
+	// Mini-Land Mayhem asks tblApproval for the id in approval_recordid and calls the level under review if no row comes back.
+	"2999/tblApproval": approvalView,
 
 	// Jam with the Band (bandbrosEUds) searches songs through bbdx_search, a view of the uploaded bbdx_scores
 	// rows; serialid is the record id. The game filters by a region bitmap in `country`, one byte per 8 regions:
@@ -156,6 +149,17 @@ var sakeVirtualTables = map[string]string{
 	"2649/bbdx_search": bandBrosSearchView,
 	"1443/bbdx_search": bandBrosSearchView,
 }
+
+const approvalView = `
+		SELECT m.game_id, $2::varchar AS table_id, m.record_id, m.owner_id,
+			'{"num_ratings": {"type": 2, "value": "0"}, "average_rating": {"type": 3, "value": "0"}}'::jsonb
+			|| m.fields
+			|| jsonb_build_object(
+				'map_recordid', jsonb_build_object('type', 2, 'value', m.record_id::text),
+				'approval_flag', jsonb_build_object('type', 2, 'value',
+					CASE WHEN m.fields->'private'->>'value' IN ('1', 'true') THEN '0' ELSE '1' END)) AS fields
+		FROM sake_records m
+		WHERE m.game_id = $1 AND m.table_id = 'tblMapInfo'`
 
 const approvedMapInfoView = `
 			SELECT m.game_id, m.table_id, m.record_id, m.owner_id,
@@ -179,6 +183,7 @@ const bandBrosSearchView = `
 var sakeRatesTable = map[string]string{
 	"2999/tblJoinMapPlayerInfo": "tblMapInfo",
 	"2448/tblApproval":          "tblMapInfo",
+	"2999/tblApproval":          "tblMapInfo",
 	"2649/bbdx_search":          "bbdx_scores",
 	"1443/bbdx_search":          "bbdx_scores",
 }
