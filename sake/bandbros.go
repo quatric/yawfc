@@ -1,6 +1,9 @@
 package sake
 
 import (
+	"crypto/rc4"
+	"encoding/binary"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -52,7 +55,73 @@ func BandBrosSongFile(name string) ([]byte, bool) {
 		return nil, false
 	}
 	data, err := os.ReadFile(filepath.Join(mvdkFileDir, fileID))
-	return data, err == nil
+	if err != nil {
+		return nil, false
+	}
+	return bandBrosDownload(data, int32(id))
+}
+
+// bandBrosDownload turns an uploaded song into the file the game downloads: [u32 length][RC4(LZ10(song))][128 byte
+// signature slot]. The game keys RC4 with the record id as ten digits. A real signature needs the original server's
+// private key, so the slot is zeroed and the game needs a patched signature check.
+func bandBrosDownload(song []byte, id int32) ([]byte, bool) {
+	body := lz10Compress(song)
+	if len(body)+4+128 > 0x7F00 {
+		return nil, false
+	}
+	c, err := rc4.NewCipher([]byte(fmt.Sprintf("%010d", id)))
+	if err != nil {
+		return nil, false
+	}
+	c.XORKeyStream(body, body)
+	out := make([]byte, 4, 4+len(body)+128)
+	binary.LittleEndian.PutUint32(out, uint32(4+len(body)+128))
+	out = append(out, body...)
+	return append(out, make([]byte, 128)...), true
+}
+
+// lz10Compress is a greedy Nintendo LZ77 (type 0x10) compressor.
+func lz10Compress(src []byte) []byte {
+	out := []byte{0x10, byte(len(src)), byte(len(src) >> 8), byte(len(src) >> 16)}
+	heads := map[[3]byte][]int{}
+	for i := 0; i < len(src); {
+		flagAt := len(out)
+		out = append(out, 0)
+		for bit := 0; bit < 8 && i < len(src); bit++ {
+			bestLen, bestDisp := 0, 0
+			if i+3 <= len(src) {
+				key := [3]byte{src[i], src[i+1], src[i+2]}
+				cands := heads[key]
+				for k := len(cands) - 1; k >= 0 && k >= len(cands)-64; k-- {
+					j := cands[k]
+					if i-j > 4096 {
+						break
+					}
+					n := 3
+					for n < 18 && i+n < len(src) && src[j+n] == src[i+n] {
+						n++
+					}
+					if n > bestLen {
+						bestLen, bestDisp = n, i-j
+					}
+				}
+			}
+			step := 1
+			if bestLen >= 3 {
+				out[flagAt] |= 0x80 >> bit
+				out = append(out, byte((bestLen-3)<<4|(bestDisp-1)>>8), byte(bestDisp-1))
+				step = bestLen
+			} else {
+				out = append(out, src[i])
+			}
+			for e := i; e < i+step && e+3 <= len(src); e++ {
+				key := [3]byte{src[e], src[e+1], src[e+2]}
+				heads[key] = append(heads[key], e)
+			}
+			i += step
+		}
+	}
+	return out
 }
 
 // bandBrosCodes holds the two-character code the game uses for each ASCII character 0x20..0x7e in the song

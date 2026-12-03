@@ -1,6 +1,11 @@
 package sake
 
-import "testing"
+import (
+	"bytes"
+	"crypto/rc4"
+	"encoding/binary"
+	"testing"
+)
 
 func TestDefaultBandBrosInfo(t *testing.T) {
 	r := defaultBandBrosInfo(1443, 5, "serialid = -294967296")
@@ -29,5 +34,45 @@ func TestBandBrosEncode(t *testing.T) {
 	}
 	if got := bandBrosEncode("Summer Holiday"); got != "S0@um0m0@er0  H0@ol0@id0@ay0" {
 		t.Fatal(got)
+	}
+}
+
+func TestBandBrosDownload(t *testing.T) {
+	song := make([]byte, 0x7F00)
+	copy(song, "aaaaa")
+	for i := 200; i < 3000; i++ {
+		song[i] = byte(i * 7 % 251)
+	}
+	out, ok := bandBrosDownload(song, 350363102)
+	if !ok {
+		t.Fatal("download not built")
+	}
+	if int(binary.LittleEndian.Uint32(out)) != len(out) {
+		t.Fatal("bad length field")
+	}
+	c, _ := rc4.NewCipher([]byte("0350363102"))
+	body := out[4 : len(out)-128]
+	c.XORKeyStream(body, body)
+	got := []byte{}
+	p := 4
+	for len(got) < len(song) {
+		flags := body[p]
+		p++
+		for b := 0; b < 8 && len(got) < len(song); b++ {
+			if flags&(0x80>>b) == 0 {
+				got = append(got, body[p])
+				p++
+			} else {
+				n := int(body[p]>>4) + 3
+				d := (int(body[p]&15)<<8 | int(body[p+1])) + 1
+				p += 2
+				for ; n > 0; n-- {
+					got = append(got, got[len(got)-d])
+				}
+			}
+		}
+	}
+	if !bytes.Equal(got[:len(song)], song) {
+		t.Fatal("round trip mismatch")
 	}
 }
