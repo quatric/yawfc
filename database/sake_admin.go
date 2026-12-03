@@ -169,3 +169,21 @@ func (c *Connection) RemoveSakeLevel(gameId int, levelId int32) (bool, error) {
 	}
 	return true, tx.Commit(c.ctx)
 }
+
+// SakeLevelInfo returns a level's name and author for notifications; both are empty if the level is gone.
+func (c *Connection) SakeLevelInfo(gameId int, levelId int32) (name, author string) {
+	_ = c.pool.QueryRow(c.ctx, `
+		SELECT COALESCE(m.fields->'map_name'->>'value', ''),
+		       COALESCE(m.fields->'author_name'->>'value', p.fields->'player_name'->>'value', '')
+		FROM sake_records m
+		LEFT JOIN sake_records p ON p.game_id = m.game_id AND p.table_id = 'tblPlayerInfo' AND p.owner_id = m.owner_id
+		WHERE m.game_id = $1 AND m.table_id = 'tblMapInfo' AND m.record_id = $2`, gameId, levelId).Scan(&name, &author)
+	return
+}
+
+// DismissSakeReports deletes every report filed against a level and leaves the level alone.
+func (c *Connection) DismissSakeReports(gameId int, levelId int32) (int64, error) {
+	tag, err := c.pool.Exec(c.ctx, `DELETE FROM sake_records WHERE game_id = $1 AND table_id = 'tblOffensiveMap' AND fields->'offensiveid'->>'value' = $2`,
+		gameId, strconv.Itoa(int(levelId)))
+	return tag.RowsAffected(), err
+}

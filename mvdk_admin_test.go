@@ -13,9 +13,11 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 	"wwfc/api"
 	"wwfc/common"
 	"wwfc/database"
+	"wwfc/logging"
 	"wwfc/sake"
 )
 
@@ -45,6 +47,11 @@ func TestMvDKAdmin(t *testing.T) {
 	c := sakeClient{t, sakeSrv.URL, "playgroundds", "o6JWLk"}
 	gameID := common.GetGameIDOrPanic("playgroundds")
 
+	events := make(chan string, 8)
+	logging.RegisterEventCallback([]string{sake.EventMvDKLevelPosted, sake.EventMvDKLevelReported}, func(typ string, data map[string]any) {
+		events <- fmt.Sprint(typ, " ", data["level"], " ", data["author"])
+	})
+
 	pid := c.create(author, "tblPlayerInfo", field("player_name", "unicodeStringValue", "testauthor"))
 	defer func() {
 		c.call(author, "DeleteRecord", fmt.Sprintf("<tableid>tblPlayerInfo</tableid><recordid>%d</recordid>", pid))
@@ -55,9 +62,28 @@ func TestMvDKAdmin(t *testing.T) {
 		field("region", "byteValue", "1"), field("shape", "intValue", "0"), field("kit", "intValue", "0"))
 	defer func() { conn.RemoveSakeLevel(gameID, int32(level)); conn.RemoveSakeLevel(gameID, int32(private)) }()
 
+	expectEvent := func(want string) {
+		t.Helper()
+		select {
+		case got := <-events:
+			if got != want {
+				t.Errorf("event = %q, want %q", got, want)
+			}
+		case <-time.After(2 * time.Second):
+			t.Errorf("no event, want %q", want)
+		}
+	}
+	expectEvent("mvdk_level_posted reportme <nil>")
+	select { // the private level is not announced
+	case got := <-events:
+		t.Errorf("unexpected event %q", got)
+	case <-time.After(300 * time.Millisecond):
+	}
+
 	// Two different players report the same level, the way the game does.
 	for _, p := range []uint32{bob, carol} {
 		c.create(p, "tblOffensiveMap", field("offensiveid", "intValue", fmt.Sprint(level)), field("tableid", "byteValue", "1"))
+		expectEvent("mvdk_level_reported reportme testauthor")
 	}
 
 	list := func() string {

@@ -14,6 +14,7 @@ const (
 	APIErrorInvalidLevel  APIErrorString = "invalid_level"
 	APIErrorLevelNotFound APIErrorString = "level_not_found"
 	APIErrorQueryFailed   APIErrorString = "query_failed"
+	APIErrorInvalidToken  APIErrorString = "invalid_token"
 )
 
 // The three Mario vs. Donkey Kong games, by the slug the site uses, mapped to their game names.
@@ -139,5 +140,50 @@ func HandleLevelRemove(w http.ResponseWriter, r *http.Request) {
 	}
 
 	logging.Notice("API:"+moderator, "Removed level", aurora.Cyan(req.Level), "from", aurora.BrightCyan(req.Game))
+	replyOK(w, nil)
+}
+
+type LevelActRequestSpec struct {
+	AuthInfo
+	Action string `json:"action"` // "remove" or "dismiss"
+	Game   string `json:"game"`   // the game's server name, as in the report link
+	Level  int32  `json:"level"`
+	Token  string `json:"token"`
+}
+
+// HandleLevelAct acts on a reported level for whoever holds the signed link from the report's Discord message:
+// "remove" deletes the level, "dismiss" clears its reports.
+func HandleLevelAct(w http.ResponseWriter, r *http.Request) {
+	req := LevelActRequestSpec{}
+	if err := parsePost(r, w, &req, RoleNone); err != nil {
+		return
+	}
+
+	known := false
+	for _, name := range mvdkGames {
+		known = known || name == req.Game
+	}
+	if !known || (req.Action != "remove" && req.Action != "dismiss") || req.Level <= 0 {
+		replyError(w, http.StatusBadRequest, APIErrorInvalidLevel)
+		return
+	}
+	if !common.MvdkActionTokenValid(apiSecret, req.Action, req.Game, req.Level, req.Token) {
+		replyError(w, http.StatusUnauthorized, APIErrorInvalidToken)
+		return
+	}
+
+	gameID := common.GetGameIDOrPanic(req.Game)
+	var err error
+	if req.Action == "remove" {
+		_, err = db.RemoveSakeLevel(gameID, req.Level)
+	} else {
+		_, err = db.DismissSakeReports(gameID, req.Level)
+	}
+	if err != nil {
+		logging.Error("API", "Acting on reported level:", err)
+		replyError(w, http.StatusInternalServerError, APIErrorQueryFailed)
+		return
+	}
+	logging.Notice("API:report-link", aurora.Cyan(req.Action), "level", aurora.Cyan(req.Level), "of", aurora.BrightCyan(req.Game))
 	replyOK(w, nil)
 }
