@@ -16,6 +16,8 @@ type SakeLevel struct {
 	Ratings int       `json:"ratings"`
 	Average float64   `json:"average"`
 	Created time.Time `json:"created"`
+	// Official marks Nintendo's own courses, the server-owned rows (owner 0) rather than a player's level.
+	Official bool `json:"official,omitempty"`
 	// Preview is a drawing of the level's terrain, 32 characters per row (see MlmLevelPreview, MvdkFileLevelPreview).
 	Preview string `json:"preview,omitempty"`
 }
@@ -40,13 +42,13 @@ func (c *Connection) ListSakeLevels(gameId int, sort string, limit, offset int) 
 		order, where = levelsTop, "WHERE t.ratings >= 1"
 	}
 	rows, err := c.pool.Query(c.ctx, `
-		SELECT t.id, t.name, t.author, t.ratings, t.average, t.created, t.map_data FROM (
+		SELECT t.id, t.name, t.author, t.ratings, t.average, t.created, t.official, t.map_data FROM (
 			SELECT m.record_id AS id,
 				COALESCE(m.fields->'map_name'->>'value', '') AS name,
 				COALESCE(m.fields->'author_name'->>'value', p.fields->'player_name'->>'value', '') AS author,
 				CASE WHEN m.fields->'num_ratings'->>'value' ~ '^[0-9]{1,9}$' THEN (m.fields->'num_ratings'->>'value')::int ELSE 0 END AS ratings,
 				CASE WHEN m.fields->'average_rating'->>'value' ~ '^[0-9]{1,3}(\.[0-9]+)?$' THEN (m.fields->'average_rating'->>'value')::float8 ELSE 0 END AS average,
-				m.create_time AS created,
+				m.create_time AS created, m.owner_id = 0 AS official,
 				COALESCE(m.fields->'map_data'->>'value', m.fields->'mapid'->>'value', '') AS map_data
 			FROM sake_records m
 			LEFT JOIN sake_records p ON p.game_id = m.game_id AND p.table_id = 'tblPlayerInfo' AND p.owner_id = m.owner_id
@@ -62,7 +64,7 @@ func (c *Connection) ListSakeLevels(gameId int, sort string, limit, offset int) 
 	for rows.Next() {
 		var l SakeLevel
 		var mapData string
-		if err := rows.Scan(&l.ID, &l.Name, &l.Author, &l.Ratings, &l.Average, &l.Created, &mapData); err != nil {
+		if err := rows.Scan(&l.ID, &l.Name, &l.Author, &l.Ratings, &l.Average, &l.Created, &l.Official, &mapData); err != nil {
 			return nil, err
 		}
 		switch gameId {
