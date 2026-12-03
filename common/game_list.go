@@ -80,9 +80,18 @@ func ReadGameList() {
 	}
 
 	file, err := os.Open("game_list.tsv")
+	if os.IsNotExist(err) {
+		for _, p := range []string{"../game_list.tsv", "../../game_list.tsv", "../../../game_list.tsv"} {
+			if f, e := os.Open(p); e == nil {
+				file, err = f, nil
+				break
+			}
+		}
+	}
 	if err != nil {
 		panic(err)
 	}
+	defer file.Close()
 
 	reader := csv.NewReader(file)
 	reader.Comma = '\t'
