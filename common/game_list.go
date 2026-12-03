@@ -86,6 +86,7 @@ func ReadGameList() {
 
 	reader := csv.NewReader(file)
 	reader.Comma = '\t'
+	reader.Comment = '#' // lines starting with # are comments
 	csvList, err := reader.ReadAll()
 	if err != nil {
 		panic(err)
