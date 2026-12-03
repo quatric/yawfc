@@ -19,3 +19,12 @@ SELECT 2448, 'tblMapInfo', record_id, 0,
 	"average_rating":{"type":3,"value":"0"},"stat_fileid":{"type":2,"value":"578218092"}}'::jsonb
 FROM sake_records WHERE game_id = 1374 AND table_id = 'tblMapInfo' AND owner_id = 0
 ON CONFLICT DO NOTHING;
+
+-- The game reads one tblNintendoMap row, nintendo_name plus map1..map20 (record ids of tblMapInfo rows; 0 = unused).
+DELETE FROM sake_records WHERE game_id = 2448 AND table_id = 'tblNintendoMap' AND owner_id = 0;
+INSERT INTO sake_records (game_id, table_id, owner_id, fields)
+SELECT 2448, 'tblNintendoMap', 0, jsonb_build_object('nintendo_name', jsonb_build_object('type', 5, 'value', 'Nintendo'))
+	|| (SELECT jsonb_object_agg('map' || n, jsonb_build_object('type', 2, 'value',
+		COALESCE((SELECT record_id::text FROM (SELECT record_id, row_number() OVER (ORDER BY record_id) AS rn
+			FROM sake_records WHERE game_id = 2448 AND table_id = 'tblMapInfo' AND owner_id = 0) c WHERE rn = n), '0')))
+		FROM generate_series(1, 20) AS n);
