@@ -42,6 +42,7 @@ func handleMvDKFileDownload(moduleName string, w http.ResponseWriter, r *http.Re
 		w.Header().Set(SakeFileResultHeader, strconv.Itoa(SakeFileResultFileNotFound))
 		return
 	}
+	logging.Info(moduleName, "Serving file", id, "(", len(data), "bytes )")
 	w.Header().Set(SakeFileResultHeader, strconv.Itoa(SakeFileResultSuccess))
 	w.Header().Set("Content-Length", strconv.Itoa(len(data)))
 	_, _ = w.Write(data)
