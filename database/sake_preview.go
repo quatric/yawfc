@@ -3,6 +3,9 @@ package database
 import (
 	"encoding/base64"
 	"encoding/binary"
+	"os"
+	"path/filepath"
+	"strconv"
 )
 
 const (
@@ -38,6 +41,54 @@ func MlmLevelPreview(mapDataB64 string) string {
 		}
 		grid[cell] = '1' + byte(v>>12)
 		last = cell
+		tiles++
+	}
+	if tiles == 0 {
+		return ""
+	}
+	return string(grid)
+}
+
+const (
+	mvdkCols       = 32
+	mvdkRows       = 48
+	mvdkDir        = "mvdk-files"
+	mvdkTilesStart = 0x38
+)
+
+// MvdkFileLevelPreview draws a March of the Minis or Minis March Again! level from its file in mvdk-files (fileID is
+// the record's mapid). It returns "" if there is no such file or it holds no tiles.
+func MvdkFileLevelPreview(fileID string) string {
+	if n, err := strconv.ParseUint(fileID, 10, 32); err != nil || strconv.FormatUint(n, 10) != fileID {
+		return ""
+	}
+	blob, err := os.ReadFile(filepath.Join(mvdkDir, fileID))
+	if err != nil {
+		return ""
+	}
+	return MvdkLevelPreview(blob)
+}
+
+// MvdkLevelPreview draws the terrain of a March of the Minis / Minis March Again! level file as 48 rows of 32
+// characters: '0' empty, '1' a tile. Reverse engineered from the 8 levels on the server: after a header ending at
+// +0x38 come 4-byte records [u16 key][u8 type][u8 param]. The key's low 14 bits are a position, 64 per row with
+// tiles on even columns, so column = (pos%64)/2 and row = pos/64. A record whose type ends in 1 is a terrain tile;
+// the other types (enemies, Mini-Marios, items) are not drawn, and the file ends with a 0x2727 marker and a CRC.
+func MvdkLevelPreview(blob []byte) string {
+	if len(blob) < mvdkTilesStart+4 {
+		return ""
+	}
+	grid := make([]byte, mvdkCols*mvdkRows)
+	for i := range grid {
+		grid[i] = '0'
+	}
+	tiles := 0
+	for off := mvdkTilesStart; off+4 <= len(blob); off += 4 {
+		pos := int(binary.LittleEndian.Uint16(blob[off:]) & 0x3fff)
+		if blob[off+2]&0xf != 1 || pos&1 != 0 || pos/64 >= mvdkRows {
+			continue
+		}
+		grid[pos/64*mvdkCols+pos%64/2] = '1'
 		tiles++
 	}
 	if tiles == 0 {

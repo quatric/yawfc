@@ -16,12 +16,17 @@ type SakeLevel struct {
 	Ratings int       `json:"ratings"`
 	Average float64   `json:"average"`
 	Created time.Time `json:"created"`
-	// Preview is a 32x24 drawing of the level's terrain (see MlmLevelPreview); empty for games without one.
+	// Preview is a drawing of the level's terrain, 32 characters per row (see MlmLevelPreview, MvdkFileLevelPreview).
 	Preview string `json:"preview,omitempty"`
 }
 
-// mlmGameID is Mini-Land Mayhem (playgroundds), the only game whose level format is decoded for previews.
-const mlmGameID = 2999
+// The games whose level formats are decoded for previews: Mini-Land Mayhem keeps its level in a field, the other
+// two in a file in mvdk-files.
+const (
+	mlmGameID  = 2999
+	motmGameID = 1374 // March of the Minis (mmvdkds)
+	mmaGameID  = 2448 // Minis March Again! (mvsdk25ds)
+)
 
 const (
 	levelsNewest = "t.created DESC, t.id DESC"
@@ -42,7 +47,7 @@ func (c *Connection) ListSakeLevels(gameId int, sort string, limit, offset int) 
 				CASE WHEN m.fields->'num_ratings'->>'value' ~ '^[0-9]{1,9}$' THEN (m.fields->'num_ratings'->>'value')::int ELSE 0 END AS ratings,
 				CASE WHEN m.fields->'average_rating'->>'value' ~ '^[0-9]{1,3}(\.[0-9]+)?$' THEN (m.fields->'average_rating'->>'value')::float8 ELSE 0 END AS average,
 				m.create_time AS created,
-				COALESCE(m.fields->'map_data'->>'value', '') AS map_data
+				COALESCE(m.fields->'map_data'->>'value', m.fields->'mapid'->>'value', '') AS map_data
 			FROM sake_records m
 			LEFT JOIN sake_records p ON p.game_id = m.game_id AND p.table_id = 'tblPlayerInfo' AND p.owner_id = m.owner_id
 			WHERE m.game_id = $1 AND m.table_id = 'tblMapInfo'
@@ -60,8 +65,11 @@ func (c *Connection) ListSakeLevels(gameId int, sort string, limit, offset int) 
 		if err := rows.Scan(&l.ID, &l.Name, &l.Author, &l.Ratings, &l.Average, &l.Created, &mapData); err != nil {
 			return nil, err
 		}
-		if gameId == mlmGameID {
+		switch gameId {
+		case mlmGameID:
 			l.Preview = MlmLevelPreview(mapData)
+		case motmGameID, mmaGameID:
+			l.Preview = MvdkFileLevelPreview(mapData)
 		}
 		levels = append(levels, l)
 	}
