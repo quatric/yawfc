@@ -557,7 +557,9 @@ func getInputFields(moduleName string, request StorageRequestCommon, table *Sake
 			logging.Error(moduleName, "Invalid field type tag:", aurora.Cyan(field.Value.Value.XMLName.Local))
 			return nil, ResultFieldTypeInvalid
 		}
-		if field.Name == "ownerid" || field.Name == "recordid" || field.Name == "gameid" || field.Name == "tableid" {
+		// Mini-Land Mayhem's report table has a column of its own called tableid (which kind of record was reported).
+		ownTableid := field.Name == "tableid" && request.TableID == "tblOffensiveMap"
+		if field.Name == "ownerid" || field.Name == "recordid" || field.Name == "gameid" || (field.Name == "tableid" && !ownTableid) {
 			logging.Error(moduleName, "Attempt to set reserved field:", aurora.Cyan(field.Name))
 			return nil, ResultNoPermission
 		}
