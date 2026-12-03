@@ -31,6 +31,7 @@ type webhookEmbed struct {
 	Author      webhookAuthor `json:"author,omitempty"`
 	Title       string        `json:"title,omitempty"`
 	Description string        `json:"description,omitempty"`
+	Color       int           `json:"color,omitempty"`
 }
 
 type webhookPayload struct {
@@ -63,6 +64,11 @@ func (w WebhookConfig) ReportEvent(eventType string, eventData map[string]any) {
 	}
 
 	for key, value := range eventData {
+		// An event can set the embed's side stripe with an int "embed_color" (0xRRGGBB); it is not shown as a field.
+		if c, ok := value.(int); ok && key == "embed_color" {
+			embed.Color = c
+			continue
+		}
 		embed.Description += "- " + key + "\n" + encodeWebhookValue(value) + "\n"
 	}
 
