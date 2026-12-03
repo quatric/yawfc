@@ -158,7 +158,9 @@ func (q *request) reply(msg int, payload any) {
 }
 
 func (q *request) bin(data []byte) {
+	// An explicit length: Go chunks anything over 4 KiB otherwise, and the game hangs on its second level download.
 	q.w.Header().Set("Content-Type", "application/octet-stream")
+	q.w.Header().Set("Content-Length", strconv.Itoa(3+len(data)))
 	_, _ = q.w.Write(append([]byte("BIN"), data...))
 }
 
