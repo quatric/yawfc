@@ -49,6 +49,10 @@ type Config struct {
 
 	APISecret string `xml:"apiSecret"`
 
+	// Sign-in for the Jam with the Band song site's /admin/ page. Leave blank to turn the page off.
+	JWTBAdminUser     string `xml:"jwtbAdminUser"`
+	JWTBAdminPassword string `xml:"jwtbAdminPassword"`
+
 	// Optional secret authenticating the frontend/backend RPC channel.
 	// Defaults to a value derived from the database credentials.
 	RPCSecret string `xml:"rpcSecret"`
