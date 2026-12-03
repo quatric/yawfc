@@ -69,8 +69,6 @@ type SakeReport struct {
 	Exists    bool      `json:"exists"`
 	Name      string    `json:"name"`
 	Author    string    `json:"author"`
-	// AuthorPID is the level owner's profile id, for the existing ban endpoint. Admin-only.
-	AuthorPID *int32 `json:"author_pid"`
 }
 
 // ListSakeReports groups the tblOffensiveMap rows of the given games by reported level, most reported first.
@@ -84,8 +82,7 @@ func (c *Connection) ListSakeReports(gameIds []int) ([]SakeReport, error) {
 			GROUP BY 1, 2)
 		SELECT r.game_id, r.lid, r.n, r.who, r.first, r.last, m.record_id IS NOT NULL,
 			COALESCE(m.fields->'map_name'->>'value', ''),
-			COALESCE(m.fields->'author_name'->>'value', p.fields->'player_name'->>'value', ''),
-			m.owner_id
+			COALESCE(m.fields->'author_name'->>'value', p.fields->'player_name'->>'value', '')
 		FROM r
 		LEFT JOIN sake_records m ON m.game_id = r.game_id AND m.table_id = 'tblMapInfo' AND m.record_id = r.lid
 		LEFT JOIN sake_records p ON p.game_id = r.game_id AND p.table_id = 'tblPlayerInfo' AND p.owner_id = m.owner_id
@@ -98,7 +95,7 @@ func (c *Connection) ListSakeReports(gameIds []int) ([]SakeReport, error) {
 	reports := []SakeReport{}
 	for rows.Next() {
 		var r SakeReport
-		if err := rows.Scan(&r.GameID, &r.LevelID, &r.Reports, &r.Reporters, &r.First, &r.Last, &r.Exists, &r.Name, &r.Author, &r.AuthorPID); err != nil {
+		if err := rows.Scan(&r.GameID, &r.LevelID, &r.Reports, &r.Reporters, &r.First, &r.Last, &r.Exists, &r.Name, &r.Author); err != nil {
 			return nil, err
 		}
 		reports = append(reports, r)
@@ -107,7 +104,8 @@ func (c *Connection) ListSakeReports(gameIds []int) ([]SakeReport, error) {
 }
 
 // RemoveSakeLevel deletes one level with its ratings, its approval row and every report filed against it,
-// in one transaction. It reports whether the level existed. The author's other records are untouched.
+// in one transaction. It reports whether anything was removed: a level already gone (say, deleted by its
+// author) still has its leftover reports cleared. The author's other records are untouched.
 func (c *Connection) RemoveSakeLevel(gameId int, levelId int32) (bool, error) {
 	tx, err := c.pool.Begin(c.ctx)
 	if err != nil {
@@ -120,7 +118,12 @@ func (c *Connection) RemoveSakeLevel(gameId int, levelId int32) (bool, error) {
 		`SELECT fields->'approval_recordid'->>'value' FROM sake_records
 		 WHERE game_id = $1 AND table_id = 'tblMapInfo' AND record_id = $2 FOR UPDATE`, gameId, levelId).Scan(&approval)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
+		tag, err := tx.Exec(c.ctx, `DELETE FROM sake_records WHERE game_id = $1 AND table_id = 'tblOffensiveMap' AND fields->'offensiveid'->>'value' = $2`,
+			gameId, strconv.Itoa(int(levelId)))
+		if err != nil {
+			return false, err
+		}
+		return tag.RowsAffected() > 0, tx.Commit(c.ctx)
 	}
 	if err != nil {
 		return false, err

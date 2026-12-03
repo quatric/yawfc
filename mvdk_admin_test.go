@@ -99,7 +99,7 @@ func TestMvDKAdmin(t *testing.T) {
 			found = &reports[i]
 		}
 	}
-	if found == nil || found.Reports != 2 || found.Reporters != 2 || !found.Exists || found.Name != "reportme" || found.AuthorPID == nil || *found.AuthorPID != author {
+	if found == nil || found.Reports != 2 || found.Reporters != 2 || !found.Exists || found.Name != "reportme" {
 		t.Fatalf("report row wrong: %+v", found)
 	}
 
@@ -117,6 +117,11 @@ func TestMvDKAdmin(t *testing.T) {
 	}
 	if ok, _ := conn.RemoveSakeLevel(gameID, int32(level)); ok {
 		t.Error("removing twice should report not found")
+	}
+	// Reports left behind by a level that no longer exists can still be cleared.
+	c.create(bob, "tblOffensiveMap", field("offensiveid", "intValue", "777000111"), field("tableid", "byteValue", "1"))
+	if ok, err := conn.RemoveSakeLevel(gameID, 777000111); !ok || err != nil {
+		t.Errorf("stale reports should be cleared: %v %v", ok, err)
 	}
 	// The author's profile record is untouched.
 	if out := c.call(author, "GetMyRecords", "<tableid>tblPlayerInfo</tableid><fields><string>player_name</string></fields>"); !strings.Contains(out, "testauthor") {

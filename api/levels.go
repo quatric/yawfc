@@ -94,7 +94,6 @@ func HandleReports(w http.ResponseWriter, r *http.Request) {
 		out = append(out, map[string]any{
 			"game": slugOf[rep.GameID], "level_id": rep.LevelID, "reports": rep.Reports, "reporters": rep.Reporters,
 			"first": rep.First, "last": rep.Last, "exists": rep.Exists, "name": rep.Name, "author": rep.Author,
-			"author_pid": rep.AuthorPID,
 		})
 	}
 	replyOK(w, map[string]any{"reports": out})
@@ -107,7 +106,7 @@ type LevelRemoveRequestSpec struct {
 	Moderator string `json:"moderator"`
 }
 
-// HandleLevelRemove deletes one level with its ratings and reports.
+// HandleLevelRemove deletes one level with its ratings and reports, or just the leftover reports of a level that is already gone.
 func HandleLevelRemove(w http.ResponseWriter, r *http.Request) {
 	req := LevelRemoveRequestSpec{}
 	if err := parsePost(r, w, &req, RoleModerator); err != nil {
