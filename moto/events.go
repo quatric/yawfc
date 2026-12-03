@@ -58,13 +58,17 @@ func onlineSafe(b []byte) bool {
 	return true
 }
 
+// runs lists the tracks confirmed to play as online events. Tracks 37 and 45 freeze the game on load; the rest of
+// world 0 is untested.
+var runs = map[int]bool{33: true, 38: true}
+
 // usableTracks is the tracks with an extracted level that runs online, or every track when none were extracted
 // (the game then gets an empty level, but the event list and leaderboards still work).
 func usableTracks() []struct{ id, world int } {
 	var t []struct{ id, world int }
 	for _, tr := range tracks {
 		// Other worlds show as closed until the player has unlocked them.
-		if tr.world != 0 {
+		if tr.world != 0 || !runs[tr.id] {
 			continue
 		}
 		if b, ok := mapFile(tr.id); ok && onlineSafe(b) {
