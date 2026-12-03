@@ -131,6 +131,11 @@ var sakeVirtualTables = map[string]string{
 		) s
 		WHERE p.game_id = $1 AND p.table_id = 'tblPlayerInfo'`,
 
+	// The games ask tblMapInfo for approval_recordid and call a level "under review" (blocking further uploads) while
+	// it is missing; GameSpy filled it in on approval. Levels here are approved at once, so it is the record's own id.
+	"2999/tblMapInfo": approvedMapInfoView,
+	"2448/tblMapInfo": approvedMapInfoView,
+
 	// Minis March Again! (mvsdk25ds) lists other players' levels through tblApproval rows, which GameSpy
 	// created on approval; the game never creates them. One row per level, same record id as the level.
 	"2448/tblApproval": `
@@ -151,6 +156,12 @@ var sakeVirtualTables = map[string]string{
 	"2649/bbdx_search": bandBrosSearchView,
 	"1443/bbdx_search": bandBrosSearchView,
 }
+
+const approvedMapInfoView = `
+			SELECT m.game_id, m.table_id, m.record_id, m.owner_id,
+				jsonb_build_object('approval_recordid', jsonb_build_object('type', 2, 'value', m.record_id::text)) || m.fields AS fields
+			FROM sake_records m
+			WHERE m.game_id = $1 AND m.table_id = 'tblMapInfo'`
 
 const bandBrosSearchView = `
 		SELECT m.game_id, $2::varchar AS table_id, m.record_id, m.owner_id,
