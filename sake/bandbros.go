@@ -54,3 +54,50 @@ func BandBrosSongFile(name string) ([]byte, bool) {
 	data, err := os.ReadFile(filepath.Join(mvdkFileDir, fileID))
 	return data, err == nil
 }
+
+// bandBrosCodes holds the two-character code the game uses for each ASCII character 0x20..0x7e in the song
+// title and creator name fields (from the lookup table in the game's overlay 18); the game decodes the stored
+// string two characters at a time.
+var bandBrosCodes = [95]string{
+	"  ", "!0", "$1", "#0", "$0", "$2", "&0", "$3",
+	"(0", ")0", "*0", "+0", "Co", "M1", ".0", "$4",
+	"@0", "@1", "@2", "@3", "@4", "@5", "@6", "@7",
+	"@8", "@9", ":0", ";0", "<0", "$5", ">0", "?0",
+	">1", "@A", "B0", "C0", "D0", "@E", "F0", "G0",
+	"H0", "@I", "J0", "K0", "L0", "M0", "N0", "@O",
+	"P0", "Q0", "R0", "S0", "T0", "@U", "V0", "W0",
+	"X0", "Y0", "Z0", "K3", "$6", "K4", "$7", "$8",
+	"$9", "@a", "b0", "c0", "d0", "@e", "f0", "g0",
+	"h0", "@i", "j0", "k0", "l0", "m0", "n0", "@o",
+	"p0", "q0", "r0", "s0", "t0", "@u", "v0", "w0",
+	"x0", "y0", "z0", "{0", "|0", "}0", "~0",
+}
+
+// bandBrosEncode returns s in the game's two-character-per-letter form, skipping characters it has no code for.
+func bandBrosEncode(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r >= 0x20 && r <= 0x7e {
+			b.WriteString(bandBrosCodes[r-0x20])
+		}
+	}
+	return b.String()
+}
+
+// fillBandBrosNames sets an empty song_name from the title the game stores at the start of the uploaded song
+// (the game itself sends it empty; the original backend filled it in).
+func fillBandBrosNames(game, table string, fields map[string]database.SakeField) {
+	if !isBandBros(game) || table != "bbdx_scores" || fields["song_name"].Value != "" {
+		return
+	}
+	fileID := strings.TrimSpace(fields["filestore"].Value)
+	if _, err := strconv.ParseUint(fileID, 10, 32); err != nil {
+		return
+	}
+	data, err := os.ReadFile(filepath.Join(mvdkFileDir, fileID))
+	if err != nil {
+		return
+	}
+	title, _, _ := strings.Cut(string(data[:min(len(data), 32)]), "\x00")
+	fields["song_name"] = database.SakeField{Type: database.SakeFieldTypeAsciiString, Value: bandBrosEncode(title)}
+}

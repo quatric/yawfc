@@ -22,3 +22,12 @@ func TestBandBrosSongName(t *testing.T) {
 		t.Fatal("matched a bad name")
 	}
 }
+
+func TestBandBrosEncode(t *testing.T) {
+	if got := bandBrosEncode("o"); got != "@o" {
+		t.Fatal(got)
+	}
+	if got := bandBrosEncode("Summer Holiday"); got != "S0@um0m0@er0  H0@ol0@id0@ay0" {
+		t.Fatal(got)
+	}
+}

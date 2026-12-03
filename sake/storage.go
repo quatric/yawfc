@@ -328,6 +328,7 @@ func createRecord(moduleName string, profileId uint32, gameInfo common.GameInfo,
 	}
 
 	addGameFileAttributes(gameInfo.Name, record.Fields)
+	fillBandBrosNames(gameInfo.Name, request.TableID, record.Fields)
 
 	record.GameId = gameInfo.GameID
 	record.TableId = request.TableID
