@@ -170,3 +170,22 @@ func fillBandBrosNames(game, table string, fields map[string]database.SakeField)
 	title, _, _ := strings.Cut(string(data[:min(len(data), 32)]), "\x00")
 	fields["song_name"] = database.SakeField{Type: database.SakeFieldTypeAsciiString, Value: bandBrosEncode(title)}
 }
+
+var bandBrosDecodeMap = func() map[string]byte {
+	m := make(map[string]byte, len(bandBrosCodes))
+	for i, c := range bandBrosCodes {
+		m[c] = byte(0x20 + i)
+	}
+	return m
+}()
+
+// BandBrosDecode is the reverse of bandBrosEncode. Pairs it does not know are dropped.
+func BandBrosDecode(s string) string {
+	var b strings.Builder
+	for i := 0; i+1 < len(s); i += 2 {
+		if c, ok := bandBrosDecodeMap[s[i:i+2]]; ok {
+			b.WriteByte(c)
+		}
+	}
+	return b.String()
+}

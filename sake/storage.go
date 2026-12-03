@@ -346,6 +346,7 @@ func createRecord(moduleName string, profileId uint32, gameInfo common.GameInfo,
 
 	logging.Info(moduleName, "Created record in table", aurora.Cyan(record.TableId), "with ID", aurora.Cyan(recordId), "for profile", aurora.Cyan(profileId))
 	reportMvDKRecord(gameInfo, record.TableId, recordId, record.Fields)
+	reportJWTBSong(gameInfo, record.TableId, recordId, record.Fields)
 
 	return StorageResponseBody{CreateRecordResponse: &CreateRecordResponse{
 		CreateRecordResult: ResultSuccess,

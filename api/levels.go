@@ -159,7 +159,7 @@ func HandleLevelAct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	known := false
+	known := req.Game == jwtbGame
 	for _, name := range mvdkGames {
 		known = known || name == req.Game
 	}
@@ -174,7 +174,12 @@ func HandleLevelAct(w http.ResponseWriter, r *http.Request) {
 
 	gameID := common.GetGameIDOrPanic(req.Game)
 	var err error
-	if req.Action == "remove" {
+	if req.Game == jwtbGame {
+		// Songs have no reports to dismiss; the link only removes one.
+		if req.Action == "remove" {
+			_, err = db.RemoveSakeSong(gameID, req.Level)
+		}
+	} else if req.Action == "remove" {
 		_, err = db.RemoveSakeLevel(gameID, req.Level)
 	} else {
 		_, err = db.DismissSakeReports(gameID, req.Level)
