@@ -14,6 +14,7 @@ Currently this covers the online modes of:
 | Animal Crossing: Wild World | DS | Nintendo's letters | ✅ Tested, working |
 | Boom Blox Bash Party | Wii | Level sharing: publish, search, download, rate and report levels ([`boomblox/`](boomblox/), a Go port of geigerowl's [bbxserver](https://github.com/geigerowl/bbxserver), GPL-3.0) | ⚠️ Implemented, not tested on a console |
 | Fishing Resort | Wii | Ten bonus fish unlocked over DLS1 (`dlc/RVL-S22J/`, one file name per fish; USA and Japanese discs) | ⚠️ Untested on hardware |
+| Guinness World Records: The Video Game | DS | Online record boards over Sake | ✅ Tested, working |
 | Jam with the Band (EU) | DS | Song sharing, search and rating (plain-HTTP Sake, a patch is needed) | ✅ Tested, working |
 | Mario vs. Donkey Kong: March of the Minis | DS | Level sharing | ✅ Tested, working |
 | Mario vs. Donkey Kong: Mini-Land Mayhem! | DS | Level sharing | ✅ Tested, working |
