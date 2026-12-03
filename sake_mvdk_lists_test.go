@@ -115,6 +115,10 @@ func TestMvDKLists(t *testing.T) {
 		}
 		a, b := level(alice), level(bob)
 
+		// Reporting a level: the game's report row carries its own "tableid" column.
+		rep := c.create(carol, "tblOffensiveMap", field("offensiveid", "intValue", fmt.Sprint(a)), field("tableid", "byteValue", "1"))
+		t.Cleanup(func() { del(c, carol, "tblOffensiveMap", rep) })
+
 		const fields = "<fields><string>recordid</string><string>author_name</string><string>average_rating</string><string>my_rating</string></fields>"
 		list := "<tableid>tblJoinMapPlayerInfo</tableid><filter>(approval_flag &amp; 1 = 1) and (POWER(2, region - 1) &amp; 127 != 0) and (shape = 0) and (kit = 0)</filter><sort>recordid desc</sort>" + fields
 		out := c.call(carol, "SearchForRecords", list)
