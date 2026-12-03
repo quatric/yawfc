@@ -115,10 +115,12 @@ func TestLoginAndSecureFlow(t *testing.T) {
 		if err := s.Listen("127.0.0.1"); err != nil {
 			t.Fatal(err)
 		}
-		go s.Serve()
 		defer s.Close()
 	}
 	svc.SecurePort = sec.Port
+	for _, s := range []*Server{auth, sec} {
+		go s.Serve()
+	}
 
 	// 1. Login on the auth server.
 	c := dial(t, auth.Port, 0x2F)
