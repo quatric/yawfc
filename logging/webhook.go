@@ -18,13 +18,16 @@ type WebhookConfig struct {
 	Enabled bool   `xml:"enabled"`
 	URL     string `xml:"url"`
 	// e.g. <author url="https://example.com">Author Name</author>
-	Author     WebhookAuthorConfig `xml:"author,omitempty"`
-	EventTypes []string            `xml:"eventTypes>event"`
+	Author WebhookAuthorConfig `xml:"author,omitempty"`
+	// Optional image URL shown as the message's avatar and the embed author's icon.
+	Avatar     string   `xml:"avatar,omitempty"`
+	EventTypes []string `xml:"eventTypes>event"`
 }
 
 type webhookAuthor struct {
-	Name string `json:"name,omitempty"`
-	URL  string `json:"url,omitempty"`
+	Name    string `json:"name,omitempty"`
+	URL     string `json:"url,omitempty"`
+	IconURL string `json:"icon_url,omitempty"`
 }
 
 type webhookEmbed struct {
@@ -35,7 +38,8 @@ type webhookEmbed struct {
 }
 
 type webhookPayload struct {
-	Embeds []webhookEmbed `json:"embeds"`
+	AvatarURL string         `json:"avatar_url,omitempty"`
+	Embeds    []webhookEmbed `json:"embeds"`
 }
 
 func encodeWebhookValue(value any) string {
@@ -60,7 +64,7 @@ func (w WebhookConfig) ReportEvent(eventType string, eventData map[string]any) {
 	}
 
 	if w.Author.Name != "" {
-		embed.Author = webhookAuthor{Name: w.Author.Name, URL: w.Author.URL}
+		embed.Author = webhookAuthor{Name: w.Author.Name, URL: w.Author.URL, IconURL: w.Avatar}
 	}
 
 	for key, value := range eventData {
@@ -73,7 +77,7 @@ func (w WebhookConfig) ReportEvent(eventType string, eventData map[string]any) {
 	}
 
 	// Send HTTP POST request
-	jsonData, err := json.Marshal(webhookPayload{Embeds: []webhookEmbed{embed}})
+	jsonData, err := json.Marshal(webhookPayload{AvatarURL: w.Avatar, Embeds: []webhookEmbed{embed}})
 	if err != nil {
 		panic(err)
 	}
