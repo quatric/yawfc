@@ -58,9 +58,9 @@ func onlineSafe(b []byte) bool {
 	return true
 }
 
-// runs lists the tracks confirmed to play as online events. Tracks 37 and 45 freeze the game on load; the rest of
-// world 0 is untested.
-var runs = map[int]bool{33: true, 38: true}
+// runs lists the tracks confirmed to play as online events. Tracks 30, 34, 37, 39, 40, 45 and 49 freeze the game on
+// load; every other world 0 track ran when tried.
+var runs = map[int]bool{31: true, 32: true, 33: true, 35: true, 36: true, 38: true, 41: true, 42: true, 43: true, 44: true, 46: true, 47: true, 48: true}
 
 // usableTracks is the tracks with an extracted level that runs online, or every track when none were extracted
 // (the game then gets an empty level, but the event list and leaderboards still work).
