@@ -16,7 +16,12 @@ type SakeLevel struct {
 	Ratings int       `json:"ratings"`
 	Average float64   `json:"average"`
 	Created time.Time `json:"created"`
+	// Preview is a 32x24 drawing of the level's terrain (see MlmLevelPreview); empty for games without one.
+	Preview string `json:"preview,omitempty"`
 }
+
+// mlmGameID is Mini-Land Mayhem (playgroundds), the only game whose level format is decoded for previews.
+const mlmGameID = 2999
 
 const (
 	levelsNewest = "t.created DESC, t.id DESC"
@@ -30,13 +35,14 @@ func (c *Connection) ListSakeLevels(gameId int, sort string, limit, offset int) 
 		order, where = levelsTop, "WHERE t.ratings >= 1"
 	}
 	rows, err := c.pool.Query(c.ctx, `
-		SELECT t.id, t.name, t.author, t.ratings, t.average, t.created FROM (
+		SELECT t.id, t.name, t.author, t.ratings, t.average, t.created, t.map_data FROM (
 			SELECT m.record_id AS id,
 				COALESCE(m.fields->'map_name'->>'value', '') AS name,
 				COALESCE(m.fields->'author_name'->>'value', p.fields->'player_name'->>'value', '') AS author,
 				CASE WHEN m.fields->'num_ratings'->>'value' ~ '^[0-9]{1,9}$' THEN (m.fields->'num_ratings'->>'value')::int ELSE 0 END AS ratings,
 				CASE WHEN m.fields->'average_rating'->>'value' ~ '^[0-9]{1,3}(\.[0-9]+)?$' THEN (m.fields->'average_rating'->>'value')::float8 ELSE 0 END AS average,
-				m.create_time AS created
+				m.create_time AS created,
+				COALESCE(m.fields->'map_data'->>'value', '') AS map_data
 			FROM sake_records m
 			LEFT JOIN sake_records p ON p.game_id = m.game_id AND p.table_id = 'tblPlayerInfo' AND p.owner_id = m.owner_id
 			WHERE m.game_id = $1 AND m.table_id = 'tblMapInfo'
@@ -50,8 +56,12 @@ func (c *Connection) ListSakeLevels(gameId int, sort string, limit, offset int) 
 	levels := []SakeLevel{}
 	for rows.Next() {
 		var l SakeLevel
-		if err := rows.Scan(&l.ID, &l.Name, &l.Author, &l.Ratings, &l.Average, &l.Created); err != nil {
+		var mapData string
+		if err := rows.Scan(&l.ID, &l.Name, &l.Author, &l.Ratings, &l.Average, &l.Created, &mapData); err != nil {
 			return nil, err
+		}
+		if gameId == mlmGameID {
+			l.Preview = MlmLevelPreview(mapData)
 		}
 		levels = append(levels, l)
 	}
