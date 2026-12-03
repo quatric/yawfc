@@ -483,7 +483,8 @@ Blue Mars (PC)	bluemarspc		qMJq8p
 Blue Toad Murder Files: The Mysteries of Little Riddl	BlueToadMurderFile				
 Blur	blur				
 Blur  Automatch (DS)	blurdsam		E8xJSw		
-Blur (DS)	blurds		E8xJSw		
+# blurds game ID 3560 is a guess: the first of 13 candidates found in the game's code (not confirmed from a capture)
+Blur (DS)	blurds	3560	E8xJSw		
 Bob Came In Pieces	bobcameinpieces				
 Boggle	boggle	50	geaDfe		
 Bokujo Monogatari DS2: Wish-ComeTrue Island (DS)	bokujomonods	1428	mM94Uc		IyiJlXWxveIBkankkDaK000275650000173f10000000268257fa
