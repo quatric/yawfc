@@ -1,10 +1,10 @@
 //go:build integration
 
-package main
+package tests
 
 // Metal Torrent (gokuidsi) online ranking: scores are stored as score + 0x80000000 (signed), filtered by
 // "gametype = %03d" and read best-first.
-// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestMetalTorrent -v .
+// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestMetalTorrent -v ./tests
 
 import (
 	"fmt"

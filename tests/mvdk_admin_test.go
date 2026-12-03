@@ -1,9 +1,9 @@
 //go:build integration
 
-package main
+package tests
 
 // Integration test for the public level list and the report moderation queries.
-// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestMvDKAdmin -v .
+// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestMvDKAdmin -v ./tests
 
 import (
 	"encoding/json"

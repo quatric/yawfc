@@ -1,9 +1,9 @@
 //go:build integration
 
-package main
+package tests
 
 // A level is approved at once: tblMapInfo reads carry approval_recordid, or the games call it "under review".
-// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestApproval -v .
+// Needs the local Postgres from config.xml:  WWFC_SAKE_TEST=1 go test -tags integration -run TestApproval -v ./tests
 
 import (
 	"fmt"
