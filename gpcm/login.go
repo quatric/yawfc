@@ -7,6 +7,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -261,17 +262,19 @@ func (g *GameSpySession) login(command common.GameSpyCommand) {
 	case UnitCodeWii:
 		if !payloadVerExists && !signatureExists {
 			// Players using the DNS, need patching using a QR2 exploit
-			if !common.DoesGameNeedExploit(g.GameName) {
-				logging.Error(g.ModuleName, "Using DNS for incompatible game:", aurora.Cyan(g.GameName))
-				g.replyError(GPError{
-					ErrorCode:   ErrLogin.ErrorCode,
-					ErrorString: "The client is not patched to use WiiLink WFC.",
-					Fatal:       true,
-				})
-				return
+			// unless the game is listed in <dnsGames>, which is let through unsigned and without the exploit
+			if !slices.Contains(common.GetConfig().DNSGames, g.GameName) {
+				if !common.DoesGameNeedExploit(g.GameName) {
+					logging.Error(g.ModuleName, "Using DNS for incompatible game:", aurora.Cyan(g.GameName))
+					g.replyError(GPError{
+						ErrorCode:   ErrLogin.ErrorCode,
+						ErrorString: "The client is not patched to use WiiLink WFC.",
+						Fatal:       true,
+					})
+					return
+				}
+				g.NeedsExploit = true
 			}
-
-			g.NeedsExploit = true
 			deviceAuth = false
 		} else {
 			defaultKey, deviceId = g.verifyExLoginInfo(command, authToken)
