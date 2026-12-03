@@ -14,16 +14,16 @@ Currently this covers the online modes of:
 | Animal Crossing: Wild World | DS | Nintendo's letters | ✅ Tested, working |
 | Boom Blox Bash Party | Wii | Level sharing: publish, search, download, rate and report levels ([`boomblox/`](boomblox/), a Go port of geigerowl's [bbxserver](https://github.com/geigerowl/bbxserver), GPL-3.0) | ⚠️ Implemented, not tested on a console |
 | Fishing Resort | Wii | Ten bonus fish unlocked over DLS1 (`dlc/RVL-S22J/`, one file name per fish; USA and Japanese discs) | ⚠️ Untested on hardware |
+| Jam with the Band (EU) | DS | Song sharing, search and rating (plain-HTTP Sake, a patch is needed) | ✅ Tested, working |
 | Mario vs. Donkey Kong: March of the Minis | DS | Level sharing | ✅ Tested, working |
 | Mario vs. Donkey Kong: Mini-Land Mayhem! | DS | Level sharing | ✅ Tested, working |
 | Mario vs. Donkey Kong: Minis March Again! | DSiWare | Level sharing | ✅ Tested, working |
 | Metal Torrent | DSiWare | Online ranking, replays | ✅ Tested, working |
-| Pokémon Mystery Dungeon: Adventure Squad | WiiWare | Game services served by [`pmdungeon/`](pmdungeon/), a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0) | ✅ Tested, working |
-| Jam with the Band (EU) | DS | Song sharing, search and rating (plain-HTTP Sake, a patch is needed) | ✅ Tested, working |
 | MotoHeroz | WiiWare | Online events, leaderboards and ghosts | ⚠️ Implemented, not tested on a console |
+| Personal Trainer: Walking | DS | Online ranking and the everyone's-steps journey to Neptune (web gamestats) | ✅ Tested, working (journey totals not yet tested on a console) |
+| Pokémon Mystery Dungeon: Adventure Squad | WiiWare | Game services served by [`pmdungeon/`](pmdungeon/), a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0) | ✅ Tested, working |
 | Rabbids Channel | Wii | Through Ubisoft's Quazal Rendez-Vous ([`rv/`](rv/)) | ⚠️ Implemented, not tested on a console |
 | Raving Rabbids: Travel in Time | Wii | Login only; friends and matchmaking are not done | ⚠️ Partial, not tested on a console |
-| Personal Trainer: Walking | DS | Online ranking and the everyone's-steps journey to Neptune (web gamestats) | ✅ Tested, working (journey totals not yet tested on a console) |
 | Spectrobes: Origins | Wii | Sake: dig times, battle time and screenshots (`PlayInfo`) | ⚠️ Implemented, not tested on a console |
 | Style Savvy | DS | Online shop sharing over Sake | ✅ Tested, working |
 
