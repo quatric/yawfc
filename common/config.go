@@ -65,6 +65,9 @@ type Config struct {
 
 	// Games served by another revival: their clients are passed through to that server.
 	GameRoutes []GameRoute `xml:"gameRoutes>route"`
+	// Wii games (GameSpy game names) allowed to log in over plain DNS with no WWFC signature,
+	// e.g. discs patched for Wiimmfi's hostnames.
+	DNSGames []string `xml:"dnsGames>game"`
 
 	EventReporting EventReportingConfig `xml:"eventReporting"`
 

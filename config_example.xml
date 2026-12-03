@@ -163,6 +163,12 @@
                DNS and no route here -->
      </gameRoutes>
 
+     <!-- Wii games (GameSpy game names) that may log in over plain DNS without a WWFC signature, e.g. discs patched
+          for Wiimmfi's hostnames. Anything not listed here (and not Mario Kart) is refused as unpatched. -->
+     <dnsGames>
+          <!-- <game>spectro2wii</game> -->
+     </dnsGames>
+
      <!--
           Quazal Rendez-Vous for Ubisoft's Rabbids Channel (UDP). Off unless <host> is set; that is the public
           address of this server, and rgh-wii-sbx.ubisoft.com must resolve to it.
