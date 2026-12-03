@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 	"wwfc/common"
+	"wwfc/database"
 	"wwfc/logging"
 	"wwfc/sake"
 
@@ -12,6 +13,21 @@ import (
 
 // The Jam with the Band game the song site lists.
 const jwtbGame = "bandbrosEUds"
+
+// ListSongs lists the songs with their names and creators decoded to plain text.
+func ListSongs(sort string, limit, offset int) ([]database.SakeSong, error) {
+	songs, err := db.ListSakeSongs(common.GetGameIDOrPanic(jwtbGame), sort, limit, offset)
+	for i := range songs {
+		songs[i].Name = sake.BandBrosDecode(songs[i].Name)
+		songs[i].Creator = sake.BandBrosDecode(songs[i].Creator)
+	}
+	return songs, err
+}
+
+// RemoveSong deletes a player's song with its ratings; it reports false if there was none.
+func RemoveSong(id int32) (bool, error) {
+	return db.RemoveSakeSong(common.GetGameIDOrPanic(jwtbGame), id)
+}
 
 // HandleSongs lists the songs: GET /api/songs?sort=newest|top&limit=24&offset=0. Names are decoded to plain text.
 func HandleSongs(w http.ResponseWriter, r *http.Request) {
@@ -31,15 +47,11 @@ func HandleSongs(w http.ResponseWriter, r *http.Request) {
 		offset = v
 	}
 
-	songs, err := db.ListSakeSongs(common.GetGameIDOrPanic(jwtbGame), sort, limit, offset)
+	songs, err := ListSongs(sort, limit, offset)
 	if err != nil {
 		logging.Error("API", "Listing songs:", err)
 		replyError(w, http.StatusInternalServerError, APIErrorQueryFailed)
 		return
-	}
-	for i := range songs {
-		songs[i].Name = sake.BandBrosDecode(songs[i].Name)
-		songs[i].Creator = sake.BandBrosDecode(songs[i].Creator)
 	}
 	replyOK(w, map[string]any{"songs": songs})
 }
@@ -64,7 +76,7 @@ func HandleSongRemove(w http.ResponseWriter, r *http.Request) {
 	if moderator == "" {
 		moderator = "admin"
 	}
-	removed, err := db.RemoveSakeSong(common.GetGameIDOrPanic(jwtbGame), req.Song)
+	removed, err := RemoveSong(req.Song)
 	if err != nil {
 		logging.Error("API", "Removing song:", err)
 		replyError(w, http.StatusInternalServerError, APIErrorQueryFailed)

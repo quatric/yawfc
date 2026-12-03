@@ -89,6 +89,11 @@
       -->
      <apiSecret></apiSecret>
 
+     <!-- Sign-in for the Jam with the Band song site's /admin/ page (jwtb.yawfc.com), where uploaded songs are
+          removed. Leave blank to turn the page off. -->
+     <jwtbAdminUser></jwtbAdminUser>
+     <jwtbAdminPassword></jwtbAdminPassword>
+
      <!--
           Optional secret that authenticates the internal frontend/backend
           RPC channel. If left blank, one is derived from the database
