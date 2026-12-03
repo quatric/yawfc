@@ -47,4 +47,6 @@ func RegisterHandlers(mux *http.ServeMux) {
 	mux.HandleFunc("/api/reports", HandleReports)
 	mux.HandleFunc("/api/level/remove", HandleLevelRemove)
 	mux.HandleFunc("/api/level/act", HandleLevelAct)
+	mux.HandleFunc("/api/songs", HandleSongs)
+	mux.HandleFunc("/api/song/remove", HandleSongRemove)
 }
