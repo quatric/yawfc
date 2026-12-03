@@ -24,9 +24,9 @@ var places = []struct {
 	name     string
 	lat, lon float64
 }{
-	{"Helsinki", 60.17, 24.94}, {"Tokyo", 35.68, 139.69}, {"New York", 40.71, -74.0}, {"Rio", -22.9, -43.2},
-	{"Cairo", 30.04, 31.24}, {"Sydney", -33.87, 151.21}, {"Paris", 48.86, 2.35}, {"Mexico", 19.43, -99.13},
-	{"Cape Town", -33.92, 18.42}, {"Moscow", 55.76, 37.62}, {"Vancouver", 49.28, -123.12}, {"Mumbai", 19.08, 72.88},
+	{"Helsinki", 60.17, 24.94}, {"Tokyo", 35.68, 139.69}, {"Berlin", 52.52, 13.4}, {"Seoul", 37.57, 126.98},
+	{"Cairo", 30.04, 31.24}, {"Sydney", -33.87, 151.21}, {"Paris", 48.86, 2.35}, {"Bangkok", 13.75, 100.5},
+	{"Cape Town", -33.92, 18.42}, {"Moscow", 55.76, 37.62}, {"Dubai", 25.2, 55.27}, {"Mumbai", 19.08, 72.88},
 }
 
 // MapDir holds the track levels tools/moto_maps.py extracts from the game (<track id>.bin).
