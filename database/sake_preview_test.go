@@ -3,6 +3,7 @@ package database
 import (
 	"encoding/base64"
 	"encoding/binary"
+	"os"
 	"strings"
 	"testing"
 )
@@ -40,6 +41,34 @@ func TestMlmLevelPreview(t *testing.T) {
 	} {
 		if got := MlmLevelPreview(in); got != "" {
 			t.Errorf("%s should give no preview, got %d bytes", name, len(got))
+		}
+	}
+}
+
+func TestMvdkLevelPreview(t *testing.T) {
+	// A real 232-byte Minis March Again! level: a floor along row 46, a three-tile platform in row 13.
+	blob, err := os.ReadFile("testdata/mma_level.bin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := MvdkLevelPreview(blob)
+	if len(got) != 32*48 {
+		t.Fatalf("want 1536 cells, got %d", len(got))
+	}
+	if row := got[46*32 : 47*32]; row != strings.Repeat("1", 32) {
+		t.Errorf("floor row = %q", row)
+	}
+	if got[0] != '0' || strings.Count(got[:46*32], "1") == 0 {
+		t.Errorf("tiles above the floor missing")
+	}
+	for name, in := range map[string][]byte{"empty": nil, "short": make([]byte, 40), "no tiles": make([]byte, 300)} {
+		if got := MvdkLevelPreview(in); got != "" {
+			t.Errorf("%s should give no preview", name)
+		}
+	}
+	for _, id := range []string{"", "../x", "01", "99999999999"} {
+		if MvdkFileLevelPreview(id) != "" {
+			t.Errorf("file id %q should be refused", id)
 		}
 	}
 }
