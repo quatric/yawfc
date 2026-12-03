@@ -63,8 +63,8 @@ func onlineSafe(b []byte) bool {
 func usableTracks() []struct{ id, world int } {
 	var t []struct{ id, world int }
 	for _, tr := range tracks {
-		// Other worlds show as closed until the player has unlocked them; track 45 froze the game while loading.
-		if tr.world != 0 || tr.id == 45 {
+		// Other worlds show as closed until the player has unlocked them.
+		if tr.world != 0 {
 			continue
 		}
 		if b, ok := mapFile(tr.id); ok && onlineSafe(b) {
