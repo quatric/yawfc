@@ -18,6 +18,10 @@ export const servers = {
 export const serverLinks = {
   codwii: 'https://github.com/primetime43/waw-crossplay-guide',
   gocentral: 'https://rbenhanced.rocks/',
+  diyfi: 'https://diy-fi.net/',
+  altwfc: 'https://github.com/barronwaffles/dwc_network_server_emulator',
+  wiilink: 'https://wfc.wiilink24.com/',
+  wiimmfi: 'https://wiimmfi.de/', // no game is routed to Wiimmfi yet; used once its games are listed
 };
 
 export const games = [
