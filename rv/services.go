@@ -46,6 +46,12 @@ func (p *Players) Get(name string) *Player {
 	return pl
 }
 
+func (p *Players) Has(name string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.byName[name] != nil
+}
+
 func (p *Players) ByPID(pid uint32) *Player {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -61,6 +67,8 @@ type Services struct {
 	Password   string // password the clients derive their Kerberos key from
 	// Login, when set, maps a LoginEx (user name + custom data) to the account name and password to use.
 	Login func(user string, custom *R) (name, password string, ok bool)
+	// Strict makes Login refuse names that have no account (and aren't "guest"), so the game creates one.
+	Strict bool
 	Logf  func(int, string, ...any)
 }
 
@@ -87,8 +95,16 @@ func (s *Services) Handle(c *Client, r *Request) *Result {
 			}
 			name, password = n, p
 		}
+		if s.Strict && s.Login == nil {
+			if !strings.EqualFold(user, "guest") && !s.Players.Has(name) {
+				s.Logf(1, "login unknown user=%q, asking the game to create an account", user)
+				return &Result{Err: InvalidUsername}
+			}
+		}
 		pl := s.Players.Get(name)
-		pl.Password = password
+		if pl.Password == "" || !s.Strict {
+			pl.Password = password
+		}
 		c.Player = pl
 		s.Logf(1, "login user=%q account=%q pid=%d", user, name, pl.PID)
 		var w W

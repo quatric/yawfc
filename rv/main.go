@@ -37,7 +37,7 @@ func StartServer(reload bool) {
 		}
 	}
 	svc := &Services{Players: NewPlayers(), Host: rc.Host, SecurePort: uint16(securePort), SecurePID: 2,
-		Password: NetZGuestPassword, Logf: logf}
+		Password: NetZGuestPassword, Strict: true, Logf: logf}
 	// Raving Rabbids: Travel in Time finds its servers through onlineconfigservice.ubi.com (HandleOnlineConfig).
 	tit := &Services{Players: NewPlayers(), Host: rc.Host, SecurePort: TravelSecurePort, SecurePID: 2,
 		Password: NetZGuestPassword, Login: nintendoLogin, Logf: logf}
