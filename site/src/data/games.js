@@ -1,0 +1,41 @@
+// Games YAWFC serves itself come from the README table; routed games mirror <gameRoutes> in the live config.xml.
+export const servers = {
+  yawfc: 'YAWFC',
+  altwfc: 'AltWFC',
+  wiilink: 'WiiLink WFC',
+  diyfi: 'DIY-Fi',
+  sudomemo: 'Sudomemo',
+  reeos: 'RE:EoS',
+};
+
+export const games = [
+  { name: 'And-Kensaku', platform: 'Wii', server: 'yawfc', status: 'working', note: 'English quiz update' },
+  { name: 'Animal Crossing: Wild World', platform: 'DS', server: 'yawfc', status: 'working', note: "Nintendo's letters" },
+  { name: 'Boom Blox Bash Party', platform: 'Wii', server: 'yawfc', status: 'untested', note: 'Level sharing' },
+  { name: 'Fishing Resort', platform: 'Wii', server: 'yawfc', status: 'untested', note: 'Bonus fish' },
+  { name: 'Guinness World Records: The Video Game', platform: 'DS', server: 'yawfc', status: 'working', note: 'Online record boards' },
+  { name: 'Jam with the Band', platform: 'DS', server: 'yawfc', status: 'working', note: 'European version, needs a patch' },
+  { name: 'Mario vs. Donkey Kong: March of the Minis', platform: 'DS', server: 'yawfc', status: 'working', note: 'Level sharing' },
+  { name: 'Mario vs. Donkey Kong: Mini-Land Mayhem!', platform: 'DS', server: 'yawfc', status: 'working', note: 'Level sharing' },
+  { name: 'Mario vs. Donkey Kong: Minis March Again!', platform: 'DSiWare', server: 'yawfc', status: 'working', note: 'Level sharing' },
+  { name: 'Metal Torrent', platform: 'DSiWare', server: 'yawfc', status: 'working', note: 'Rankings and replays, needs a NoSSL patch' },
+  { name: 'MotoHeroz', platform: 'WiiWare', server: 'yawfc', status: 'working', note: 'Events, leaderboards and ghosts' },
+  { name: 'Personal Trainer: Walking', platform: 'DS', server: 'yawfc', status: 'working', note: 'Rankings and the journey to Neptune' },
+  { name: 'Pokémon Mystery Dungeon: Adventure Squad', platform: 'WiiWare', server: 'yawfc', status: 'working' },
+  { name: 'Rabbids Channel', platform: 'Wii', server: 'yawfc', status: 'untested' },
+  { name: 'Raving Rabbids: Travel in Time', platform: 'Wii', server: 'yawfc', status: 'untested', note: 'Login only for now' },
+  { name: 'Spectrobes: Origins', platform: 'Wii', server: 'yawfc', status: 'untested' },
+  { name: 'Style Savvy', platform: 'DS', server: 'yawfc', status: 'working', note: 'Online shop sharing' },
+  { name: 'WarioWare: D.I.Y.', platform: 'DS', server: 'diyfi', status: 'routed' },
+  { name: 'WarioWare: D.I.Y. Showcase', platform: 'WiiWare', server: 'diyfi', status: 'routed', note: 'Downloads' },
+  { name: 'Grand Theft Auto: Chinatown Wars', platform: 'DS', server: 'altwfc', status: 'routed' },
+  { name: 'Jump Ultimate Stars', platform: 'DS', server: 'altwfc', status: 'routed' },
+  { name: 'Mega Man Star Force', platform: 'DS', server: 'altwfc', status: 'routed', note: 'Pegasus, Leo and Dragon' },
+  { name: 'Mega Man Star Force 2', platform: 'DS', server: 'altwfc', status: 'routed', note: 'Zerker x Ninja and Zerker x Saurian' },
+  { name: 'Ultimate Mortal Kombat', platform: 'DS', server: 'wiilink', status: 'routed' },
+  { name: 'Pokémon Mystery Dungeon: Explorers of Time and Darkness', platform: 'DS', server: 'reeos', status: 'routed' },
+  { name: 'Pokémon Mystery Dungeon: Explorers of Sky', platform: 'DS', server: 'reeos', status: 'routed' },
+  { name: 'Flipnote Studio', platform: 'DSiWare', server: 'sudomemo', status: 'routed' },
+].sort((a, b) => a.name.localeCompare(b.name));
+
+export const statusLabel = { working: 'Working', untested: 'Untested', routed: 'Routed' };
