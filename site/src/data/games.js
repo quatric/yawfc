@@ -1,11 +1,18 @@
 // Games YAWFC serves itself come from the README table; routed games mirror <gameRoutes> in the live config.xml.
+// Games whose revival patches the disc to its own servers need no route; their note says so.
 export const servers = {
   yawfc: 'YAWFC',
   altwfc: 'AltWFC',
   wiilink: 'WiiLink WFC',
   diyfi: 'DIY-Fi',
   sudomemo: 'Sudomemo',
-  reeos: 'RE:EoS',
+  reeos: 'SkyTemple',
+  codwii: 'WaW Online',
+  codn: 'codn.live',
+  codw: 'codw.online',
+  gocentral: 'GoCentral',
+  mh3sp: 'MH3SP',
+  ge007: 'GoldenEye Wii',
 };
 
 export const games = [
@@ -36,6 +43,13 @@ export const games = [
   { name: 'Ultimate Mortal Kombat', platform: 'DS', server: 'wiilink', status: 'routed' },
   { name: 'Pokémon Mystery Dungeon: Explorers of Time and Darkness', platform: 'DS', server: 'reeos', status: 'routed' },
   { name: 'Pokémon Mystery Dungeon: Explorers of Sky', platform: 'DS', server: 'reeos', status: 'routed' },
+  { name: 'Call of Duty: World at War', platform: 'Wii', server: 'codwii', status: 'routed' },
+  { name: 'Call of Duty: Modern Warfare: Reflex Edition', platform: 'Wii', server: 'codwii', status: 'routed' },
+  { name: 'Call of Duty: Black Ops', platform: 'Wii', server: 'codn', status: 'routed', note: "Needs the revival's patch, works with any DNS" },
+  { name: 'Call of Duty: Modern Warfare 3', platform: 'Wii', server: 'codw', status: 'routed', note: "Needs the revival's patch, works with any DNS" },
+  { name: 'GoldenEye 007', platform: 'Wii', server: 'ge007', status: 'routed', note: "Needs the revival's patch, works with any DNS" },
+  { name: 'Monster Hunter Tri', platform: 'Wii', server: 'mh3sp', status: 'routed', note: "Needs the revival's patch, works with any DNS" },
+  { name: 'Rock Band 3', platform: 'Wii', server: 'gocentral', status: 'routed' },
   { name: 'Flipnote Studio', platform: 'DSiWare', server: 'sudomemo', status: 'routed' },
 ].sort((a, b) => a.name.localeCompare(b.name));
 
