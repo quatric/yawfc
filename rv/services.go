@@ -69,7 +69,7 @@ type Services struct {
 	Login func(user string, custom *R) (name, password string, ok bool)
 	// Strict makes Login refuse names that have no account (and aren't "guest"), so the game creates one.
 	Strict bool
-	Logf  func(int, string, ...any)
+	Logf   func(int, string, ...any)
 }
 
 func (s *Services) secureURL() string {
@@ -95,14 +95,17 @@ func (s *Services) Handle(c *Client, r *Request) *Result {
 			}
 			name, password = n, p
 		}
-		if s.Strict && s.Login == nil {
+		// Rabbids Channel logs in as "<DWC user id>;<n>" and, like Travel in Time, derives its Kerberos key from the id.
+		if id, _, found := strings.Cut(user, ";"); found && isDigits(id) {
+			password = id
+		} else if s.Strict && s.Login == nil {
 			if !strings.EqualFold(user, "guest") && !s.Players.Has(name) {
 				s.Logf(1, "login unknown user=%q, asking the game to create an account", user)
 				return &Result{Err: InvalidUsername}
 			}
 		}
 		pl := s.Players.Get(name)
-		if pl.Password == "" || !s.Strict {
+		if pl.Password == "" || !s.Strict || password != s.Password {
 			pl.Password = password
 		}
 		c.Player = pl
@@ -196,4 +199,13 @@ func (s *Services) Connect(c *Client, payload []byte) []byte {
 	w.U32(4)
 	w.U32(code + 1)
 	return w.Bytes()
+}
+
+func isDigits(s string) bool {
+	for _, c := range s {
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	return s != ""
 }
