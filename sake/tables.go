@@ -139,13 +139,15 @@ var TableDefinitions = map[string]SakeTable{
 	// battle time and up to 10 screenshots (file fields screen_shot_00 to 09, uploaded to the file server).
 	// Fields from the game's strings; types of the ones it reads back are only known to be numbers or a name.
 	"spectro2wii/PlayInfo": {
-		Rateable:          RateableNo,
-		OwnerType:         OwnerTypeProfile,
-		PublicPermCreate:  PermissionAllowed,
-		PublicPermRead:    PermissionAllowed,
-		OwnerPermUpdate:   PermissionAllowed,
-		OwnerPermDelete:   PermissionAllowed,
-		LimitPerOwner:     1,
+		Rateable:         RateableNo,
+		OwnerType:        OwnerTypeProfile,
+		PublicPermCreate: PermissionAllowed,
+		PublicPermRead:   PermissionAllowed,
+		OwnerPermUpdate:  PermissionAllowed,
+		OwnerPermDelete:  PermissionAllowed,
+		LimitPerOwner:    1,
+		// the game's Data blob is 3564 bytes (4752 base64 characters), over the default 4096 limit
+		Fields:            map[string]SakeFieldDefinition{"Data": {Type: database.SakeFieldTypeBinaryData, LengthLimit: 8192}},
 		MissingFieldTypes: spectrobesFields(),
 	},
 
