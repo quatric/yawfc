@@ -1,0 +1,52 @@
+---
+import { SITE_NAME, SITE_URL } from '../lib/songs.js';
+const { path, title, desc, jsonld = [], script = false, noindex = false } = Astro.props;
+const url = SITE_URL + path;
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content={desc}>
+<link rel="canonical" href={url}>
+<meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'}>
+<meta name="theme-color" content="#2b1a17">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content={SITE_NAME}>
+<meta property="og:title" content={title}>
+<meta property="og:description" content={desc}>
+<meta property="og:url" content={url}>
+<meta property="og:image" content="https://jwtb.yawfc.com/assets/logo.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/materialize.min.css">
+<link rel="stylesheet" href="/assets/style.css">
+{script && <script src="/assets/app.js" defer is:inline></script>}
+{jsonld.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j).replaceAll('<', '\\u003c')} />)}
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<nav class="bar" aria-label="Main">
+<div class="wrapper container">
+<a class="brand-logo" href="/"><img src="/assets/logo.png" width="48" height="43" alt=""><span>{SITE_NAME}</span></a>
+<ul><li><a href="/songs/">All songs</a></li><li><a href="/#about">About</a></li></ul>
+</div>
+</nav>
+</header>
+<main id="main">
+<slot />
+</main>
+<footer class="page-footer foot">
+<div class="container">
+<p class="copy">&copy; 2026 YAWFC</p>
+<p>YAWFC is brought to you by <a href="https://quatricsoftware.com/" rel="noopener">quatric</a></p>
+<p>Part of <a href="https://yawfc.com" rel="noopener"><strong>YAWFC</strong></a> (yawfc.com), the revival of this game's online song sharing. A fan-run site, not affiliated with Nintendo. Jam with the Band and Nintendo DS are trademarks of Nintendo. Built with Materialize.</p>
+</div>
+</footer>
+</body>
+</html>

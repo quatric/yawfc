@@ -1,0 +1,48 @@
+---
+import Base from '../../layouts/Base.astro';
+import SongRow from '../../components/SongRow.astro';
+import NotFound from '../../components/NotFound.astro';
+import { GAME_NAME, SITE_NAME, SITE_URL, allSongs } from '../../lib/songs.js';
+let songs;
+try { songs = await allSongs(); } catch (e) {
+  console.error('JWTB listing songs:', e);
+  return new Response('The songs are unavailable right now.', { status: 500 });
+}
+const s = /^\d+$/.test(Astro.params.id) ? songs.find((o) => o.id === Number(Astro.params.id)) : undefined;
+if (!s) Astro.response.status = 404;
+const by = s?.creator ? ` by ${s.creator}` : '';
+const desc = s && `${s.display}${by}: ${s.official ? 'a song Nintendo made available online' : 'a song uploaded by a player'}, for ${GAME_NAME} on the Nintendo DS.`;
+const same = s && s.creator ? songs.filter((o) => o.creator === s.creator && o.id !== s.id).slice(0, 8) : [];
+const url = s && `${SITE_URL}/songs/${s.id}/`;
+const work = s && {
+  '@context': 'https://schema.org', '@type': 'MusicComposition', name: s.display, url, inLanguage: 'en',
+  isPartOf: { '@type': 'VideoGame', name: GAME_NAME, gamePlatform: 'Nintendo DS' },
+  ...(s.creator && !s.official ? { composer: { '@type': 'Person', name: s.creator } } : {}),
+  ...(s.ratings > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: s.average, ratingCount: s.ratings, bestRating: 5, worstRating: 1 } } : {}),
+};
+const crumbs = s && { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+  { '@type': 'ListItem', position: 1, name: SITE_NAME, item: SITE_URL + '/' },
+  { '@type': 'ListItem', position: 2, name: 'All songs', item: SITE_URL + '/songs/' },
+  { '@type': 'ListItem', position: 3, name: s.display, item: url }] };
+---
+{!s ? <NotFound /> :
+<Base path={`/songs/${s.id}/`} title={`${s.display}${by} - ${GAME_NAME} Song`} desc={desc} jsonld={[work, crumbs]}>
+<section class="hero hero-page"><div class="container">
+<p class="crumb"><a href="/">{SITE_NAME}</a> / <a href="/songs/">All songs</a></p>
+<h1>{s.display}</h1>
+<p class="lead">{desc}</p>
+</div></section>
+<section class="sec"><div class="container"><div class="card-panel">
+<h2>About this song</h2>
+<dl class="facts">
+<div><dt>Game</dt><dd>Jam with the Band (Nintendo DS, European version)</dd></div>
+{s.creator && <div><dt>Creator</dt><dd>{s.creator}</dd></div>}
+<div><dt>From</dt><dd>{s.official ? 'Nintendo' : 'A player'}</dd></div>
+{!s.official && <div><dt>Added</dt><dd>{s.dateLong}</dd></div>}
+{s.stars && <div><dt>Rating</dt><dd>{s.stars}</dd></div>}
+</dl>
+<p>To play it, connect your game to YAWFC and download it from the game's online song list. Songs here match that list.</p>
+<p><a class="btn btn-large" href="/songs/">Back to all songs</a></p>
+</div></div></section>
+{same.length > 0 && <section class="sec"><div class="container"><h2>More from {s.creator}</h2><ul class="songs">{same.map((o) => <SongRow s={o} />)}</ul></div></section>}
+</Base>}
