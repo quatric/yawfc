@@ -1,0 +1,4 @@
+---
+import Go from '../../components/Go.astro';
+---
+<li class={'song{{if .Official}} nintendo{{end}}'} data-name="{{.Display}}" data-creator="{{.Creator}}" data-id="{{.ID}}" data-created="{{.Stamp}}" data-rating="{{.Average}}" data-votes="{{.Ratings}}" data-who={'{{if .Official}}nintendo{{else}}players{{end}}'}><a href="/songs/{{.ID}}/"><span class="t"><Go a={'{{.Display}}{{if .Official}}<span class="badge">Nintendo</span>{{end}}'} /></span><Go a={'{{if .Creator}}<span class="by">by {{.Creator}}</span>{{end}}{{if .Stars}}<span class="meta">{{.Stars}}</span>{{end}}{{if not .Official}}<span class="meta">Added {{.Date}}</span>{{end}}'} /></a></li>

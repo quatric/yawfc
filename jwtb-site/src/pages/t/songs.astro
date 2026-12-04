@@ -1,0 +1,25 @@
+---
+import Go from '../../components/Go.astro';
+---
+<section class="hero hero-page"><div class="container">
+<p class="crumb"><a href="/"><Go a="{{.SiteName}}" /></a> / All songs</p>
+<h1>All songs</h1>
+<p class="lead"><Go a="{{len .Songs}}" /> songs for Jam with the Band. Search by title or creator.</p>
+</div></section>
+<section class="sec"><div class="container">
+<div class="tools">
+<input type="search" data-search placeholder="Search songs" aria-label="Search songs" autocomplete="off">
+<div role="group" aria-label="Sort songs">
+<button class="chip" type="button" data-sort="az" aria-pressed="true">A to Z</button>
+<button class="chip" type="button" data-sort="newest" aria-pressed="false">Newest</button>
+<button class="chip" type="button" data-sort="top" aria-pressed="false">Top rated</button>
+</div>
+<div role="group" aria-label="Filter by source">
+<button class="chip" type="button" data-who="all" aria-pressed="true">All</button>
+<button class="chip" type="button" data-who="nintendo" aria-pressed="false">Nintendo</button>
+<button class="chip" type="button" data-who="players" aria-pressed="false">Players</button>
+</div>
+</div>
+<ul class="songs" data-songs><Go a={'{{range .Songs}}{{template "row" .}}{{end}}'} /></ul>
+<p class="state" data-empty hidden>No song matches that.</p>
+</div></section>

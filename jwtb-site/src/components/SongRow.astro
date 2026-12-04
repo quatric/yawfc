@@ -1,4 +1,0 @@
----
-const { s } = Astro.props;
----
-<li class={`song${s.official ? ' nintendo' : ''}`} data-name={s.display} data-creator={s.creator} data-id={s.id} data-created={s.stamp} data-rating={s.average} data-votes={s.ratings} data-who={s.official ? 'nintendo' : 'players'}><a href={`/songs/${s.id}/`}><span class="t">{s.display}{s.official && <span class="badge">Nintendo</span>}</span>{s.creator && <span class="by">by {s.creator}</span>}{s.stars && <span class="meta">{s.stars}</span>}{!s.official && <span class="meta">Added {s.date}</span>}</a></li>

@@ -1,11 +1,8 @@
 import { defineConfig } from 'astro/config';
-import node from '@astrojs/node';
 
-// Rendered per request so the song lists are always current. Caddy sends /api/* to wwfc and everything else here.
+// The pages are Go html/template files. They build into ../jwtb/web, which wwfc embeds; the Go side fills in the songs.
 export default defineConfig({
-  site: 'https://jwtb.yawfc.com',
-  output: 'server',
-  adapter: node({ mode: 'standalone' }),
-  trailingSlash: 'ignore',
-  security: { checkOrigin: false }, // the admin form carries its own HMAC token
+  outDir: '../jwtb/web',
+  build: { format: 'file', assetsPrefix: undefined },
+  compressHTML: false,
 });

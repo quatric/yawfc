@@ -1,0 +1,5 @@
+---
+// Emits a Go template action (or a run of them) as it is, so html/template can act on it later.
+const { a } = Astro.props;
+---
+<Fragment set:html={a} />

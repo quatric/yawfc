@@ -11,7 +11,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"html/template"
+	"io/fs"
 	"net/http"
+	"path"
 	"sort"
 	"strconv"
 	"strings"
@@ -29,8 +31,8 @@ const (
 	gameName = "Jam with the Band"
 )
 
-//go:embed assets
-var assets embed.FS
+//go:embed web
+var web embed.FS
 
 // Songs and RemoveSong are variables so tests can replace them.
 var (
@@ -116,153 +118,24 @@ func ldJSON(v any) template.HTML {
 	return template.HTML(`<script type="application/ld+json">` + string(b) + `</script>`)
 }
 
-var tmpl = template.Must(template.New("").Funcs(template.FuncMap{"sub": func(a, b int) int { return a - b }}).Parse(`
-{{define "layout"}}<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}}</title>
-<meta name="description" content="{{.Desc}}">
-<link rel="canonical" href="{{.URL}}">
-<meta name="robots" content="{{if .NoIndex}}noindex, nofollow{{else}}index, follow, max-image-preview:large{{end}}">
-<meta name="theme-color" content="#2b1a17">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="{{.SiteName}}">
-<meta property="og:title" content="{{.Title}}">
-<meta property="og:description" content="{{.Desc}}">
-<meta property="og:url" content="{{.URL}}">
-<meta property="og:image" content="https://jwtb.yawfc.com/assets/logo.png">
-<meta name="twitter:card" content="summary">
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="stylesheet" href="/assets/materialize.min.css">
-<link rel="stylesheet" href="/assets/style.css">
-{{if .Script}}<script src="/assets/app.js" defer></script>{{end}}
-{{range .JSONLD}}{{.}}{{end}}
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="top">
-<nav class="bar" aria-label="Main">
-<div class="wrapper container">
-<a class="brand-logo" href="/"><img src="/assets/logo.png" width="48" height="43" alt=""><span>{{.SiteName}}</span></a>
-<ul><li><a href="/songs/">All songs</a></li><li><a href="/#about">About</a></li></ul>
-</div>
-</nav>
-</header>
-<main id="main">
-{{.Body}}
-</main>
-<footer class="page-footer foot">
-<div class="container">
-<p class="copy">&copy; 2026 YAWFC</p>
-<p>YAWFC is brought to you by <a href="https://quatricsoftware.com/" rel="noopener">quatric</a></p>
-<p>Part of <a href="https://yawfc.com" rel="noopener"><strong>YAWFC</strong></a> (yawfc.com), the revival of this game's online song sharing. A fan-run site, not affiliated with Nintendo. Jam with the Band and Nintendo DS are trademarks of Nintendo. Built with Materialize.</p>
-</div>
-</footer>
-</body>
-</html>{{end}}
-
-{{define "row"}}<li class="song{{if .Official}} nintendo{{end}}" data-name="{{.Display}}" data-creator="{{.Creator}}" data-id="{{.ID}}" data-created="{{.Stamp}}" data-rating="{{.Average}}" data-votes="{{.Ratings}}" data-who="{{if .Official}}nintendo{{else}}players{{end}}"><a href="/songs/{{.ID}}/"><span class="t">{{.Display}}{{if .Official}}<span class="badge">Nintendo</span>{{end}}</span>{{if .Creator}}<span class="by">by {{.Creator}}</span>{{end}}{{if .Stars}}<span class="meta">{{.Stars}}</span>{{end}}{{if not .Official}}<span class="meta">Added {{.Date}}</span>{{end}}</a></li>{{end}}
-
-{{define "home"}}<section class="hero">
-<div class="container"><div class="row-hero">
-<img class="logo" src="/assets/logo.png" width="300" height="266" alt="Jam with the Band">
-<div>
-<h1>Browse the songs for Jam with the Band.</h1>
-<p class="lead">Online song sharing is back, revived by YAWFC. {{.Nintendo}} songs from Nintendo and {{.Players}} from players so far.</p>
-<a class="btn btn-large paper" href="/songs/">Browse all songs</a>
-</div></div>
-</div>
-</section>
-<section class="sec">
-<div class="container">
-<h2><a href="/songs/">Newest from players</a></h2>
-<ul class="songs">{{range .Newest}}{{template "row" .}}{{else}}<li class="state">No player songs yet. Be the first to upload one from the game.</li>{{end}}</ul>
-</div>
-</section>
-<section class="sec">
-<div class="container">
-<h2><a href="/songs/">Songs from Nintendo</a></h2>
-<ul class="songs">{{range .Some}}{{template "row" .}}{{end}}</ul>
-<p><a class="btn btn-large" href="/songs/">All {{.Total}} songs</a></p>
-</div>
-</section>
-<section class="sec" id="about">
-<div class="container"><div class="card-panel">
-<h2>About these songs</h2>
-<div class="faq">{{range .FAQ}}<div class="qa"><h3>{{index . 0}}</h3><p>{{index . 1}}</p></div>{{end}}</div>
-</div></div>
-</section>{{end}}
-
-{{define "songs"}}<section class="hero hero-page"><div class="container">
-<p class="crumb"><a href="/">{{.SiteName}}</a> / All songs</p>
-<h1>All songs</h1>
-<p class="lead">{{len .Songs}} songs for Jam with the Band. Search by title or creator.</p>
-</div></section>
-<section class="sec"><div class="container">
-<div class="tools">
-<input type="search" data-search placeholder="Search songs" aria-label="Search songs" autocomplete="off">
-<div role="group" aria-label="Sort songs">
-<button class="chip" type="button" data-sort="az" aria-pressed="true">A to Z</button>
-<button class="chip" type="button" data-sort="newest" aria-pressed="false">Newest</button>
-<button class="chip" type="button" data-sort="top" aria-pressed="false">Top rated</button>
-</div>
-<div role="group" aria-label="Filter by source">
-<button class="chip" type="button" data-who="all" aria-pressed="true">All</button>
-<button class="chip" type="button" data-who="nintendo" aria-pressed="false">Nintendo</button>
-<button class="chip" type="button" data-who="players" aria-pressed="false">Players</button>
-</div>
-</div>
-<ul class="songs" data-songs>{{range .Songs}}{{template "row" .}}{{end}}</ul>
-<p class="state" data-empty hidden>No song matches that.</p>
-</div></section>{{end}}
-
-{{define "song"}}<section class="hero hero-page"><div class="container">
-<p class="crumb"><a href="/">{{.SiteName}}</a> / <a href="/songs/">All songs</a></p>
-<h1>{{.Song.Display}}</h1>
-<p class="lead">{{.Desc}}</p>
-</div></section>
-<section class="sec"><div class="container"><div class="card-panel">
-<h2>About this song</h2>
-<dl class="facts">
-<div><dt>Game</dt><dd>Jam with the Band (Nintendo DS, European version)</dd></div>
-{{if .Song.Creator}}<div><dt>Creator</dt><dd>{{.Song.Creator}}</dd></div>{{end}}
-<div><dt>From</dt><dd>{{if .Song.Official}}Nintendo{{else}}A player{{end}}</dd></div>
-{{if not .Song.Official}}<div><dt>Added</dt><dd>{{.Song.Created.Format "2 January 2006"}}</dd></div>{{end}}
-{{if .Song.Stars}}<div><dt>Rating</dt><dd>{{.Song.Stars}}</dd></div>{{end}}
-</dl>
-<p>To play it, connect your game to YAWFC and download it from the game's online song list. Songs here match that list.</p>
-<p><a class="btn btn-large" href="/songs/">Back to all songs</a></p>
-</div></div></section>
-{{if .Same}}<section class="sec"><div class="container"><h2>More from {{.Song.Creator}}</h2><ul class="songs">{{range .Same}}{{template "row" .}}{{end}}</ul></div></section>{{end}}{{end}}
-
-{{define "act"}}<section class="hero hero-page"><div class="container">
-<h1 data-title>Remove a song</h1>
-</div></section>
-<section class="sec" id="act"><div class="container"><div class="card-panel">
-<p data-body>This page needs the link from a Discord message about a new song.</p>
-<p class="state" data-status role="status"></p>
-<button class="btn btn-large" type="button" data-go hidden>Remove song</button>
-</div></div></section>{{end}}
-
-{{define "admin"}}<section class="hero hero-page"><div class="container">
-<h1>Uploaded songs</h1>
-<p class="lead">Remove a song a player uploaded. Nintendo's songs can't be removed here.</p>
-</div></section>
-<section class="sec"><div class="container"><div class="card-panel">
-{{if .Done}}<p class="state" role="status">{{.Done}}</p>{{end}}
-<ul class="collection">{{range .Songs}}<li class="collection-item"><form method="post" action="/admin/remove"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="t" value="{{index $.Tokens .ID}}"><a href="/songs/{{.ID}}/">{{.Display}}</a>{{if .Creator}} by {{.Creator}}{{end}}, added {{.Date}} <button class="btn" type="submit">Remove</button></form></li>{{else}}<li class="collection-item">No uploaded songs.</li>{{end}}</ul>
-</div></div></section>{{end}}
-
-{{define "notfound"}}<section class="hero hero-page"><div class="container">
-<h1>That page isn't here.</h1>
-<p class="lead">Try the song list.</p>
-<a class="btn btn-large paper" href="/songs/">All songs</a>
-</div></section>{{end}}
-`))
+// The page templates are written in jwtb-site (Astro) and built into web/t as Go html/template files.
+var tmpl = func() *template.Template {
+	t := template.New("").Funcs(template.FuncMap{"sub": func(a, b int) int { return a - b }})
+	files, err := fs.Glob(web, "web/t/*.html")
+	if err != nil || len(files) == 0 {
+		panic("jwtb: no templates in web/t, run `npm run build` in jwtb-site")
+	}
+	for _, f := range files {
+		src, err := fs.ReadFile(web, f)
+		if err != nil {
+			panic(err)
+		}
+		if _, err := t.New(strings.TrimSuffix(path.Base(f), ".html")).Parse(string(src)); err != nil {
+			panic("jwtb: " + f + ": " + err.Error())
+		}
+	}
+	return t
+}()
 
 func render(w http.ResponseWriter, status int, p layout, name string, data any) {
 	var body strings.Builder
@@ -306,10 +179,10 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		return
 	case strings.HasPrefix(p, "/assets/"):
 		w.Header().Set("Cache-Control", "public, max-age=86400")
-		http.ServeFileFS(w, r, assets, "assets/"+strings.TrimPrefix(p, "/assets/"))
+		http.ServeFileFS(w, r, web, "web/assets/"+strings.TrimPrefix(p, "/assets/"))
 		return
 	case p == "/favicon.ico":
-		http.ServeFileFS(w, r, assets, "assets/favicon.ico")
+		http.ServeFileFS(w, r, web, "web/favicon.ico")
 		return
 	case strings.HasPrefix(p, "/admin"):
 		serveAdmin(w, r)

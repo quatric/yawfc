@@ -2,14 +2,7 @@
   "name": "jwtb-site",
   "type": "module",
   "private": true,
-  "description": "Jam with the Band song site (jwtb.yawfc.com), rendered by Astro on the server",
-  "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
-    "start": "node dist/server/entry.mjs"
-  },
-  "dependencies": {
-    "@astrojs/node": "latest",
-    "astro": "^7.4.14"
-  }
+  "description": "Page templates for the Jam with the Band song site; wwfc's jwtb package embeds the build and fills in the songs",
+  "scripts": { "build": "astro build && node scripts/strip-doctype.mjs" },
+  "dependencies": { "astro": "^7.4.14" }
 }

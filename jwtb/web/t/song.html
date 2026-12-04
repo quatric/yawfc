@@ -1,0 +1,15 @@
+<section class="hero hero-page"><div class="container">
+<p class="crumb"><a href="/">{{.SiteName}}</a> / <a href="/songs/">All songs</a></p>
+<h1>{{.Song.Display}}</h1>
+<p class="lead">{{.Desc}}</p>
+</div></section>
+<section class="sec"><div class="container"><div class="card-panel">
+<h2>About this song</h2>
+<dl class="facts">
+<div><dt>Game</dt><dd>Jam with the Band (Nintendo DS, European version)</dd></div>
+{{if .Song.Creator}}<div><dt>Creator</dt><dd>{{.Song.Creator}}</dd></div>{{end}}<div><dt>From</dt><dd>{{if .Song.Official}}Nintendo{{else}}A player{{end}}</dd></div>{{if not .Song.Official}}<div><dt>Added</dt><dd>{{.Song.Created.Format "2 January 2006"}}</dd></div>{{end}}{{if .Song.Stars}}<div><dt>Rating</dt><dd>{{.Song.Stars}}</dd></div>{{end}}
+</dl>
+<p>To play it, connect your game to YAWFC and download it from the game's online song list. Songs here match that list.</p>
+<p><a class="btn btn-large" href="/songs/">Back to all songs</a></p>
+</div></div></section>
+{{if .Same}}<section class="sec"><div class="container"><h2>More from {{.Song.Creator}}</h2><ul class="songs">{{range .Same}}{{template "row" .}}{{end}}</ul></div></section>{{end}}
