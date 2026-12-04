@@ -1,0 +1,288 @@
+---
+import '../styles/site.css';
+import { games, servers, statusLabel } from '../data/games.js';
+
+const site = 'https://yawfc.com/';
+const title = 'YAWFC: Yet Another Wi-Fi Connection Revival';
+const tagline = 'An all-in-one Wii and DS revival service for Nintendo Wi-Fi Connection.';
+const description = 'YAWFC is one DNS for Nintendo Wi-Fi Connection on Wii and DS. It sends each game to the revival that runs it best and hosts games no other revival supports, like Mario vs. Donkey Kong.';
+const dns = '95.217.72.119';
+const discord = 'https://discord.gg/GDsUqK498S';
+const counts = {
+  all: games.length,
+  working: games.filter((g) => g.status === 'working').length,
+  untested: games.filter((g) => g.status === 'untested').length,
+  routed: games.filter((g) => g.status === 'routed').length,
+};
+
+const faq = [
+  ['What is YAWFC?', `YAWFC (Yet Another Wi-Fi Connection Revival) is ${tagline.charAt(0).toLowerCase() + tagline.slice(1)} One DNS server sends each game to the revival that supports it, and YAWFC hosts games that no other revival supports.`],
+  ['How do I connect to YAWFC?', `Set your Wii or DS primary DNS to ${dns}. You can use 1.1.1.1 as the secondary DNS.`],
+  ['Which games does YAWFC support?', `YAWFC hosts games such as Mario vs. Donkey Kong: March of the Minis, Mini-Land Mayhem! and Minis March Again!, Jam with the Band, Style Savvy and MotoHeroz, and routes games like Grand Theft Auto: Chinatown Wars, Mega Man Star Force and Flipnote Studio to AltWFC, WiiLink WFC, DIY-Fi, Sudomemo and RE:EoS.`],
+];
+
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', name: 'YAWFC', alternateName: 'Yet Another Wi-Fi Connection Revival', url: site, description },
+    {
+      '@type': 'Organization', name: 'YAWFC', url: site, logo: `${site}logo.png`, sameAs: [discord],
+      parentOrganization: { '@type': 'Organization', name: 'quatric software', url: 'https://quatricsoftware.com/' },
+    },
+    { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+  ],
+};
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content={description}>
+<meta name="keywords" content="YAWFC, Nintendo Wi-Fi Connection, WFC revival, Wii online, DS online, Wiimmfi, WiiLink WFC, AltWFC, Mario vs. Donkey Kong online, DNS">
+<link rel="canonical" href={site}>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f5f9" id="theme-color">
+<script is:inline>
+  // Runs before first paint so the page never flashes the wrong theme.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('yawfc-theme'); } catch (e) {}
+    if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+  })();
+</script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/rodin-DB.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/rodin-B.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="YAWFC">
+<meta property="og:title" content={title}>
+<meta property="og:description" content={tagline}>
+<meta property="og:url" content={site}>
+<meta property="og:image" content={`${site}logo.png`}>
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content={title}>
+<meta name="twitter:description" content={tagline}>
+<meta name="twitter:image" content={`${site}logo.png`}>
+<script type="application/ld+json" set:html={JSON.stringify(jsonld)} />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-inner wrap">
+    <a class="brand" href="#main"><img src="/logo.png" alt="" width="36" height="36">YAWFC</a>
+    <nav aria-label="Sections">
+      <a href="#why">Why YAWFC?</a>
+      <a href="#connect">Connect</a>
+      <a href="#featured">Featured</a>
+      <a href="#compatibility">Compatibility</a>
+    </nav>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode">
+      <i class="fa-solid fa-moon to-dark" aria-hidden="true"></i>
+      <i class="fa-solid fa-sun to-light" aria-hidden="true"></i>
+      <span class="toggle-label"><span class="to-dark">Dark</span><span class="to-light">Light</span></span>
+    </button>
+  </div>
+  <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+</header>
+
+<main id="main">
+  <section class="hero wrap">
+    <div class="hero-text">
+      <h1><span class="h1-mark"><span class="l l-y">Y</span><span class="l l-a">A</span><span class="l l-w">W</span><span class="l l-f">F</span><span class="l l-c">C</span></span><span class="h1-sub">Yet Another Wi-Fi Connection Revival</span></h1>
+      <p class="tagline">{tagline}</p>
+      <p class="lede">One DNS for every revival. YAWFC brings back games no one else supports, and sends everything else to the revival that runs it best.</p>
+      <div class="actions">
+        <a class="btn btn-blue" href="#compatibility"><i class="fa-solid fa-list-check" aria-hidden="true"></i>Compatibility list</a>
+        <a class="btn btn-blue" href={discord} rel="noopener"><i class="fa-brands fa-discord" aria-hidden="true"></i>Join our Discord</a>
+      </div>
+    </div>
+    <img class="hero-logo" src="/logo.png" alt="YAWFC logo" width="512" height="512" fetchpriority="high">
+  </section>
+
+  <section id="why" class="sec wrap c-red">
+    <h2>Why YAWFC?</h2>
+    <div class="two">
+      <article class="panel">
+        <h3><i class="fa-solid fa-shuffle" aria-hidden="true"></i>The problem</h3>
+        <p>There are multiple revivals for Nintendo Wi-Fi Connection: Wiimmfi, WiiLink WFC, AltWFC and more. On the Wii and especially the DS, that means changing your network settings or DNS every time you switch games. Worse, some games are not supported by any revival.</p>
+      </article>
+      <article class="panel">
+        <h3><i class="fa-solid fa-route" aria-hidden="true"></i>The solution</h3>
+        <p>YAWFC brings these servers together instead of replacing them. One DNS routes you to the best server for each game. If a game doesn't work on Wiimmfi, our DNS can send you to AltWFC or WiiLink WFC instead, depending on the game.</p>
+        <p>We also run games other revivals don't, like Mario vs. Donkey Kong, and even some games that used their own servers instead of Nintendo's.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="connect" class="sec wrap c-green">
+    <h2>How do I connect?</h2>
+    <p class="intro">Simply enter our DNS in your console's connection settings.</p>
+    <div class="dns-grid">
+      <div class="dns dns-primary">
+        <span class="dns-label">Primary DNS</span>
+        <code class="dns-ip">{dns}</code>
+        <button class="copy" type="button" data-copy={dns}><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+      </div>
+      <div class="dns">
+        <span class="dns-label">Secondary DNS</span>
+        <code class="dns-ip">1.1.1.1</code>
+        <button class="copy" type="button" data-copy="1.1.1.1"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+      </div>
+    </div>
+    <div class="later">
+      <p>If there is demand, we might run our own secondary DNS, so you could swap Wiimmfi connections for WiiLink WFC just by changing it. For DS games that don't support modern Wi-Fi security, we are considering an easy app to set up connections.</p>
+      <p>You can also play on Dolphin, melonDS, Delta or another emulator.</p>
+    </div>
+  </section>
+
+  <section id="featured" class="sec wrap c-orange">
+    <h2>Featured supported games</h2>
+    <div class="two">
+      <a class="feature" href="https://mvdk.yawfc.com/">
+        <img src="/mvdk.png" alt="" width="256" height="256" loading="lazy">
+        <span class="feature-text">
+          <span class="feature-name">Mario vs. Donkey Kong</span>
+          <span class="feature-desc">Share and play levels in March of the Minis, Mini-Land Mayhem! and Minis March Again!</span>
+          <span class="feature-link">mvdk.yawfc.com<i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+        </span>
+      </a>
+      <a class="feature" href="https://jwtb.yawfc.com/">
+        <img src="/jwtb.png" alt="" width="256" height="227" loading="lazy">
+        <span class="feature-text">
+          <span class="feature-name">Jam with the Band</span>
+          <span class="feature-desc">Share, search and rate songs again on the DS.</span>
+          <span class="feature-link">jwtb.yawfc.com<i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+        </span>
+      </a>
+    </div>
+  </section>
+
+  <section id="compatibility" class="sec wrap c-blue">
+    <h2>Compatibility</h2>
+    <p class="intro">Every game YAWFC knows about and where your console goes when you play it. More games from other revivals will be added.</p>
+    <div class="filters">
+      <div class="tabs" role="group" aria-label="Filter by status">
+        <button type="button" class="tab" data-status="all" aria-pressed="true">All <span>{counts.all}</span></button>
+        <button type="button" class="tab" data-status="working" aria-pressed="false">Working <span>{counts.working}</span></button>
+        <button type="button" class="tab" data-status="untested" aria-pressed="false">Untested <span>{counts.untested}</span></button>
+        <button type="button" class="tab" data-status="routed" aria-pressed="false">Routed <span>{counts.routed}</span></button>
+      </div>
+      <div class="server-pick">
+        <label for="server-filter" class="sr-only">Filter by server</label>
+        <i class="fa-solid fa-server" aria-hidden="true"></i>
+        <select id="server-filter">
+          <option value="">All servers</option>
+          {Object.entries(servers).map(([k, v]) => <option value={k}>{v}</option>)}
+        </select>
+      </div>
+      <div class="search">
+        <label for="game-search" class="sr-only">Search games</label>
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input id="game-search" type="search" placeholder={`Search ${counts.all} games...`} autocomplete="off">
+        <span class="count" id="game-count" aria-live="polite">{counts.all} of {counts.all}</span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="games">
+        <thead>
+          <tr><th scope="col">Game</th><th scope="col">Platform</th><th scope="col">Server</th><th scope="col">Status</th></tr>
+        </thead>
+        <tbody>
+          {games.map((g) => (
+            <tr data-status={g.status} data-server={g.server} data-search={`${g.name} ${g.note ?? ''} ${g.platform} ${servers[g.server]}`.toLowerCase()}>
+              <td><span class="game-name">{g.name}</span>{g.note && <span class="game-note">{g.note}</span>}</td>
+              <td>{g.platform}</td>
+              <td><span class={`server s-${g.server}`}>{servers[g.server]}</span></td>
+              <td><span class={`status st-${g.status}`}>{statusLabel[g.status]}</span></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="empty" id="game-empty" hidden>No games match that search.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <p>&copy; 2026 YAWFC</p>
+  <p>YAWFC is brought to you by <a href="https://quatricsoftware.com/">quatric software</a>.</p>
+</footer>
+
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    var toggle = document.getElementById('theme-toggle');
+    var meta = document.getElementById('theme-color');
+    function sync() {
+      var dark = root.dataset.theme === 'dark';
+      toggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+      meta.content = dark ? '#0b0c11' : '#f3f5f9';
+    }
+    sync();
+    toggle.addEventListener('click', function () {
+      if (root.dataset.theme === 'dark') delete root.dataset.theme; else root.dataset.theme = 'dark';
+      try { localStorage.setItem('yawfc-theme', root.dataset.theme === 'dark' ? 'dark' : 'light'); } catch (e) {}
+      sync();
+    });
+
+    document.querySelectorAll('[data-copy]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var label = b.querySelector('span');
+        navigator.clipboard.writeText(b.dataset.copy).then(function () {
+          label.textContent = 'Copied';
+          setTimeout(function () { label.textContent = 'Copy'; }, 1600);
+        }, function () { label.textContent = 'Press and hold to copy'; });
+      });
+    });
+
+    var rows = Array.prototype.slice.call(document.querySelectorAll('.games tbody tr'));
+    var input = document.getElementById('game-search');
+    var count = document.getElementById('game-count');
+    var empty = document.getElementById('game-empty');
+    var tabs = document.querySelectorAll('.tab');
+    var status = 'all';
+    var server = document.getElementById('server-filter');
+    function filter() {
+      var q = input.value.trim().toLowerCase();
+      var shown = 0;
+      rows.forEach(function (r) {
+        var ok = (status === 'all' || r.dataset.status === status) && (!server.value || r.dataset.server === server.value) && (!q || r.dataset.search.indexOf(q) !== -1);
+        r.hidden = !ok;
+        if (ok) shown++;
+      });
+      count.textContent = shown + ' of ' + rows.length;
+      empty.hidden = shown !== 0;
+    }
+    input.addEventListener('input', filter);
+    server.addEventListener('change', filter);
+
+    var logo = document.querySelector('.hero-logo');
+    function boing() { logo.classList.add('boing'); }
+    logo.addEventListener('pointerenter', boing);
+    logo.addEventListener('click', boing);
+    logo.addEventListener('animationend', function (e) { if (e.animationName === 'boing') logo.classList.remove('boing'); });
+
+    // each wordmark letter does its own hop on hover or tap
+    document.querySelectorAll('.l').forEach(function (l) {
+      function go() { if (!l.classList.contains('go')) l.classList.add('go'); }
+      l.addEventListener('pointerenter', go);
+      l.addEventListener('click', go);
+      l.addEventListener('animationend', function (e) { l.classList.add('in'); l.classList.remove('go'); });
+    });
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () {
+        status = t.dataset.status;
+        tabs.forEach(function (o) { o.setAttribute('aria-pressed', String(o === t)); });
+        filter();
+      });
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.astro/
+# Rodin NTLG Pro is licensed; build the subsets with the command in README.md
+public/fonts/
