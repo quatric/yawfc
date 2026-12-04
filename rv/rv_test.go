@@ -239,3 +239,27 @@ func TestOnlineConfig(t *testing.T) {
 		t.Fatalf("config %s", got)
 	}
 }
+
+// A console reuses its UDP source port: a new SYN after a CONNECT must start a new session, but a SYN retransmitted
+// before the CONNECT must keep the client it already got.
+func TestSYNFromReusedAddressStartsNewSession(t *testing.T) {
+	s := NewServer("auth", 1, 0, "M5Wruj2j", &Services{Players: NewPlayers()}, func(int, string, ...any) {})
+	if err := s.Listen("127.0.0.1"); err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	from := &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 9103}
+	syn := &Packet{Src: 0x3f, Dst: 0x31, Type: TypeSYN}
+	s.handle(syn, from)
+	first := s.byAddr[from.String()]
+	s.handle(syn, from)
+	if s.byAddr[from.String()] != first {
+		t.Fatal("a retransmitted SYN replaced a client that had not connected")
+	}
+	first.IDsend, first.lastSeq = 0xc36b8ac2, 2 // as after a CONNECT and a delivered login
+	s.handle(syn, from)
+	second := s.byAddr[from.String()]
+	if second == first || second.lastSeq != -1 || s.byID[first.IDrecv] != nil {
+		t.Fatal("a SYN after CONNECT reused the old session")
+	}
+}

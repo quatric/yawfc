@@ -138,7 +138,13 @@ func (s *Server) handle(p *Packet, from *net.UDPAddr) {
 	var c *Client
 	if p.Type == TypeSYN {
 		s.mu.Lock()
-		if c = s.byAddr[from.String()]; c == nil {
+		// A Wii reuses its UDP source port, so a SYN from an address that already connected (IDsend set by its
+		// CONNECT) is a new session: reusing the old one drops the new login as a retransmit of its last message.
+		// A SYN from one that has not connected yet is a retransmit of the same handshake and keeps its client.
+		if c = s.byAddr[from.String()]; c == nil || c.IDsend != 0 {
+			if c != nil {
+				delete(s.byID, c.IDrecv)
+			}
 			s.next++
 			c = &Client{IDrecv: s.next, Addr: from, SPID: s.PID, SPort: s.Port, lastSeq: -1}
 			s.byID[c.IDrecv], s.byAddr[from.String()] = c, c
