@@ -7,6 +7,7 @@ export const servers = {
   diyfi: 'DIY-Fi',
   sudomemo: 'Sudomemo',
   reeos: 'SkyTemple',
+  pokewii: 'PokéWii',
   codwii: 'WaW Online',
   codn: 'codn.live',
   codw: 'codw.online',
@@ -21,6 +22,7 @@ export const serverLinks = {
   diyfi: 'https://diy-fi.net/',
   altwfc: 'https://github.com/barronwaffles/dwc_network_server_emulator',
   wiilink: 'https://wfc.wiilink24.com/',
+  pokewii: 'https://rescue.pokewii.net/',
   reeos: 'http://wfc.skytemple.org/', // the site does not answer over HTTPS
   wiimmfi: 'https://wiimmfi.de/', // no game is routed to Wiimmfi yet; used once its games are listed
 };
@@ -39,7 +41,7 @@ export const games = [
   { name: 'Metal Torrent', platform: 'DSiWare', server: 'yawfc', status: 'working', note: 'Rankings and replays, needs a NoSSL patch' },
   { name: 'MotoHeroz', platform: 'WiiWare', server: 'yawfc', status: 'working', note: 'Events, leaderboards and ghosts' },
   { name: 'Personal Trainer: Walking', platform: 'DS', server: 'yawfc', status: 'working', note: 'Rankings and the journey to Neptune' },
-  { name: 'Pokémon Mystery Dungeon: Adventure Squad', platform: 'WiiWare', server: 'yawfc', status: 'working' },
+  { name: 'Pokémon Mystery Dungeon: Adventure Squad', platform: 'WiiWare', server: 'pokewii', status: 'routed', note: 'Radiant, Wildfire and Tempest' },
   { name: 'Rabbids Channel', platform: 'Wii', server: 'yawfc', status: 'untested' },
   { name: 'Raving Rabbids: Travel in Time', platform: 'Wii', server: 'yawfc', status: 'untested', note: 'Login only for now' },
   { name: 'Spectrobes: Origins', platform: 'Wii', server: 'yawfc', status: 'working' },
