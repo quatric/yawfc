@@ -1,0 +1,32 @@
+---
+import Go from '../../components/Go.astro';
+---
+<section class="hero">
+<div class="container"><div class="row-hero">
+<img class="logo" src="/assets/logo.png" width="300" height="266" alt="Jam with the Band">
+<div>
+<h1>Browse the songs for Jam with the Band.</h1>
+<p class="lead">Online song sharing is back, revived by YAWFC. <Go a="{{.Nintendo}}" /> songs from Nintendo and <Go a="{{.Players}}" /> from players so far.</p>
+<a class="btn btn-large paper" href="/songs/">Browse all songs</a>
+</div></div>
+</div>
+</section>
+<section class="sec">
+<div class="container">
+<h2><a href="/songs/">Newest from players</a></h2>
+<ul class="songs"><Go a={'{{range .Newest}}{{template "row" .}}{{else}}<li class="state">No player songs yet. Be the first to upload one from the game.</li>{{end}}'} /></ul>
+</div>
+</section>
+<section class="sec">
+<div class="container">
+<h2><a href="/songs/">Songs from Nintendo</a></h2>
+<ul class="songs"><Go a={'{{range .Some}}{{template "row" .}}{{end}}'} /></ul>
+<p><a class="btn btn-large" href="/songs/">All <Go a="{{.Total}}" /> songs</a></p>
+</div>
+</section>
+<section class="sec" id="about">
+<div class="container"><div class="card-panel">
+<h2>About these songs</h2>
+<div class="faq"><Go a={'{{range .FAQ}}<div class="qa"><h3>{{index . 0}}</h3><p>{{index . 1}}</p></div>{{end}}'} /></div>
+</div></div>
+</section>

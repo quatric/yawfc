@@ -1,0 +1,11 @@
+---
+import Go from '../../components/Go.astro';
+---
+<section class="hero hero-page"><div class="container">
+<h1>Uploaded songs</h1>
+<p class="lead">Remove a song a player uploaded. Nintendo's songs can't be removed here.</p>
+</div></section>
+<section class="sec"><div class="container"><div class="card-panel">
+<Go a={'{{if .Done}}<p class="state" role="status">{{.Done}}</p>{{end}}'} />
+<ul class="collection"><Go a={'{{range .Songs}}<li class="collection-item"><form method="post" action="/admin/remove"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="t" value="{{index $.Tokens .ID}}"><a href="/songs/{{.ID}}/">{{.Display}}</a>{{if .Creator}} by {{.Creator}}{{end}}, added {{.Date}} <button class="btn" type="submit">Remove</button></form></li>{{else}}<li class="collection-item">No uploaded songs.</li>{{end}}'} /></ul>
+</div></div></section>

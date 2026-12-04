@@ -1,23 +1,21 @@
 ---
-import { SITE_NAME, SITE_URL } from '../lib/songs.js';
-const { path, title, desc, jsonld = [], script = false, noindex = false } = Astro.props;
-const url = SITE_URL + path;
+import Go from '../components/Go.astro';
 ---
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title>
-<meta name="description" content={desc}>
-<link rel="canonical" href={url}>
-<meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'}>
+<title><Go a="{{.Title}}" /></title>
+<meta name="description" content="{{.Desc}}">
+<link rel="canonical" href="{{.URL}}">
+<meta name="robots" content={'{{if .NoIndex}}noindex, nofollow{{else}}index, follow, max-image-preview:large{{end}}'}>
 <meta name="theme-color" content="#2b1a17">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content={SITE_NAME}>
-<meta property="og:title" content={title}>
-<meta property="og:description" content={desc}>
-<meta property="og:url" content={url}>
+<meta property="og:site_name" content="{{.SiteName}}">
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:description" content="{{.Desc}}">
+<meta property="og:url" content="{{.URL}}">
 <meta property="og:image" content="https://jwtb.yawfc.com/assets/logo.png">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -25,21 +23,20 @@ const url = SITE_URL + path;
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/materialize.min.css">
 <link rel="stylesheet" href="/assets/style.css">
-{script && <script src="/assets/app.js" defer is:inline></script>}
-{jsonld.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j).replaceAll('<', '\\u003c')} />)}
+<Go a={'{{if .Script}}<script src="/assets/app.js" defer></script>{{end}}{{range .JSONLD}}{{.}}{{end}}'} />
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
 <nav class="bar" aria-label="Main">
 <div class="wrapper container">
-<a class="brand-logo" href="/"><img src="/assets/logo.png" width="48" height="43" alt=""><span>{SITE_NAME}</span></a>
+<a class="brand-logo" href="/"><img src="/assets/logo.png" width="48" height="43" alt=""><span><Go a="{{.SiteName}}" /></span></a>
 <ul><li><a href="/songs/">All songs</a></li><li><a href="/#about">About</a></li></ul>
 </div>
 </nav>
 </header>
 <main id="main">
-<slot />
+<Go a="{{.Body}}" />
 </main>
 <footer class="page-footer foot">
 <div class="container">
