@@ -15,6 +15,11 @@ export const servers = {
   ge007: 'GoldenEye Wii',
 };
 
+export const serverLinks = {
+  codwii: 'https://github.com/primetime43/waw-crossplay-guide',
+  gocentral: 'https://rbenhanced.rocks/',
+};
+
 export const games = [
   { name: 'And-Kensaku', platform: 'Wii', server: 'yawfc', status: 'working', note: 'English quiz update' },
   { name: 'Animal Crossing: Wild World', platform: 'DS', server: 'yawfc', status: 'working', note: "Nintendo's letters" },

@@ -1,6 +1,6 @@
 ---
 import '../styles/site.css';
-import { games, servers, statusLabel } from '../data/games.js';
+import { games, servers, serverLinks, statusLabel } from '../data/games.js';
 
 const site = 'https://yawfc.com/';
 const title = 'YAWFC: Yet Another Wi-Fi Connection Revival';
@@ -197,7 +197,9 @@ const jsonld = {
             <tr data-status={g.status} data-server={g.server} data-search={`${g.name} ${g.note ?? ''} ${g.platform} ${servers[g.server]}`.toLowerCase()}>
               <td><span class="game-name">{g.name}</span>{g.note && <span class="game-note">{g.note}</span>}</td>
               <td>{g.platform}</td>
-              <td><span class={`server s-${g.server}`}>{servers[g.server]}</span></td>
+              <td>{serverLinks[g.server]
+                ? <a class="server server-link" href={serverLinks[g.server]} rel="noopener">{servers[g.server]}<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+                : <span class="server">{servers[g.server]}</span>}</td>
               <td><span class={`status st-${g.status}`}>{statusLabel[g.status]}</span></td>
             </tr>
           ))}

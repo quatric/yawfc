@@ -208,6 +208,9 @@ img { max-width: 100%; height: auto; }
 .games tbody tr:hover { background: color-mix(in srgb, var(--paper) 60%, var(--surface)); }
 .game-name { display: block; font-weight: 700; }
 .game-note { display: block; font-size: 0.9rem; color: var(--muted); }
+.server-link { text-decoration: none; transition: background-color .2s var(--ease); }
+.server-link:hover { background: color-mix(in srgb, var(--blue) 28%, transparent); }
+.server-link i { font-size: 0.75em; opacity: .7; }
 .server, .status { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 0.92rem; }
 .server { padding: 4px 12px; border-radius: 999px; color: var(--ink); border: 1px solid color-mix(in srgb, var(--blue) 50%, transparent); background: color-mix(in srgb, var(--blue) 14%, transparent); }
 .status::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
