@@ -158,6 +158,7 @@ var tmpl = template.Must(template.New("").Funcs(template.FuncMap{"sub": func(a, 
 <footer class="page-footer foot">
 <div class="container">
 <p class="copy">&copy; 2026 YAWFC</p>
+<p>YAWFC is brought to you by <a href="https://quatricsoftware.com/" rel="noopener">quatric</a></p>
 <p>Part of <a href="https://yawfc.com" rel="noopener"><strong>YAWFC</strong></a> (yawfc.com), the revival of this game's online song sharing. A fan-run site, not affiliated with Nintendo. Jam with the Band and Nintendo DS are trademarks of Nintendo. Built with Materialize.</p>
 </div>
 </footer>
