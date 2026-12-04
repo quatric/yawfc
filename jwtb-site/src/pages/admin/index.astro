@@ -1,0 +1,14 @@
+---
+import AdminPage from '../../components/AdminPage.astro';
+import { adminGate, adminLogin } from '../../lib/admin.js';
+import { allSongs } from '../../lib/songs.js';
+const denied = adminGate(Astro.request);
+if (denied) return denied;
+Astro.response.headers.set('Cache-Control', 'no-store');
+let songs;
+try { songs = await allSongs(); } catch (e) {
+  console.error('JWTB listing songs:', e);
+  return new Response('The songs are unavailable right now.', { status: 500 });
+}
+---
+<AdminPage songs={songs.filter((s) => !s.official)} pass={adminLogin()[1]} done="" />

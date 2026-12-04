@@ -1,0 +1,39 @@
+---
+import Base from '../../layouts/Base.astro';
+import SongRow from '../../components/SongRow.astro';
+import { SITE_NAME, SITE_URL, allSongs } from '../../lib/songs.js';
+let songs;
+try { songs = await allSongs(); } catch (e) {
+  console.error('JWTB listing songs:', e);
+  return new Response('The songs are unavailable right now.', { status: 500 });
+}
+const sorted = [...songs].sort((a, b) => { const x = a.display.toLowerCase(), y = b.display.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; });
+const jsonld = [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Jam with the Band songs', numberOfItems: songs.length,
+  itemListElement: sorted.slice(0, 100).map((s, i) => ({ '@type': 'ListItem', position: i + 1, name: s.display, url: `${SITE_URL}/songs/${s.id}/` })) }];
+---
+<Base path="/songs/" title={`All ${songs.length} Jam with the Band Songs`}
+  desc={`The full list of ${songs.length} songs for Jam with the Band on the Nintendo DS, from Nintendo and from players. Search by title or creator.`}
+  jsonld={jsonld} script>
+<section class="hero hero-page"><div class="container">
+<p class="crumb"><a href="/">{SITE_NAME}</a> / All songs</p>
+<h1>All songs</h1>
+<p class="lead">{songs.length} songs for Jam with the Band. Search by title or creator.</p>
+</div></section>
+<section class="sec"><div class="container">
+<div class="tools">
+<input type="search" data-search placeholder="Search songs" aria-label="Search songs" autocomplete="off">
+<div role="group" aria-label="Sort songs">
+<button class="chip" type="button" data-sort="az" aria-pressed="true">A to Z</button>
+<button class="chip" type="button" data-sort="newest" aria-pressed="false">Newest</button>
+<button class="chip" type="button" data-sort="top" aria-pressed="false">Top rated</button>
+</div>
+<div role="group" aria-label="Filter by source">
+<button class="chip" type="button" data-who="all" aria-pressed="true">All</button>
+<button class="chip" type="button" data-who="nintendo" aria-pressed="false">Nintendo</button>
+<button class="chip" type="button" data-who="players" aria-pressed="false">Players</button>
+</div>
+</div>
+<ul class="songs" data-songs>{sorted.map((s) => <SongRow s={s} />)}</ul>
+<p class="state" data-empty hidden>No song matches that.</p>
+</div></section>
+</Base>
