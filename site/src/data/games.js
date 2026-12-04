@@ -21,6 +21,7 @@ export const serverLinks = {
   diyfi: 'https://diy-fi.net/',
   altwfc: 'https://github.com/barronwaffles/dwc_network_server_emulator',
   wiilink: 'https://wfc.wiilink24.com/',
+  reeos: 'http://wfc.skytemple.org/', // the site does not answer over HTTPS
   wiimmfi: 'https://wiimmfi.de/', // no game is routed to Wiimmfi yet; used once its games are listed
 };
 
