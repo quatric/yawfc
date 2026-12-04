@@ -25,7 +25,7 @@ Currently this covers the online modes of:
 | Pokémon Mystery Dungeon: Adventure Squad | WiiWare | Game services served by [`pmdungeon/`](pmdungeon/), a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0) | ✅ Tested, working |
 | Rabbids Channel | Wii | Through Ubisoft's Quazal Rendez-Vous ([`rv/`](rv/)) | ⚠️ Implemented, not tested on a console |
 | Raving Rabbids: Travel in Time | Wii | Login only; friends and matchmaking are not done | ⚠️ Partial, not tested on a console |
-| Spectrobes: Origins | Wii | Sake: dig times, battle time and screenshots (`PlayInfo`); a Wiimmfi-patched disc logs in over DNS, so list `spectro2wii` in `<dnsGames>` | ✅ Tested, working |
+| Spectrobes: Origins | Wii | Sake: dig times, battle time and screenshots (`PlayInfo`) | ✅ Tested, working |
 | Style Savvy | DS | Online shop sharing over Sake | ✅ Tested, working |
 
 Games that another revival already supports are handed to that revival instead: the `gameRoutes` section of
