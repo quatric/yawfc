@@ -580,6 +580,7 @@ func spectrobesFields() map[string]database.SakeFieldType {
 	f := map[string]database.SakeFieldType{
 		"NICKNAME":    database.SakeFieldTypeUnicodeString,
 		"BATTLE_TIME": database.SakeFieldTypeInt,
+		"Data":        database.SakeFieldTypeBinaryData, // what the game's CreateRecord actually sends (observed)
 	}
 	for i := 0; i < 28; i++ {
 		f[fmt.Sprintf("DIG_TIME_S%03d", i)] = database.SakeFieldTypeInt
