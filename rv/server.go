@@ -8,7 +8,10 @@ import (
 	"time"
 )
 
-const fragMax = 963
+// The game holds at most ~127 fragments of one message (a 128-fragment reply
+// never gets its last part ACKed); its recv buffer is 4096 bytes, so send
+// bigger fragments while staying under a typical 1500-byte MTU.
+const fragMax = 1300
 
 // Reliable packets we send wait in a per-client queue until the client ACKs them. Only sendWindow are in flight at a
 // time, because a Wii drops a burst of fragments (a 120 KB figurine is ~130 of them), and lost ones are resent.
