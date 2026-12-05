@@ -145,15 +145,12 @@ func (s *Services) Handle(c *Client, r *Request) *Result {
 		w.U32(c.Player.RVCID)
 		w.Str(publicURL(urls[len(urls)-1], c.Addr.IP.String()))
 		return ok(&w)
-	case r.Proto == 110 || r.Proto == 111:
-		// Unknown protocols the game calls right after login; a bare success keeps it from waiting forever.
-		s.Logf(1, "stub rmc proto=%d method=%d params=%x", r.Proto, r.Method, r.Params)
-		var w W
-		w.U32(CoreNoError)
-		return ok(&w)
 	}
-	s.Logf(1, "UNHANDLED rmc proto=%d method=%d params=%x", r.Proto, r.Method, r.Params)
-	return &Result{Skip: true}
+	// Unknown protocols (the game calls some right after login): a bare success keeps it from waiting forever.
+	s.Logf(1, "stub rmc proto=%d method=%d params=%x", r.Proto, r.Method, r.Params)
+	var w W
+	w.U32(CoreNoError)
+	return ok(&w)
 }
 
 // publicURL rewrites a station URL to the client's observed address and type=3.
