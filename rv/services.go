@@ -176,6 +176,15 @@ func (s *Services) Handle(c *Client, r *Request) *Result {
 		w.U32(0)
 		return ok(w)
 	}
+	// Proto 110 method 14 downloads details for the ids the figurine query returned and fills two lists (the first
+	// of strings); with no ids asked for, both come back empty.
+	if r.Proto == 110 && r.Method == 14 {
+		s.Logf(1, "figurine download params=%x -> two empty lists", r.Params)
+		w := &W{}
+		w.U32(0)
+		w.U32(0)
+		return ok(w)
+	}
 	// Protocols 110 and 111 are called right after login; a bare success is enough for the game to go on.
 	s.Logf(1, "stub rmc proto=%d method=%d params=%x", r.Proto, r.Method, r.Params)
 	if r.Proto == 110 || r.Proto == 111 {
