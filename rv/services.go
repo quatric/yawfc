@@ -146,14 +146,8 @@ func (s *Services) Handle(c *Client, r *Request) *Result {
 		w.Str(publicURL(urls[len(urls)-1], c.Addr.IP.String()))
 		return ok(&w)
 	}
-	// Matchmaking (proto 21) method 18 is a find-by-description search: success plus an empty list of gatherings.
-	if r.Proto == 21 && r.Method == 18 {
-		s.Logf(1, "matchmaking find proto=21 method=18 params=%x -> empty list", r.Params)
-		var w W
-		w.U32(CoreNoError)
-		w.U32(0)
-		return ok(&w)
-	}
+	// Proto 21 method 18 (find gatherings by description) crashes the game with an empty list or a bare success;
+	// it needs a real DDL-serialised gathering, so it gets the not-implemented error below until that is decoded.
 	// Protocols 110 and 111 are called right after login; a bare success is enough for the game to go on.
 	s.Logf(1, "stub rmc proto=%d method=%d params=%x", r.Proto, r.Method, r.Params)
 	if r.Proto == 110 || r.Proto == 111 {
