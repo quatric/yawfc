@@ -146,8 +146,14 @@ func (s *Services) Handle(c *Client, r *Request) *Result {
 		w.Str(publicURL(urls[len(urls)-1], c.Addr.IP.String()))
 		return ok(&w)
 	}
-	// Proto 21 method 18 (find gatherings by description) crashes the game with an empty list or a bare success;
-	// it needs a real DDL-serialised gathering, so it gets the not-implemented error below until that is decoded.
+	// Proto 21 method 18 (find gatherings by description): the game dereferences the first list entry without a check,
+	// so it needs one gathering named after the search.
+	if r.Proto == 21 && r.Method == 18 {
+		in := &R{B: r.Params}
+		desc := in.Str()
+		s.Logf(1, "matchmaking find %q -> one gathering", desc)
+		return ok(gatheringList(desc, c.Player))
+	}
 	// Protocols 110 and 111 are called right after login; a bare success is enough for the game to go on.
 	s.Logf(1, "stub rmc proto=%d method=%d params=%x", r.Proto, r.Method, r.Params)
 	if r.Proto == 110 || r.Proto == 111 {
@@ -217,4 +223,29 @@ func isDigits(s string) bool {
 		}
 	}
 	return s != ""
+}
+
+// gatheringList is a list holding one Quazal Gathering (wrapped as an any-object holder) with the given description.
+func gatheringList(desc string, pl *Player) *W {
+	var obj W
+	obj.U32(1) // idMyself
+	owner := uint32(1)
+	if pl != nil {
+		owner = pl.PID
+	}
+	obj.U32(owner) // pidOwner
+	obj.U32(owner) // pidHost
+	obj.U16(0)     // minParticipants
+	obj.U16(1000)  // maxParticipants
+	obj.U32(0)     // participationPolicy
+	obj.U32(0)     // policyArgument
+	obj.U32(0)     // flags
+	obj.U32(0)     // state
+	obj.Str(desc)
+	var w W
+	w.U32(1)
+	w.Str("Gathering")
+	w.U32(uint32(obj.Len() + 4))
+	w.Buf(obj.Bytes())
+	return &w
 }
