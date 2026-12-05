@@ -185,6 +185,14 @@ func (s *Services) Handle(c *Client, r *Request) *Result {
 		w.U32(0)
 		return ok(w)
 	}
+	// Matchmaking UnregisterGathering (2) returns a bool; the game sends it when leaving the score gathering to open
+	// Rabbid Expo and waits on it.
+	if r.Proto == 21 && r.Method == 2 {
+		s.Logf(1, "matchmaking UnregisterGathering params=%x -> true", r.Params)
+		w := &W{}
+		w.U8(1)
+		return ok(w)
+	}
 	// Protocols 110 and 111 are called right after login; a bare success is enough for the game to go on.
 	s.Logf(1, "stub rmc proto=%d method=%d params=%x", r.Proto, r.Method, r.Params)
 	if r.Proto == 110 || r.Proto == 111 {
