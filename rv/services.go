@@ -70,6 +70,8 @@ type Services struct {
 	// Strict makes Login refuse names that have no account (and aren't "guest"), so the game creates one.
 	Strict bool
 	Logf   func(int, string, ...any)
+	// Expo, when set, serves Rabbids Channel's figurine competition (protocols 110 and 24).
+	Expo *Expo
 }
 
 func (s *Services) secureURL() string {
@@ -146,6 +148,11 @@ func (s *Services) Handle(c *Client, r *Request) *Result {
 		w.Str(publicURL(urls[len(urls)-1], c.Addr.IP.String()))
 		return ok(&w)
 	}
+	if s.Expo != nil {
+		if res := s.Expo.Handle(c, r, s.Logf); res != nil {
+			return res
+		}
+	}
 	// Proto 21 method 18 (find gatherings by description): the game dereferences the first list entry without a check,
 	// so it needs one gathering named after the search.
 	if r.Proto == 21 && r.Method == 18 {
@@ -166,23 +173,6 @@ func (s *Services) Handle(c *Client, r *Request) *Result {
 		s.Logf(1, "matchmaking ext EndParticipation params=%x -> true", r.Params)
 		w := &W{}
 		w.U8(1)
-		return ok(w)
-	}
-	// Proto 110 method 2 is the figurine list query (filter, order, offset, limit). The game reads the reply as a
-	// qList<Figurine_Ids> and loops over it without indexing, so an empty list is safe until there are figurines.
-	if r.Proto == 110 && r.Method == 2 {
-		s.Logf(1, "figurine query params=%x -> empty list", r.Params)
-		w := &W{}
-		w.U32(0)
-		return ok(w)
-	}
-	// Proto 110 method 14 downloads details for the ids the figurine query returned and fills two lists (the first
-	// of strings); with no ids asked for, both come back empty.
-	if r.Proto == 110 && r.Method == 14 {
-		s.Logf(1, "figurine download params=%x -> two empty lists", r.Params)
-		w := &W{}
-		w.U32(0)
-		w.U32(0)
 		return ok(w)
 	}
 	// Matchmaking UnregisterGathering (2) returns a bool; the game sends it when leaving the score gathering to open
