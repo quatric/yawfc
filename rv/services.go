@@ -168,6 +168,14 @@ func (s *Services) Handle(c *Client, r *Request) *Result {
 		w.U8(1)
 		return ok(w)
 	}
+	// Proto 110 method 2 is the figurine list query (filter, order, offset, limit). The game reads the reply as a
+	// qList<Figurine_Ids> and loops over it without indexing, so an empty list is safe until there are figurines.
+	if r.Proto == 110 && r.Method == 2 {
+		s.Logf(1, "figurine query params=%x -> empty list", r.Params)
+		w := &W{}
+		w.U32(0)
+		return ok(w)
+	}
 	// Protocols 110 and 111 are called right after login; a bare success is enough for the game to go on.
 	s.Logf(1, "stub rmc proto=%d method=%d params=%x", r.Proto, r.Method, r.Params)
 	if r.Proto == 110 || r.Proto == 111 {
