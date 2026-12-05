@@ -154,6 +154,12 @@ func (s *Services) Handle(c *Client, r *Request) *Result {
 		s.Logf(1, "matchmaking find %q -> one gathering", desc)
 		return ok(gatheringList(desc, c.Player))
 	}
+	// Matchmaking Participate (11) and the gathering state change (30) register no output with the game, so an
+	// empty success is all it looks at.
+	if r.Proto == 21 && (r.Method == 11 || r.Method == 30) {
+		s.Logf(1, "matchmaking proto=21 method=%d params=%x -> empty success", r.Method, r.Params)
+		return ok(&W{})
+	}
 	// Protocols 110 and 111 are called right after login; a bare success is enough for the game to go on.
 	s.Logf(1, "stub rmc proto=%d method=%d params=%x", r.Proto, r.Method, r.Params)
 	if r.Proto == 110 || r.Proto == 111 {
