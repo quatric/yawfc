@@ -192,7 +192,8 @@ func (e *Expo) rows() []expoRow {
 	// The results screen downloads a competition's preview without checking for one, so a competition is listed only
 	// once a figurine has a preview to stand in for it.
 	if e.contestPreview() != nil {
-		rows = append(rows, expoRow{id: expoContest, group: expoContest | expoCompetition, tag: "Competition"})
+		// Its groupid carries no competition id, so "(groupid & 0x00FFFFFF) = N" lists only that competition's figurines.
+		rows = append(rows, expoRow{id: expoContest, group: expoCompetition, tag: "Competition"})
 	}
 	for i, f := range figs {
 		g := f.it.Group&0xFFFFFF | expoVotable | expoRanked | expoFeatured
