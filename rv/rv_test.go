@@ -263,3 +263,15 @@ func TestSYNFromReusedAddressStartsNewSession(t *testing.T) {
 		t.Fatal("a SYN after CONNECT reused the old session")
 	}
 }
+
+func TestGatheringList(t *testing.T) {
+	b := gatheringList("RGH_PLAYER_XSSCORE", &Player{PID: 1001}).Bytes()
+	r := &R{B: b}
+	if r.U32() != 1 || r.Str() != "Gathering" {
+		t.Fatal("bad list header")
+	}
+	l1, l2 := r.U32(), r.U32()
+	if l1 != l2+4 || int(l2) != len(r.B) {
+		t.Fatalf("bad lengths %d %d", l1, l2)
+	}
+}
