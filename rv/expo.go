@@ -32,7 +32,7 @@ const (
 	expoContest     = 1      // the one always-open competition
 	expoFirstID     = 0x1000 // figurine ids start above competition ids, which share the id space
 	expoMaxData     = 256 << 10
-	expoMaxPreview  = 64 << 10
+	expoMaxPreview  = 0xFFFF // previews travel as qBuffers (u16 length); the game's are 6 KB JPEGs
 	expoMaxItems    = 10000
 	expoMaxVote     = 10
 	expoSecondsLeft = 7 * 24 * 3600
@@ -398,7 +398,7 @@ func (e *Expo) Handle(c *Client, r *Request, logf func(int, string, ...any)) *Re
 		w.U32(id)
 		return ok(&w)
 	case r.Proto == ProtoExpo && r.Method == 8: // preview upload (id, buffer)
-		id, preview := in.U32(), in.Buf()
+		id, preview := in.U32(), in.QBuf()
 		it := e.byID(id)
 		if in.Err != nil || it == nil || it.Owner != owner || len(preview) > expoMaxPreview {
 			return bad("preview")
@@ -420,7 +420,7 @@ func (e *Expo) Handle(c *Client, r *Request, logf func(int, string, ...any)) *Re
 			return bad("preview id")
 		}
 		var w W
-		w.Buf(preview)
+		w.QBuf(preview)
 		return ok(&w)
 	case r.Proto == ProtoPersistentStore && r.Method == 6: // GetCustomItem(id, tag)
 		id, _ := in.U32(), in.Str()
