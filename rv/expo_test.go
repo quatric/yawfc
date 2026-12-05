@@ -114,6 +114,9 @@ func TestExpoFlow(t *testing.T) {
 	if got := list("groupid & 0x10000000 AND (groupid & 0x00FFFFFF) = 1", "finalrank ASC"); len(got) != 2 || got[0] != b {
 		t.Fatalf("ranked list %v, want bob's figurine first", got)
 	}
+	if got := list("(groupid & 0x00FFFFFF) = 1", "finalrank ASC"); len(got) != 2 || got[0] != b {
+		t.Fatalf("competition's figurines %v, want only the two figurines", got)
+	}
 	if got := list("groupid & 0x08000000", "id DESC"); len(got) != 1 || got[0] != expoContest {
 		t.Fatalf("competition list %v", got)
 	}
