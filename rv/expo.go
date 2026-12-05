@@ -83,7 +83,27 @@ func LoadExpo(path string) (*Expo, error) {
 		e.st.Votes = map[string]uint32{}
 	}
 	e.st.Next = max(e.st.Next, expoFirstID)
+	e.dedupe()
 	return e, nil
+}
+
+// dedupe keeps the newest figurine of each player in each competition, for stores written before uploads replaced.
+func (e *Expo) dedupe() {
+	type key struct {
+		owner, tag string
+		group      uint32
+	}
+	last := map[key]*expoItem{}
+	for _, it := range e.st.Items {
+		last[key{it.Owner, it.Tag, it.Group}] = it
+	}
+	kept := e.st.Items[:0]
+	for _, it := range e.st.Items {
+		if last[key{it.Owner, it.Tag, it.Group}] == it {
+			kept = append(kept, it)
+		}
+	}
+	e.st.Items = kept
 }
 
 // save writes the store atomically; the caller holds mu.
@@ -157,7 +177,10 @@ func (e *Expo) rows() []expoRow {
 	}
 	var figs []scored
 	for _, it := range e.st.Items {
-		figs = append(figs, scored{it, e.score(it.ID)})
+		// The results screen downloads every listed figurine's preview, so one whose preview never arrived stays hidden.
+		if len(it.Preview) > 0 {
+			figs = append(figs, scored{it, e.score(it.ID)})
+		}
 	}
 	sort.SliceStable(figs, func(i, j int) bool {
 		if figs[i].s != figs[j].s {
@@ -361,12 +384,13 @@ func (e *Expo) Handle(c *Client, r *Request, logf func(int, string, ...any)) *Re
 		holder.U32(l1)
 		holder.U32(l2)
 		holder.Write(body)
+		// 110/7 finds a player's figurine by (group, tag), so each player keeps one per competition whatever the
+		// replace flag says (the game sends false).
+		_ = replace
 		var it *expoItem
-		if replace {
-			for _, x := range e.st.Items {
-				if x.Owner == owner && x.Group == group && x.Tag == tag {
-					it = x
-				}
+		for _, x := range e.st.Items {
+			if x.Owner == owner && x.Group == group && x.Tag == tag {
+				it = x
 			}
 		}
 		if it == nil {

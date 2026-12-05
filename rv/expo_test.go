@@ -75,6 +75,17 @@ func TestExpoFlow(t *testing.T) {
 	if a == b || upload(alice, "Ace2") != a {
 		t.Fatalf("ids a=%d b=%d; a re-upload must replace", a, b)
 	}
+	if len(e.st.Items) != 2 {
+		t.Fatalf("%d items after a re-upload, want 2", len(e.st.Items))
+	}
+
+	// An upload whose preview never arrives is stored but not listed.
+	var orphan W
+	orphan.U32(expoContest)
+	orphan.Str("Monupload")
+	orphan.Write(figurineHolder("NoPic").Bytes())
+	orphan.U8(0)
+	expoCall(t, e, &Client{Player: &Player{Name: "carol"}}, 24, 5, &orphan)
 
 	var v W
 	v.U32(b)
