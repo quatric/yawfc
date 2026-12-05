@@ -275,3 +275,55 @@ func TestGatheringList(t *testing.T) {
 		t.Fatalf("bad lengths %d %d", l1, l2)
 	}
 }
+
+// A large reply goes out sendWindow fragments at a time, ACKs let the next ones out, and an unACKed one is resent.
+func TestSendWindowAndResend(t *testing.T) {
+	logf := func(int, string, ...any) {}
+	s := NewServer("t", 2, 0, "M5Wruj2j", nil, logf)
+	if err := s.Listen("127.0.0.1"); err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	go s.Serve()
+	peer, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer peer.Close()
+	c := &Client{IDrecv: 1, Addr: peer.LocalAddr().(*net.UDPAddr), lastSeq: -1, last: time.Now()}
+	s.mu.Lock()
+	s.byID[1] = c
+	s.mu.Unlock()
+
+	read := func(wait time.Duration, limit int) []uint16 {
+		var seqs []uint16
+		buf := make([]byte, 4096)
+		for len(seqs) < limit {
+			peer.SetReadDeadline(time.Now().Add(wait))
+			n, _, err := peer.ReadFromUDP(buf)
+			if err != nil {
+				return seqs
+			}
+			p, err := Parse(buf[:n])
+			if err != nil {
+				t.Fatal(err)
+			}
+			seqs = append(seqs, p.Seq)
+		}
+		return seqs
+	}
+	s.sendData(c, &Packet{Src: 0x31, Dst: 0x3F}, make([]byte, fragMax*20))
+	first := read(50*time.Millisecond, 100)
+	if len(first) != sendWindow {
+		t.Fatalf("sent %d fragments before any ACK, want %d", len(first), sendWindow)
+	}
+	for _, q := range first[1:4] { // ACK three, leave the first unACKed
+		s.acked(c, q)
+	}
+	if got := read(50*time.Millisecond, 100); len(got) != 3 {
+		t.Fatalf("%d fragments after 3 ACKs, want 3", len(got))
+	}
+	if got := read(resendAfter+300*time.Millisecond, 1); len(got) == 0 || got[0] != first[0] {
+		t.Fatalf("resent %v, want seq %d first", got, first[0])
+	}
+}

@@ -10,6 +10,20 @@ import (
 
 const fragMax = 963
 
+// Reliable packets we send wait in a per-client queue until the client ACKs them. Only sendWindow are in flight at a
+// time, because a Wii drops a burst of fragments (a 120 KB figurine is ~130 of them), and lost ones are resent.
+const (
+	sendWindow  = 8
+	resendAfter = 400 * time.Millisecond
+	maxTries    = 25
+)
+
+type outPkt struct {
+	p     *Packet
+	sent  time.Time
+	tries int
+}
+
 // Request is one decoded RMC call.
 type Request struct {
 	Proto        uint16
@@ -40,6 +54,7 @@ type Client struct {
 	SPort          uint16
 	Player         *Player
 	frag           []byte
+	out            []*outPkt // reliable packets not yet ACKed, oldest first; guarded by Server.mu
 	lastSeq        int
 	last           time.Time
 }
@@ -57,11 +72,13 @@ type Server struct {
 	byAddr  map[string]*Client
 	next    uint32
 	keySum  byte
+	done    chan struct{}
 }
 
 func NewServer(name string, pid uint32, port uint16, accessKey string, h Handler, logf func(int, string, ...any)) *Server {
 	return &Server{Name: name, PID: pid, Port: port, Key: accessKey, Handler: h, Logf: logf,
-		byID: map[uint32]*Client{}, byAddr: map[string]*Client{}, next: 0x12345678, keySum: AccessKeySum(accessKey)}
+		byID: map[uint32]*Client{}, byAddr: map[string]*Client{}, next: 0x12345678, keySum: AccessKeySum(accessKey),
+		done: make(chan struct{})}
 }
 
 func (s *Server) Listen(bind string) error {
@@ -76,9 +93,13 @@ func (s *Server) Listen(bind string) error {
 	return err
 }
 
-func (s *Server) Close() { s.conn.Close() }
+func (s *Server) Close() {
+	close(s.done)
+	s.conn.Close()
+}
 
 func (s *Server) Serve() error {
+	go s.resendLoop()
 	buf := make([]byte, 65536)
 	for {
 		n, from, err := s.conn.ReadFromUDP(buf)
@@ -90,7 +111,66 @@ func (s *Server) Serve() error {
 	}
 }
 
-// shortcut: no retransmit queue for our reliable packets, add one if real clients lose responses.
+// resendLoop resends reliable packets whose ACK is overdue until Close.
+func (s *Server) resendLoop() {
+	t := time.NewTicker(100 * time.Millisecond)
+	defer t.Stop()
+	for {
+		select {
+		case <-s.done:
+			return
+		case <-t.C:
+			s.mu.Lock()
+			for _, c := range s.byID {
+				s.pump(c)
+			}
+			s.mu.Unlock()
+		}
+	}
+}
+
+// queue sends a reliable packet through the client's window.
+func (s *Server) queue(c *Client, p *Packet) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c.out = append(c.out, &outPkt{p: p})
+	s.pump(c)
+}
+
+// acked drops the queued packet the client ACKed and lets the next ones out; the caller must not hold mu.
+func (s *Server) acked(c *Client, seq uint16) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i, o := range c.out {
+		if o.p.Seq == seq {
+			c.out = append(c.out[:i], c.out[i+1:]...)
+			break
+		}
+	}
+	s.pump(c)
+}
+
+// pump sends never-sent and overdue packets inside the window; the caller holds mu.
+func (s *Server) pump(c *Client) {
+	now := time.Now()
+	for i, o := range c.out {
+		if i >= sendWindow {
+			break
+		}
+		if o.tries > 0 && now.Sub(o.sent) < resendAfter {
+			continue
+		}
+		if o.tries >= maxTries {
+			s.Logf(1, "[%s] %v never ACKed seq %d, dropping %d queued packets", s.Name, c.Addr, o.p.Seq, len(c.out))
+			c.out = nil
+			return
+		}
+		o.tries++
+		o.sent = now
+		s.send(o.p, c.Addr)
+	}
+}
+
 func (s *Server) send(p *Packet, to *net.UDPAddr) {
 	b := p.Marshal(s.keySum)
 	s.Logf(5, "[%s] -> %v type=%d flags=%02x seq=%d len=%d", s.Name, to, p.Type, p.Flags, p.Seq, len(p.Payload))
@@ -187,6 +267,7 @@ func (s *Server) handle(p *Packet, from *net.UDPAddr) {
 		s.send(s.ack(p, c), from)
 	case TypeDATA:
 		if p.Has(FlagACK) {
+			s.acked(c, p.Seq)
 			return
 		}
 		if p.Has(FlagNeedACK) || p.Has(FlagReliable) {
@@ -266,8 +347,8 @@ func (s *Server) sendData(c *Client, req *Packet, data []byte) {
 		if multi {
 			f |= FlagHasSize
 		}
-		s.send(&Packet{Src: req.Dst, Dst: req.Src, Type: TypeDATA, Flags: byte(f), Session: req.Session, Sig: c.IDsend,
-			Seq: c.SeqOut, Part: part, Payload: data[:n], Compressed: true}, c.Addr)
+		s.queue(c, &Packet{Src: req.Dst, Dst: req.Src, Type: TypeDATA, Flags: byte(f), Session: req.Session, Sig: c.IDsend,
+			Seq: c.SeqOut, Part: part, Payload: data[:n], Compressed: true})
 		data = data[n:]
 		part++
 	}
