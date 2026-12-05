@@ -1,6 +1,7 @@
 package gamestats
 
 import (
+	"bytes"
 	"encoding/gob"
 	"os"
 	"strings"
@@ -188,7 +189,7 @@ func HandlePacket(index uint64, data []byte) {
 	decrypted.Grow(length)
 	p := 0
 	for i := 0; i < length; i++ {
-		if string(session.ReadBuffer[i:i+7]) == `\final\` {
+		if bytes.HasPrefix(session.ReadBuffer[i:], []byte(`\final\`)) {
 			decrypted.WriteString(`\final\`)
 
 			i += 6
