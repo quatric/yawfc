@@ -67,7 +67,7 @@ func TestExpoFlow(t *testing.T) {
 		id := expoCall(t, e, c, 110, 7, &q).U32()
 		var p W
 		p.U32(id)
-		p.Buf([]byte("preview-" + name))
+		p.QBuf([]byte("preview-" + name))
 		expoCall(t, e, c, 110, 8, &p)
 		return id
 	}
@@ -130,12 +130,12 @@ func TestExpoFlow(t *testing.T) {
 	}
 	var cp W
 	cp.U32(expoContest)
-	if got := string(expoCall(t, e2, alice, 110, 9, &cp).Buf()); got != "preview-Bub" {
+	if got := string(expoCall(t, e2, alice, 110, 9, &cp).QBuf()); got != "preview-Bub" {
 		t.Fatalf("competition preview %q, want the top figurine's", got)
 	}
 	var pv W
 	pv.U32(b)
-	if got := string(expoCall(t, e2, alice, 110, 9, &pv).Buf()); got != "preview-Bub" {
+	if got := string(expoCall(t, e2, alice, 110, 9, &pv).QBuf()); got != "preview-Bub" {
 		t.Fatalf("preview after reload %q", got)
 	}
 }

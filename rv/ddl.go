@@ -19,6 +19,9 @@ func (w *W) Str(s string) { w.U16(uint16(len(s) + 1)); w.WriteString(s); w.Write
 // Buf writes a Quazal Buffer: u32 length + bytes.
 func (w *W) Buf(b []byte) { w.U32(uint32(len(b))); w.Write(b) }
 
+// QBuf writes a Quazal qBuffer: u16 length + bytes.
+func (w *W) QBuf(b []byte) { w.U16(uint16(len(b))); w.Write(b) }
+
 var errShort = errors.New("rv: short read")
 
 // R reads DDL primitives; the first failure sticks in Err.
@@ -44,4 +47,5 @@ func (r *R) Str() string {
 	s := r.take(n)
 	return string(bytes.TrimRight(s, "\x00"))
 }
-func (r *R) Buf() []byte { return append([]byte(nil), r.take(int(r.U32()))...) }
+func (r *R) Buf() []byte  { return append([]byte(nil), r.take(int(r.U32()))...) }
+func (r *R) QBuf() []byte { return append([]byte(nil), r.take(int(r.U16()))...) }
