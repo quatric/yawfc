@@ -160,6 +160,14 @@ func (s *Services) Handle(c *Client, r *Request) *Result {
 		s.Logf(1, "matchmaking proto=21 method=%d params=%x -> empty success", r.Method, r.Params)
 		return ok(&W{})
 	}
+	// MatchMakingExt (50) method 1 is EndParticipation(gid, message), which returns a bool; the game retries the
+	// whole score upload until it gets one.
+	if r.Proto == 50 && r.Method == 1 {
+		s.Logf(1, "matchmaking ext EndParticipation params=%x -> true", r.Params)
+		w := &W{}
+		w.U8(1)
+		return ok(w)
+	}
 	// Protocols 110 and 111 are called right after login; a bare success is enough for the game to go on.
 	s.Logf(1, "stub rmc proto=%d method=%d params=%x", r.Proto, r.Method, r.Params)
 	if r.Proto == 110 || r.Proto == 111 {
