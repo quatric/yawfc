@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 	"wwfc/api"
 	"wwfc/boomblox"
@@ -190,9 +191,19 @@ func replyHTTPError(w http.ResponseWriter, errorCode int, errorString string) {
 	_, _ = w.Write([]byte(response))
 }
 
+var lastUnknownLog atomic.Int64
+
 func handleUnknown(w http.ResponseWriter, r *http.Request) {
-	logging.Info(getModuleName(r), "Unknown request:", aurora.Yellow(r.Method), aurora.Cyan(r.Host+r.URL.Path))
+	// Log at most once a second so a fuzzer can't flood the log
+	if now := time.Now().UnixNano(); now-lastUnknownLog.Load() > int64(time.Second) {
+		lastUnknownLog.Store(now)
+		logUnknown(r)
+	}
 	replyHTTPError(w, http.StatusNotFound, "404 Not Found")
+}
+
+func logUnknown(r *http.Request) {
+	logging.Info(getModuleName(r), "Unknown request:", aurora.Yellow(r.Method), aurora.Cyan(r.Host+r.URL.Path))
 }
 
 func handleNASTest(w http.ResponseWriter, r *http.Request) {
