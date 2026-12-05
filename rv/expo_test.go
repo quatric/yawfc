@@ -40,6 +40,15 @@ func TestExpoFlow(t *testing.T) {
 	alice := &Client{Player: &Player{Name: "alice"}}
 	bob := &Client{Player: &Player{Name: "bob"}}
 
+	var hist W
+	hist.Str("groupid & 0x08000000")
+	hist.Str("id DESC")
+	hist.U32(0)
+	hist.U32(50)
+	if n := expoCall(t, e, alice, 110, 2, &hist).U32(); n != 0 {
+		t.Fatalf("empty store lists %d competitions; the game would fetch a preview that isn't there", n)
+	}
+
 	cfg := expoCall(t, e, alice, 110, 1, func() *W { var w W; w.U32(1); return &w }())
 	if id := cfg.U32(); id != expoContest || cfg.Str() != expoTitle {
 		t.Fatalf("config id %d", id)
@@ -118,6 +127,11 @@ func TestExpoFlow(t *testing.T) {
 	e2, err := LoadExpo(path)
 	if err != nil {
 		t.Fatal(err)
+	}
+	var cp W
+	cp.U32(expoContest)
+	if got := string(expoCall(t, e2, alice, 110, 9, &cp).Buf()); got != "preview-Bub" {
+		t.Fatalf("competition preview %q, want the top figurine's", got)
 	}
 	var pv W
 	pv.U32(b)

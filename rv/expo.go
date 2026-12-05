@@ -125,6 +125,24 @@ func (e *Expo) score(id uint32) uint32 {
 	return s
 }
 
+// contestPreview is the preview of the best-ranked figurine that has one; the caller holds mu.
+func (e *Expo) contestPreview() []byte {
+	var best *expoItem
+	var bestScore uint32
+	for _, it := range e.st.Items {
+		if len(it.Preview) == 0 {
+			continue
+		}
+		if sc := e.score(it.ID); best == nil || sc > bestScore {
+			best, bestScore = it, sc
+		}
+	}
+	if best == nil {
+		return nil
+	}
+	return best.Preview
+}
+
 // expoRow is one line of the virtual table the game's filters run over.
 type expoRow struct {
 	id, group, finalrank uint32
@@ -147,7 +165,12 @@ func (e *Expo) rows() []expoRow {
 		}
 		return figs[i].it.ID < figs[j].it.ID
 	})
-	rows := []expoRow{{id: expoContest, group: expoContest | expoCompetition, tag: "Competition"}}
+	var rows []expoRow
+	// The results screen downloads a competition's preview without checking for one, so a competition is listed only
+	// once a figurine has a preview to stand in for it.
+	if e.contestPreview() != nil {
+		rows = append(rows, expoRow{id: expoContest, group: expoContest | expoCompetition, tag: "Competition"})
+	}
 	for i, f := range figs {
 		g := f.it.Group&0xFFFFFF | expoVotable | expoRanked | expoFeatured
 		rows = append(rows, expoRow{id: f.it.ID, group: g, finalrank: uint32(i + 1), tag: f.it.Tag})
@@ -387,12 +410,17 @@ func (e *Expo) Handle(c *Client, r *Request, logf func(int, string, ...any)) *Re
 		return ok(&W{})
 	case r.Proto == ProtoExpo && r.Method == 9: // preview download (id)
 		id := in.U32()
-		it := e.byID(id & 0xFFFFFF)
-		if in.Err != nil || it == nil {
+		var preview []byte
+		if id&0xFFFFFF == expoContest {
+			preview = e.contestPreview()
+		} else if it := e.byID(id & 0xFFFFFF); it != nil {
+			preview = it.Preview
+		}
+		if in.Err != nil || preview == nil {
 			return bad("preview id")
 		}
 		var w W
-		w.Buf(it.Preview)
+		w.Buf(preview)
 		return ok(&w)
 	case r.Proto == ProtoPersistentStore && r.Method == 6: // GetCustomItem(id, tag)
 		id, _ := in.U32(), in.Str()
