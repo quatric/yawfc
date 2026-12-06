@@ -11,6 +11,7 @@ import (
 	"wwfc/api"
 	"wwfc/boomblox"
 	"wwfc/common"
+	"wwfc/gameloft"
 	"wwfc/gamestats"
 	"wwfc/jwtb"
 	"wwfc/logging"
@@ -46,6 +47,7 @@ var hostMuxes = map[*regexp.Regexp]http.Handler{
 	regexp.MustCompile(`^axing\.nintendowifi\.net(:\d+)?$`):       http.HandlerFunc(handleAxing),
 	regexp.MustCompile(`^gs1\.motoheroz\.com(:\d+)?$`):            http.HandlerFunc(moto.Handler),
 	regexp.MustCompile(`^bbxserver\.ea\.com(:\d+)?$`):             http.HandlerFunc(boomblox.Handler),
+	regexp.MustCompile(`^gold\.gameloft\.com(:\d+)?$`):            http.HandlerFunc(gameloft.Handler),
 	regexp.MustCompile(`^onlineconfigservice\.ubi\.com(:\d+)?$`):  http.HandlerFunc(rv.HandleOnlineConfig),
 	regexp.MustCompile(`(\.|^)gamestats2?\.(gs\.|gamespy\.com$)`): gamestatsMux,
 	regexp.MustCompile(`(\.|^)sake\.(gs\.|gamespy\.com$)`):        sakeMux,

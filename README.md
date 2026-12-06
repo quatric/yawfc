@@ -27,6 +27,7 @@ Currently this covers the online modes of:
 | Raving Rabbids: Travel in Time | Wii | Login only; friends and matchmaking are not done | ⚠️ Partial, not tested on a console |
 | Spectrobes: Origins | Wii | Sake: dig times, battle time and screenshots (`PlayInfo`) | ✅ Tested, working |
 | Style Savvy | DS | Online shop sharing over Sake | ✅ Tested, working |
+| TV Show King 2 | WiiWare | Downloadable question packs (your own questions) and question submission over Gameloft's XPlayer ([`gameloft/`](gameloft/)); needs a patched WAD | ⚠️ Implemented, not tested on a console |
 
 Games that another revival already supports are handed to that revival instead: the `gameRoutes` section of
 `config.xml` maps a game code prefix to an upstream server. A NAS login for a routed game is forwarded there, and
@@ -81,6 +82,20 @@ You will need:
    certificate check; both are listed in bbxserver's `Notes/bbxserver_connect.txt`. Levels are stored in `boomblox/boomblox.db`.
    Consoles are told apart by address, as EA's server did, so players behind one IP rely on their source ports being close together.
    Three players reporting a level hide it from searches.
+14. TV Show King 2 (WiiWare) downloads question packs from `https://gold.gameloft.com/` (`gameloft/`): point that host here
+   and forward TCP 443 to the NAS HTTPS port. The game only trusts its own root CA, so make a CA and a `gold.gameloft.com` certificate
+   (SHA-1 and RSA 2048, like the game's original root):
+   `openssl req -x509 -newkey rsa:2048 -sha1 -nodes -days 7300 -subj "/CN=TV Show King 2 CA" -keyout tvsk2-ca.key -out tvsk2-ca.pem`,
+   `openssl req -newkey rsa:2048 -nodes -subj "/CN=gold.gameloft.com" -keyout gold.key -out gold.csr`,
+   `openssl x509 -req -sha1 -in gold.csr -CA tvsk2-ca.pem -CAkey tvsk2-ca.key -CAcreateserial -days 7300 -out gold.pem`.
+   Load `gold.pem`/`gold.key` as an `<extraSNICert>` for `gold.gameloft.com`, and give players a WAD patched to trust
+   your CA: `python3 tools/tvshowking2_patch.py "TV Show King 2 (USA) (WiiWare).wad" patched.wad --common-key
+   common-key.bin --ca tvsk2-ca.pem` (fakesigned). Packs are `tvshowking2/packs/<Category>_<LANG>_<0-9>.txt` next to
+   `wwfc`, one question a line, at most 50: `id^unused^question^right answer^wrong^wrong^wrong` in UTF-8, the id a
+   number. Categories are `ArtAndLitterature`, `Entertainment`, `GeneralKnowledge`, `HistoryAndGeography`, `Language`,
+   `LogicAndIQ`, `Movies`, `Music`, `ScienceAndNature` and `Sports`; languages `EN`, `FR`, `DE`, `IT`, `SP`, `NL`, `JP`.
+   A pack's version is its file's modification time, so consoles download a pack again after it is edited.
+   Questions written in the game's editor are appended to `tvshowking2/submitted.txt`.
 
 ## License
 AGPL-3.0, the same as the upstream WiiLink WFC server. See `LICENSE`.
