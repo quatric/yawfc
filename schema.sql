@@ -199,3 +199,21 @@ CREATE TABLE IF NOT EXISTS public.pmd_buddies (
     buddy bigint NOT NULL,
     PRIMARY KEY (pid, buddy)
 );
+
+--
+-- TV Show King 2 questions written in the game's editor (gameloft/), served back as each category's pack slot 9
+--
+
+CREATE TABLE IF NOT EXISTS public.tvshowking_questions (
+    id serial PRIMARY KEY,
+    lang character varying NOT NULL,
+    category character varying NOT NULL,
+    question character varying NOT NULL,
+    answers character varying[] NOT NULL,
+    level integer NOT NULL DEFAULT 0,
+    author character varying NOT NULL DEFAULT '',
+    hidden boolean NOT NULL DEFAULT false,
+    changed timestamp without time zone NOT NULL DEFAULT (now() AT TIME ZONE 'utc')
+);
+
+CREATE INDEX IF NOT EXISTS tvshowking_questions_pack ON public.tvshowking_questions (lang, category);

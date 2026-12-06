@@ -65,6 +65,9 @@ func StartServer(reload bool) {
 		go setupTLS(config)
 	}
 
+	gameloft.BadWord = IsBadWord
+	gameloft.Start(config)
+
 	err := CacheProfanityFile()
 	if err != nil {
 		logging.Info("NAS", err)
