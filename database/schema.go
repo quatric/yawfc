@@ -3,6 +3,7 @@ package database
 func (c *Connection) UpdateTables() {
 	c.createRankingTable()
 	c.createStorageTable()
+	c.createTVShowKingTable()
 
 	_, _ = c.pool.Exec(c.ctx, `
 

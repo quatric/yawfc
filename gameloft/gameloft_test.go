@@ -1,13 +1,31 @@
 package gameloft
 
 import (
+	"fmt"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+	"wwfc/database"
 )
+
+type fakeStore struct{ rows []database.TVShowKingQuestion }
+
+func (f *fakeStore) AddTVShowKingQuestion(lang, category, question string, answers []string, level int, author string, hidden bool) error {
+	if !hidden && lang == "EN" && category == "Music" {
+		f.rows = append([]database.TVShowKingQuestion{{ID: len(f.rows) + 1, Question: question, Answers: answers}}, f.rows...)
+	}
+	return nil
+}
+
+func (f *fakeStore) TVShowKingQuestions(lang, category string, limit int) ([]database.TVShowKingQuestion, int64, error) {
+	if lang != "EN" || category != "Music" {
+		return nil, 0, nil
+	}
+	return f.rows, int64(1765000000 + len(f.rows)), nil
+}
 
 // call sends a query the way the game does and returns the reply.
 func call(q string) string {
@@ -63,10 +81,38 @@ func TestProtocol(t *testing.T) {
 		}
 	}
 
-	if got := call("f|62|i|17514|u|unique-user|qs|Q?|as|a^b^c^d|ct|Music|lv|1|au|me|lg|EN|"); got != "f|62|r|s|" {
-		t.Errorf("submit reply %q", got)
+	if got := call("f|62|i|17514|u|unique-user|qs|Q?|as|a^b^c^d|ct|Music|lv|1|au|me|lg|EN|"); got != "f|62|r|f|" {
+		t.Errorf("submit without a database: %q", got)
 	}
-	if b, _ := os.ReadFile(submitLog); !strings.Contains(string(b), "qs|Q?|as|a^b^c^d") {
-		t.Errorf("submission not saved: %q", b)
+}
+
+func TestPlayerQuestions(t *testing.T) {
+	t.Chdir(t.TempDir())
+	fs := &fakeStore{}
+	store, BadWord = fs, func(w string) (bool, error) { return w == "darn", nil }
+	defer func() { store, BadWord = nil, nil }()
+
+	// Latin-1 from the game is stored as UTF-8; the right answer comes first
+	if got := call("f|62|i|17514|u|unique-user|qs|Caf\xe9?|as|right^w1^w2^w3|ct|Music|lv|1|au|me|lg|EN|"); got != "f|62|r|s|" {
+		t.Fatalf("submit reply %q", got)
+	}
+	call("f|62|i|17514|u|unique-user|qs|darn it|as|a^b^c^d|ct|Music|lv|1|au|me|lg|EN|") // hidden
+	for _, bad := range []string{"qs|Q|as|a^b^c|ct|Music", "qs|Q|as|a^b^c^d|ct|Nope", "qs||as|a^b^c^d|ct|Music"} {
+		if got := call("f|62|i|17514|u|unique-user|" + bad + "|lv|1|au|me|lg|EN|"); got != "f|62|r|f|" {
+			t.Errorf("%s accepted: %q", bad, got)
+		}
+	}
+
+	list := strings.Split(call("f|66|i|17514|u|unique-user|lg|EN|"), "|")
+	// Music is the eighth category, so its player slot is 79; fields start after "f|66|r|s|"
+	want := "Caf\u00e9?^right^w1^w2^w3\n"
+	if e := 4 + 79*3; list[e] != "Music_EN_9" || list[e+1] != fmt.Sprint(len("1^^"+want)) || list[e+2] != "1765000001" {
+		t.Errorf("player slot listed as %v", list[e:e+3])
+	}
+	if got := call("f|5|i|17514|u|unique-user|p|Music_EN_9|"); got != "1^^"+want {
+		t.Errorf("player pack %q", got)
+	}
+	if got := call("f|5|i|17514|u|unique-user|p|Sports_EN_9|"); got != "fail|no pack" {
+		t.Errorf("empty player pack %q", got)
 	}
 }

@@ -11,11 +11,13 @@
 //	f 5   p|<pack name>      the pack itself, or "fail|no pack": one question a line, at most 50 lines and 51200 bytes,
 //	                         fields split by '^': id^(unused)^question^right answer^wrong^wrong^wrong, UTF-8. The id is
 //	                         a number the game uses to avoid asking the same question twice in a row.
-//	f 62  qs|..|as|a^b^c^d|ct|<category>|lv|<n>|au|<author>|lg|<lang>|   a question written in the game's editor.
+//	f 62  qs|..|as|a^b^c^d|ct|<category>|lv|<n>|au|<author>|lg|<lang>|   a question written in the game's editor,
+//	                         right answer first (the editor asks for it first). The game sends it in Latin-1.
 //
-// Packs are read from tvshowking2/packs/<pack name>.txt next to wwfc; a pack's version is its file's modification
-// time, so editing a file makes every console download it again. Submitted questions are appended to
-// tvshowking2/submitted.txt.
+// Slots 0-8 of each category are read from tvshowking2/packs/<pack name>.txt next to wwfc; a pack's version is its
+// file's modification time, so editing a file makes every console download it again. Slot 9 is the players' own:
+// questions sent from the editor go to the tvshowking_questions table and the newest 50 visible ones of a language
+// and category are served as that slot. Questions with a word from the profanity list are stored hidden.
 package gameloft
 
 import (
@@ -26,19 +28,39 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"sync"
+	"unicode/utf8"
+	"wwfc/common"
+	"wwfc/database"
 	"wwfc/logging"
 
 	"github.com/logrusorgru/aurora/v3"
 )
 
 const (
-	alphabet  = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
-	packDir   = "tvshowking2/packs"
-	submitLog = "tvshowking2/submitted.txt"
-	maxPack   = 0xC800 // the game's receive buffer
-	maxLines  = 50     // the game keeps at most 50 questions a pack
+	alphabet   = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
+	packDir    = "tvshowking2/packs"
+	maxPack    = 0xC800 // the game's receive buffer
+	maxLines   = 50     // the game keeps at most 50 questions a pack
+	playerSlot = 9      // the slot of each category served from player-written questions
 )
+
+// questionStore is the part of database.Connection used here.
+type questionStore interface {
+	AddTVShowKingQuestion(lang, category, question string, answers []string, level int, author string, hidden bool) error
+	TVShowKingQuestions(lang, category string, limit int) ([]database.TVShowKingQuestion, int64, error)
+}
+
+var (
+	store questionStore
+	// BadWord is the NAS's profanity check (set by the nas package, which this package cannot import).
+	BadWord func(string) (bool, error)
+)
+
+// Start connects to the database; without it the player slot is served empty.
+func Start(config common.Config) {
+	db := database.Start(config)
+	store = &db
+}
 
 // categories is the game's slot order: slot i belongs to categories[i/10].
 var categories = [10]string{"ArtAndLitterature", "Entertainment", "GeneralKnowledge", "HistoryAndGeography", "Language",
@@ -46,8 +68,8 @@ var categories = [10]string{"ArtAndLitterature", "Entertainment", "GeneralKnowle
 
 var (
 	langRe     = regexp.MustCompile(`^[A-Z]{2}$`)
-	packNameRe = regexp.MustCompile(`^[A-Za-z]+_[A-Z]{2}_[0-9]$`)
-	submitMu   sync.Mutex
+	packNameRe = regexp.MustCompile(`^([A-Za-z]+)_([A-Z]{2})_([0-9])$`)
+	unsafeText = strings.NewReplacer("^", " ", "|", " ", "\n", " ", "\r", " ")
 )
 
 // decode undoes the game's encoding: each character carries six bits, least significant first; the bits left over
@@ -115,7 +137,11 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	case "5":
 		w.Write(pack(m["p"]))
 	case "62":
-		submit(q)
+		if err := submit(m); err != nil {
+			logging.Warn("GAMELOFT", "Question not saved:", err)
+			fmt.Fprintf(w, "f|62|r|f|")
+			return
+		}
 		fmt.Fprintf(w, "f|62|r|s|")
 	case "67":
 		fmt.Fprintf(w, "f|67|r|s|")
@@ -131,7 +157,10 @@ func packList(lang string) string {
 	for i := 0; i < 100; i++ {
 		name := fmt.Sprintf("%s_%s_%d", categories[i/10], lang, i%10)
 		size, version := 0, int64(0)
-		if st, err := os.Stat(filepath.Join(packDir, name+".txt")); err == nil {
+		if i%10 == playerSlot {
+			data, v := playerPack(categories[i/10], lang)
+			size, version = len(data), v
+		} else if st, err := os.Stat(filepath.Join(packDir, name+".txt")); err == nil {
 			// shortcut: the version is the mtime in seconds, which the game reads as an int32 (fine until 2038)
 			size, version = int(st.Size()), st.ModTime().Unix()
 		}
@@ -142,7 +171,14 @@ func packList(lang string) string {
 
 // pack returns a pack in the form the game stores: LF line ends, at most 50 lines, and within its receive buffer.
 func pack(name string) []byte {
-	if !packNameRe.MatchString(name) {
+	p := packNameRe.FindStringSubmatch(name)
+	if p == nil {
+		return []byte("fail|no pack")
+	}
+	if p[3] == strconv.Itoa(playerSlot) {
+		if data, _ := playerPack(p[1], p[2]); len(data) != 0 {
+			return data
+		}
 		return []byte("fail|no pack")
 	}
 	data, err := os.ReadFile(filepath.Join(packDir, name+".txt"))
@@ -166,18 +202,70 @@ func pack(name string) []byte {
 	return out
 }
 
-func submit(q string) {
-	submitMu.Lock()
-	defer submitMu.Unlock()
-	if err := os.MkdirAll(filepath.Dir(submitLog), 0o755); err != nil {
-		logging.Error("GAMELOFT", "Cannot save a submitted question:", err)
-		return
+// playerPack is a category's player-written questions in pack form, and the pack's version.
+func playerPack(category, lang string) ([]byte, int64) {
+	if store == nil {
+		return nil, 0
 	}
-	f, err := os.OpenFile(submitLog, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	qs, version, err := store.TVShowKingQuestions(lang, category, maxLines)
 	if err != nil {
-		logging.Error("GAMELOFT", "Cannot save a submitted question:", err)
-		return
+		logging.Error("GAMELOFT", "Cannot read player questions:", err)
+		return nil, 0
 	}
-	defer f.Close()
-	fmt.Fprintln(f, strconv.Quote(q))
+	var out []byte
+	for _, q := range qs {
+		if len(q.Answers) != 4 {
+			continue
+		}
+		out = fmt.Appendf(out, "%d^^%s", q.ID, unsafeText.Replace(q.Question))
+		for _, a := range q.Answers {
+			out = append(append(out, '^'), unsafeText.Replace(a)...)
+		}
+		out = append(out, '\n')
+	}
+	return out, version
+}
+
+// utf8Text turns the game's Latin-1 into UTF-8, the encoding packs are served in.
+func utf8Text(s string) string {
+	if utf8.ValidString(s) {
+		return s // shortcut: a string mixing UTF-8 and Latin-1 stays as it is; the editor only sends Latin-1 for C3xx
+	}
+	r := make([]rune, len(s))
+	for i := 0; i < len(s); i++ {
+		r[i] = rune(s[i])
+	}
+	return string(r)
+}
+
+func submit(m map[string]string) error {
+	if store == nil {
+		return fmt.Errorf("no database")
+	}
+	q := utf8Text(m["qs"])
+	answers := strings.Split(utf8Text(m["as"]), "^")
+	ok := false
+	for _, c := range categories {
+		ok = ok || c == m["ct"]
+	}
+	if !ok || !langRe.MatchString(m["lg"]) || strings.TrimSpace(q) == "" || len(answers) != 4 || len(q) > 512 {
+		return fmt.Errorf("bad question %q", m)
+	}
+	hidden := false
+	for _, word := range strings.Fields(q + " " + strings.Join(answers, " ")) {
+		if BadWord == nil {
+			break
+		}
+		if bad, _ := BadWord(word); bad {
+			hidden = true
+		}
+	}
+	for i, a := range answers {
+		if strings.TrimSpace(a) == "" || len(a) > 256 {
+			return fmt.Errorf("bad answer %q", a)
+		}
+		answers[i] = unsafeText.Replace(a)
+	}
+	level, _ := strconv.Atoi(m["lv"])
+	return store.AddTVShowKingQuestion(m["lg"], m["ct"], unsafeText.Replace(q), answers, level, utf8Text(m["au"]), hidden)
 }

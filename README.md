@@ -27,7 +27,7 @@ Currently this covers the online modes of:
 | Raving Rabbids: Travel in Time | Wii | Login only; friends and matchmaking are not done | ⚠️ Partial, not tested on a console |
 | Spectrobes: Origins | Wii | Sake: dig times, battle time and screenshots (`PlayInfo`) | ✅ Tested, working |
 | Style Savvy | DS | Online shop sharing over Sake | ✅ Tested, working |
-| TV Show King 2 | WiiWare | Downloadable question packs (your own questions) and question submission over Gameloft's XPlayer ([`gameloft/`](gameloft/)); needs a patched WAD | ⚠️ Implemented, not tested on a console |
+| TV Show King 2 | WiiWare | Downloadable question packs (your own questions and players' submitted ones) over Gameloft's XPlayer ([`gameloft/`](gameloft/)); needs a patched WAD | ⚠️ Implemented, not tested on a console |
 
 Games that another revival already supports are handed to that revival instead: the `gameRoutes` section of
 `config.xml` maps a game code prefix to an upstream server. A NAS login for a routed game is forwarded there, and
@@ -95,7 +95,11 @@ You will need:
    number. Categories are `ArtAndLitterature`, `Entertainment`, `GeneralKnowledge`, `HistoryAndGeography`, `Language`,
    `LogicAndIQ`, `Movies`, `Music`, `ScienceAndNature` and `Sports`; languages `EN`, `FR`, `DE`, `IT`, `SP`, `NL`, `JP`.
    A pack's version is its file's modification time, so consoles download a pack again after it is edited.
-   Questions written in the game's editor are appended to `tvshowking2/submitted.txt`.
+   Slot 9 of every category is the players' own: questions written in the game's editor are stored in the
+   `tvshowking_questions` table and the newest 50 of each language and category are served there (files for slot 9
+   are ignored). Ones with a word from `profanity.txt` are stored hidden; to hide another, run
+   `UPDATE tvshowking_questions SET hidden = true, changed = now() AT TIME ZONE 'utc' WHERE id = ...` (the new
+   `changed` makes consoles download the pack again).
 
 ## License
 AGPL-3.0, the same as the upstream WiiLink WFC server. See `LICENSE`.
