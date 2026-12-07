@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 	"wwfc/api"
+	"wwfc/blastworks"
 	"wwfc/boomblox"
 	"wwfc/common"
 	"wwfc/gameloft"
@@ -48,6 +49,7 @@ var hostMuxes = map[*regexp.Regexp]http.Handler{
 	regexp.MustCompile(`^gs1\.motoheroz\.com(:\d+)?$`):            http.HandlerFunc(moto.Handler),
 	regexp.MustCompile(`^bbxserver\.ea\.com(:\d+)?$`):             http.HandlerFunc(boomblox.Handler),
 	regexp.MustCompile(`^gold\.gameloft\.com(:\d+)?$`):            http.HandlerFunc(gameloft.Handler),
+	regexp.MustCompile(`^blastworksdepot\.com(:\d+)?$`):           http.HandlerFunc(blastworks.Handler),
 	regexp.MustCompile(`^onlineconfigservice\.ubi\.com(:\d+)?$`):  http.HandlerFunc(rv.HandleOnlineConfig),
 	regexp.MustCompile(`(\.|^)gamestats2?\.(gs\.|gamespy\.com$)`): gamestatsMux,
 	regexp.MustCompile(`(\.|^)sake\.(gs\.|gamespy\.com$)`):        sakeMux,
@@ -67,6 +69,7 @@ func StartServer(reload bool) {
 
 	gameloft.BadWord = IsBadWord
 	gameloft.Start(config)
+	blastworks.Start(config)
 
 	err := CacheProfanityFile()
 	if err != nil {

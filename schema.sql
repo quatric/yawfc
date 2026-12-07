@@ -217,3 +217,17 @@ CREATE TABLE IF NOT EXISTS public.tvshowking_questions (
 );
 
 CREATE INDEX IF NOT EXISTS tvshowking_questions_pack ON public.tvshowking_questions (lang, category);
+
+--
+-- Blast Works: Build, Trade, Destroy edit data uploaded to the depot (blastworks/)
+--
+
+CREATE TABLE IF NOT EXISTS public.blastworks_data (
+    wii character varying NOT NULL,
+    token character varying NOT NULL,
+    kind character varying NOT NULL DEFAULT '',
+    data bytea NOT NULL,
+    thumbnail bytea,
+    created timestamp without time zone NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
+    PRIMARY KEY (wii, token)
+);
