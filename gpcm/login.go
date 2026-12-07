@@ -517,6 +517,18 @@ func (g *GameSpySession) performLoginWithDatabase(userId uint64, gsbrCode string
 		ipAddress = ipAddress[:strings.Index(ipAddress, ":")]
 	}
 
+	if db.IsIPBanned(g.GameCode, ipAddress) {
+		logging.Warn(g.ModuleName, "Login from IP-banned address", aurora.Cyan(ipAddress), "for", aurora.Cyan(g.GameCode))
+		g.replyError(GPError{
+			ErrorCode:   ErrLogin.ErrorCode,
+			ErrorString: "The IP address is banned from the service.",
+			Fatal:       true,
+			WWFCMessage: WWFCMsgProfileBannedTOS,
+			Reason:      "IP address banned",
+		})
+		return false
+	}
+
 	user, err := db.LoginUserToGPCM(userId, gsbrCode, profileId, defaultKey, deviceId, ipAddress, g.InGameName, deviceAuth)
 	g.User = user
 
