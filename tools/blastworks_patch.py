@@ -1,4 +1,11 @@
-"""Patch Blast Works: Build, Trade, Destroy (Wii, RBR*) to trust this server's certificate for blastworksdepot.com.
+"""Patch Blast Works: Build, Trade, Destroy (Wii, RBR*) to reach this server: over plain HTTP, or over HTTPS with your CA.
+
+    python3 tools/blastworks_patch.py main.dol patched.dol --http
+
+--http turns the game's two depot URLs (https://blastworksdepot.com/post and /download?...) into http:// ones, one
+character shorter, so there is no TLS and no certificate to deal with. Point blastworksdepot.com at this server's port 80.
+
+For HTTPS instead:
 
 The game's depot requests (https://blastworksdepot.com/post and /download) are made with NHTTP, and the game gives NHTTP
 its own root CA: Budcat Creations' 2005 CA, a 937-byte DER certificate in main.dol (at 0x802ca100), whose length
@@ -22,6 +29,7 @@ CA_ADDR = 0x802CA100
 CA_LEN = 0x3A9
 LI_R5 = 0x38A00000  # li r5, imm
 CALL_SITES = (0x80147AB0, 0x801483F8)  # NHTTPSetRootCA's length argument, upload and download
+URLS = (0x802CA6BC, 0x802CA6EC)  # the upload URL and the download URL's format string
 
 
 def segments(dol):
@@ -42,10 +50,25 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("dol")
     ap.add_argument("out")
-    ap.add_argument("--ca", required=True, help="the CA that signed this server's blastworksdepot.com certificate (PEM or DER)")
+    ap.add_argument("--ca", help="the CA that signed this server's blastworksdepot.com certificate (PEM or DER)")
+    ap.add_argument("--http", action="store_true", help="make the game use http:// for the depot instead of https://")
     args = ap.parse_args()
+    if not args.ca and not args.http:
+        ap.error("give --http, --ca, or both")
 
     dol = bytearray(open(args.dol, "rb").read())
+    if args.http:
+        for url in URLS:
+            o = file_offset(dol, url)
+            end = dol.index(0, o)
+            old = bytes(dol[o:end])
+            if not old.startswith(b"https://blastworksdepot.com/"):
+                sys.exit(f"no depot URL at {url:#x}")
+            dol[o : end] = b"http://" + old[len(b"https://") :] + b"\0"
+        print("depot URLs now start with http://")
+        if not args.ca:
+            open(args.out, "wb").write(dol)
+            return
     ca = open(args.ca, "rb").read()
     if ca.lstrip().startswith(b"-----BEGIN"):
         ca = ssl.PEM_cert_to_DER_cert(ca.decode())
