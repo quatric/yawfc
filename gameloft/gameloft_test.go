@@ -96,7 +96,7 @@ func TestPlayerQuestions(t *testing.T) {
 	if got := call("f|62|i|17514|u|unique-user|qs|Caf\xe9?|as|right^w1^w2^w3|ct|Music|lv|1|au|me|lg|EN|"); got != "f|62|r|s|" {
 		t.Fatalf("submit reply %q", got)
 	}
-	call("f|62|i|17514|u|unique-user|qs|darn it|as|a^b^c^d|ct|Music|lv|1|au|me|lg|EN|") // hidden
+	call("f|62|i|17514|u|unique-user|qs|Oh, darn!|as|a^b^c^d|ct|Music|lv|1|au|me|lg|EN|") // hidden
 	for _, bad := range []string{"qs|Q|as|a^b^c|ct|Music", "qs|Q|as|a^b^c^d|ct|Nope", "qs||as|a^b^c^d|ct|Music"} {
 		if got := call("f|62|i|17514|u|unique-user|" + bad + "|lv|1|au|me|lg|EN|"); got != "f|62|r|f|" {
 			t.Errorf("%s accepted: %q", bad, got)

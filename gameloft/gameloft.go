@@ -28,6 +28,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 	"wwfc/common"
 	"wwfc/database"
@@ -252,7 +253,9 @@ func submit(m map[string]string) error {
 		return fmt.Errorf("bad question %q", m)
 	}
 	hidden := false
-	for _, word := range strings.Fields(q + " " + strings.Join(answers, " ")) {
+	// the profanity list matches whole words, so split off punctuation ("word!" is "word")
+	notWord := func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }
+	for _, word := range strings.FieldsFunc(q+" "+strings.Join(answers, " "), notWord) {
 		if BadWord == nil {
 			break
 		}
