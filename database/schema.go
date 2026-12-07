@@ -4,6 +4,7 @@ func (c *Connection) UpdateTables() {
 	c.createRankingTable()
 	c.createStorageTable()
 	c.createTVShowKingTable()
+	c.createBlastWorksTable()
 
 	_, _ = c.pool.Exec(c.ctx, `
 
