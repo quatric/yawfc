@@ -104,7 +104,8 @@ You will need:
 15. Blast Works: Build, Trade, Destroy (Wii, `RBR*`) shares edit data through `https://blastworksdepot.com/` (`blastworks/`): the game POSTs
    `/post` (form fields `id`, `type`, `token`, `data`, `thumbnail`) and a friend downloads `/download?wii=<id>&token=<token>` from the
    link the game mails them. This is plain HTTPS made with NHTTP, so it is not a WiiConnect24 task; point `blastworksdepot.com` here
-   (A record, and forward TCP 443 to the NAS HTTPS port behind `l4front`). Uploads are kept as received in the `blastworks_data` table.
+   (A record, and forward TCP 80, or 443 for HTTPS, behind `l4front`). Easiest: `python3 tools/blastworks_patch.py main.dol patched.dol --http`
+   makes the game use `http://` for the depot, so no certificate is needed. For HTTPS instead, see below. Uploads are kept as received in the `blastworks_data` table.
    The game only trusts Budcat's 2005 CA, so make your own CA (SHA-1, RSA 2048, short subject, it has to fit 937 bytes), a
    `blastworksdepot.com` certificate signed by it, load that as an `<extraSNICert>`, and give players a patched `main.dol`:
    `python3 tools/blastworks_patch.py main.dol patched.dol --ca blastworks-ca.pem`. The `data` encoding and what the game does with
