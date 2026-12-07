@@ -28,7 +28,7 @@ Currently this covers the online modes of:
 | Spectrobes: Origins | Wii | Sake: dig times, battle time and screenshots (`PlayInfo`) | ✅ Tested, working |
 | Style Savvy | DS | Online shop sharing over Sake | ✅ Tested, working |
 | TV Show King 2 | WiiWare | Downloadable question packs (your own questions and players' submitted ones) over Gameloft's XPlayer ([`gameloft/`](gameloft/)); needs a patched WAD | ⚠️ Implemented, not tested on a console |
-| Blast Works: Build, Trade, Destroy | Wii | Edit-data depot (`blastworksdepot.com`, plain HTTPS from the game, not WiiConnect24) in Postgres ([`blastworks/`](blastworks/)); needs a patched `main.dol` | ⚠️ Implemented from static analysis, not tested on a console |
+| Blast Works: Build, Trade, Destroy | Wii | Edit-data depot (`blastworksdepot.com`, plain HTTPS from the game, not WiiConnect24) in Postgres ([`blastworks/`](blastworks/))| ⚠️ Implemented from static analysis, not tested on a console |
 
 Games that another revival already supports are handed to that revival instead: the `gameRoutes` section of
 `config.xml` maps a game code prefix to an upstream server. A NAS login for a routed game is forwarded there, and
@@ -103,13 +103,13 @@ You will need:
    `changed` makes consoles download the pack again).
 15. Blast Works: Build, Trade, Destroy (Wii, `RBR*`) shares edit data through `https://blastworksdepot.com/` (`blastworks/`): the game POSTs
    `/post` (form fields `id`, `type`, `token`, `data`, `thumbnail`) and a friend downloads `/download?wii=<id>&token=<token>` from the
-   link the game mails them. This is plain HTTPS made with NHTTP, so it is not a WiiConnect24 task; point `blastworksdepot.com` here
-   (A record, and forward TCP 80, or 443 for HTTPS, behind `l4front`). Easiest: `python3 tools/blastworks_patch.py main.dol patched.dol --http`
-   makes the game use `http://` for the depot, so no certificate is needed. For HTTPS instead, see below. Uploads are kept as received in the `blastworks_data` table.
-   The game only trusts Budcat's 2005 CA, so make your own CA (SHA-1, RSA 2048, short subject, it has to fit 937 bytes), a
-   `blastworksdepot.com` certificate signed by it, load that as an `<extraSNICert>`, and give players a patched `main.dol`:
-   `python3 tools/blastworks_patch.py main.dol patched.dol --ca blastworks-ca.pem`. The `data` encoding and what the game does with
-   `token` (it looks like the NAS auth token) are not decoded: the server stores and returns them verbatim, and does not check the token.
+   link the game mails them. This is plain HTTPS made with NHTTP, so it is not a WiiConnect24 task. Point `blastworksdepot.com` at
+   the server in DNS and let Caddy proxy it to the NAS port (the handler is chosen by `Host`, so nothing else is needed):
+   `blastworksdepot.com { reverse_proxy 127.0.0.1:<NAS port> }`. Uploads are kept as received in the `blastworks_data` table.
+   Caveat: the game hands NHTTP its own root CA (Budcat Creations' 2005 CA, expired 2015), so the certificate Caddy serves has to be
+   accepted by that; a normal Let's Encrypt certificate is not known to be. This is not tested on a console. The `data` encoding and
+   what the game does with `token` (it looks like the NAS auth token) are not decoded: the server stores and returns them
+   verbatim, and does not check the token.
 
 ## License
 AGPL-3.0, the same as the upstream WiiLink WFC server. See `LICENSE`.
