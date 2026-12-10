@@ -48,7 +48,12 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 	if h, _, err := net.SplitHostPort(host); err == nil {
 		host = h
 	}
-	if upstream = common.UpstreamFor(upstream, host); upstream == "" {
+	// A Wiimmfi-patched disc asks for naswii.wiimmfi.de, which a revival's DNS resolves to Wiimmfi itself; look up the Nintendo name instead.
+	lookup := host
+	if host == "naswii.wiimmfi.de" {
+		lookup = "naswii.nintendowifi.net"
+	}
+	if upstream = common.UpstreamFor(upstream, lookup); upstream == "" {
 		logging.Error(getModuleName(r), "Could not resolve", aurora.Cyan(host), "for a routed game")
 		replyHTTPError(w, http.StatusBadGateway, "502 Bad Gateway")
 		return true
