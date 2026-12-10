@@ -3,7 +3,7 @@
 > YAWFC (Yet Another Wi-Fi Connection Revival) is an all-in-one Wii and DS revival service for Nintendo Wi-Fi Connection.
 
 - One DNS server, 95.217.72.119 (secondary 1.1.1.1), routes each game to the revival that supports it best: Wiimmfi, WiiLink WFC, AltWFC, DIY-Fi, Sudomemo, SkyTemple, GoCentral or the Call of Duty revival.
-- YAWFC hosts games other revivals do not support, including Mario vs. Donkey Kong: March of the Minis, Mini-Land Mayhem! and Minis March Again! (https://mvdk.yawfc.com/), Jam with the Band (https://jwtb.yawfc.com/), Style Savvy, MotoHeroz, Metal Torrent and Personal Trainer: Walking.
+- YAWFC hosts games other revivals do not support, including Mario vs. Donkey Kong: March of the Minis, Mini-Land Mayhem! and Minis March Again! (https://mvdk.yawfc.com/), Jam with the Band (https://jwtb.yawfc.com/), Style Savvy, MotoHeroz, Metal Torrent and Personal Trainer: Walking, plus partial support for Petz (DS), which connects but not its website features.
 - Full compatibility list: https://yawfc.com/#compatibility
 - Discord: https://discord.gg/GDsUqK498S
 - Made by quatric software: https://quatricsoftware.com/
