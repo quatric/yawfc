@@ -191,7 +191,7 @@ func serve(listen string, tlsMode bool, nas, pmd, web string) error {
 				// to the NAS exploit TLS even with no SNI match. There's no pmd-tls backend
 				// yet: a pokewii.net SNI falls through to nas below if it's empty, same as
 				// before this routed anything beyond a single NAS backend.
-				isSSLv3 := len(head) >= 3 && head[1] == 0x03 && head[2] == 0x00
+				isSSLv3 := len(head) >= 3 && ((head[1] == 0x03 && head[2] == 0x00) || head[0] == 0x80) // 0x80 = SSLv2-framed hello, as Wii games like Call of Duty send
 				if nas != "" && (nasHost.MatchString(sni) || (sni == "" && isSSLv3)) {
 					backend = nas
 				}
