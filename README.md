@@ -21,6 +21,7 @@ Currently this covers the online modes of:
 | Mario vs. Donkey Kong: Minis March Again! | DSiWare | Level sharing | ✅ Tested, working |
 | Metal Torrent | DSiWare | Online ranking, replays | ✅ Tested, working |
 | MotoHeroz | WiiWare | Online events, leaderboards and ghosts | ✅ Tested, working (only the tracks listed in `moto/events.go` are used for events; the others freeze the game) |
+| Petz: Dogz Talent Show, Hamsterz Superstars, Nursery | DS | Sake tables for the `petz09ds` game (pet status, pictures, unlock bitmask) | ⚠️ Connects, but the features that tie into the Petz website don't work yet; not confirmed to be set up right |
 | Personal Trainer: Walking | DS | Online ranking and the everyone's-steps journey to Neptune (web gamestats) | ✅ Tested, working (journey totals not yet tested on a console) |
 | Pokémon Mystery Dungeon: Adventure Squad | WiiWare | Game services served by [`pmdungeon/`](pmdungeon/), a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0) | ✅ Tested, working |
 | Rabbids Channel | Wii | Through Ubisoft's Quazal Rendez-Vous ([`rv/`](rv/)) | ⚠️ Implemented, not tested on a console |
