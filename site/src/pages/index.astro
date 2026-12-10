@@ -11,6 +11,7 @@ const discord = 'https://discord.gg/GDsUqK498S';
 const counts = {
   all: games.length,
   working: games.filter((g) => g.status === 'working').length,
+  partial: games.filter((g) => g.status === 'partial').length,
   untested: games.filter((g) => g.status === 'untested').length,
   routed: games.filter((g) => g.status === 'routed').length,
 };
@@ -169,6 +170,7 @@ const jsonld = {
       <div class="tabs" role="group" aria-label="Filter by status">
         <button type="button" class="tab" data-status="all" aria-pressed="true">All <span>{counts.all}</span></button>
         <button type="button" class="tab" data-status="working" aria-pressed="false">Working <span>{counts.working}</span></button>
+        <button type="button" class="tab" data-status="partial" aria-pressed="false">Partial <span>{counts.partial}</span></button>
         <button type="button" class="tab" data-status="untested" aria-pressed="false">Untested <span>{counts.untested}</span></button>
         <button type="button" class="tab" data-status="routed" aria-pressed="false">Routed <span>{counts.routed}</span></button>
       </div>

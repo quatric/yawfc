@@ -41,6 +41,7 @@ export const games = [
   { name: 'Metal Torrent', platform: 'DSiWare', server: 'yawfc', status: 'working', note: 'Rankings and replays, needs a NoSSL patch' },
   { name: 'MotoHeroz', platform: 'WiiWare', server: 'yawfc', status: 'working', note: 'Events, leaderboards and ghosts' },
   { name: 'Personal Trainer: Walking', platform: 'DS', server: 'yawfc', status: 'working', note: 'Rankings and the journey to Neptune' },
+  { name: 'Petz: Dogz Talent Show, Hamsterz Superstars and Nursery', platform: 'DS', server: 'yawfc', status: 'partial', note: "Connects, but the features tied to the Petz website don't work yet" },
   { name: 'Pokémon Mystery Dungeon: Adventure Squad', platform: 'WiiWare', server: 'pokewii', status: 'routed', note: 'Radiant, Wildfire and Tempest' },
   { name: 'Rabbids Channel', platform: 'Wii', server: 'yawfc', status: 'untested' },
   { name: 'Raving Rabbids: Travel in Time', platform: 'Wii', server: 'yawfc', status: 'untested', note: 'Login only for now' },
@@ -66,4 +67,4 @@ export const games = [
   { name: 'Flipnote Studio', platform: 'DSiWare', server: 'sudomemo', status: 'routed' },
 ].sort((a, b) => a.name.localeCompare(b.name));
 
-export const statusLabel = { working: 'Working', untested: 'Untested', routed: 'Routed' };
+export const statusLabel = { working: 'Working', partial: 'Partial', untested: 'Untested', routed: 'Routed' };
