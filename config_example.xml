@@ -163,6 +163,39 @@
                DNS and no route here -->
      </gameRoutes>
 
+     <!-- Wiimmfi-style fallback: a game with no route above and no prefix in <localGames> is sent to this DNS server's
+          idea of the NAS (and GameSpy). Leave it commented out to serve every unrouted game here. -->
+     <!-- <fallbackDNS>95.217.77.181</fallbackDNS> -->
+     <!-- Game code prefixes (all regions) this server serves itself: the games in the README table -->
+     <localGames>
+          <game>ADM</game> <!-- Animal Crossing: Wild World -->
+          <game>RK3</game> <!-- And-Kensaku -->
+          <game>RYB</game> <!-- Boom Blox Bash Party -->
+          <game>S22</game> <!-- Fishing Resort / Family Fishing -->
+          <game>SGI</game> <!-- GTI Club Supermini Festa! -->
+          <game>RJT</game> <!-- Minna no Joushiki Ryoku TV -->
+          <game>CGN</game> <!-- Guinness World Records (DS) -->
+          <game>RG5</game> <!-- Guinness World Records (Wii) -->
+          <game>UXB</game> <!-- Jam with the Band -->
+          <game>AMQ</game> <!-- Mario vs. Donkey Kong 2: March of the Minis -->
+          <game>V2G</game> <!-- Mario vs. Donkey Kong: Mini-Land Mayhem! -->
+          <game>KDM</game> <!-- Mario vs. Donkey Kong: Minis March Again! -->
+          <game>K59</game> <!-- Metal Torrent -->
+          <game>WAJ</game> <!-- MotoHeroz -->
+          <game>IMW</game> <!-- Personal Trainer: Walking -->
+          <game>WPA</game> <!-- Pokemon Mystery Dungeon: Adventure Squad (from pmdungeon/handler.go) -->
+          <game>WPF</game>
+          <game>WPH</game>
+          <game>RGW</game> <!-- Rabbids Channel -->
+          <game>SR4</game> <!-- Raving Rabbids: Travel in Time -->
+          <game>RXX</game> <!-- Spectrobes: Origins -->
+          <game>AZL</game> <!-- Style Savvy -->
+          <game>WTK</game> <!-- TV Show King 2 -->
+          <game>RBR</game> <!-- Blast Works -->
+          <game>WA4</game> <!-- WarioWare: D.I.Y. Showcase (DLS) -->
+          <game>KGU</game> <!-- Flipnote Studio (Sudomemo) -->
+     </localGames>
+
      <!-- Wii games (GameSpy game names) that may log in over plain DNS without a WWFC signature, e.g. discs patched
           for Wiimmfi's hostnames. Anything not listed here (and not Mario Kart) is refused as unpatched. -->
      <dnsGames>

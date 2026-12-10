@@ -33,6 +33,8 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		route := common.RouteForGameCode(string(gamecd))
 		if route != nil {
 			upstream = route.Pin()
+		} else {
+			upstream = common.FallbackPin(string(gamecd))
 		}
 		common.SetClientUpstream(ip, upstream)
 		if route != nil && route.LocalNAS {
