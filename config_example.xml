@@ -183,6 +183,9 @@
           <game>K59</game> <!-- Metal Torrent -->
           <game>WAJ</game> <!-- MotoHeroz -->
           <game>IMW</game> <!-- Personal Trainer: Walking -->
+          <game>BDZ</game> <!-- Petz: Dogz Talent Show -->
+          <game>BHZ</game> <!-- Petz: Hamsterz Superstars -->
+          <game>BNR</game> <!-- Petz: Nursery -->
           <game>WPA</game> <!-- Pokemon Mystery Dungeon: Adventure Squad (from pmdungeon/handler.go) -->
           <game>WPF</game>
           <game>WPH</game>
