@@ -65,6 +65,11 @@ type Config struct {
 
 	// Games served by another revival: their clients are passed through to that server.
 	GameRoutes []GameRoute `xml:"gameRoutes>route"`
+	// DNS server (e.g. Wiimmfi's) that any game with no route and no <localGames> prefix is sent to.
+	// Empty keeps the old behaviour of serving every unrouted game here.
+	FallbackDNS string `xml:"fallbackDNS"`
+	// Game code prefixes this server serves itself when FallbackDNS is set.
+	LocalGames []string `xml:"localGames>game"`
 	// Wii games (GameSpy game names) allowed to log in over plain DNS with no WWFC signature,
 	// e.g. discs patched for Wiimmfi's hostnames.
 	DNSGames []string `xml:"dnsGames>game"`

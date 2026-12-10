@@ -100,6 +100,24 @@ func RouteForGameCode(gamecd string) *GameRoute {
 	return nil
 }
 
+// FallbackPin is the DNS pin for a game that has no route and isn't one of <localGames>, or "" to serve it here.
+func FallbackPin(gamecd string) string {
+	c := GetConfig()
+	return fallbackPin(c.FallbackDNS, c.LocalGames, gamecd)
+}
+
+func fallbackPin(fallbackDNS string, localGames []string, gamecd string) string {
+	if fallbackDNS == "" || len(gamecd) < 3 {
+		return ""
+	}
+	for _, g := range localGames {
+		if g != "" && strings.HasPrefix(gamecd, g) {
+			return ""
+		}
+	}
+	return dnsPin + fallbackDNS
+}
+
 // SetClientUpstream pins (or with upstream "" unpins) a client IP to an upstream server.
 func SetClientUpstream(ip, upstream string) {
 	routedMu.Lock()
