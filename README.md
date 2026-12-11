@@ -12,6 +12,7 @@ Currently this covers the online modes of:
 |---|---|---|---|
 | And-Kensaku | Wii | English quiz update over DLS1: the blog quiz and "which gets more hits?" quiz with US search data ([`tools/andkensaku_dls.py`](tools/andkensaku_dls.py)) | ✅ Tested, working |
 | Animal Crossing: Wild World | DS | Nintendo's letters | ✅ Tested, working |
+| Blast Works: Build, Trade, Destroy | Wii | Edit-data depot (`blastworksdepot.com`, plain HTTPS from the game, not WiiConnect24) in Postgres ([`blastworks/`](blastworks/))| ⚠️ Implemented from static analysis, not tested on a console |
 | Boom Blox Bash Party | Wii | Level sharing: publish, search, download, rate and report levels ([`boomblox/`](boomblox/), a Go port of geigerowl's [bbxserver](https://github.com/geigerowl/bbxserver), GPL-3.0) | ⚠️ Implemented, not tested on a console |
 | Fishing Resort | Wii | Ten bonus fish unlocked over DLS1 (`dlc/RVL-S22J/`, one file name per fish; USA and Japanese discs) | ⚠️ Untested on hardware |
 | Guinness World Records: The Video Game | DS, Wii | Online record boards over Sake | ✅ Tested, working (DS and Wii) |
@@ -29,7 +30,6 @@ Currently this covers the online modes of:
 | Spectrobes: Origins | Wii | Sake: dig times, battle time and screenshots (`PlayInfo`) | ✅ Tested, working |
 | Style Savvy | DS | Online shop sharing over Sake | ✅ Tested, working |
 | TV Show King 2 | WiiWare | Downloadable question packs (your own questions and players' submitted ones) over Gameloft's XPlayer ([`gameloft/`](gameloft/)); needs a patched WAD | ⚠️ Implemented, not tested on a console |
-| Blast Works: Build, Trade, Destroy | Wii | Edit-data depot (`blastworksdepot.com`, plain HTTPS from the game, not WiiConnect24) in Postgres ([`blastworks/`](blastworks/))| ⚠️ Implemented from static analysis, not tested on a console |
 
 Games that another revival already supports are handed to that revival instead: the `gameRoutes` section of
 `config.xml` maps a game code prefix to an upstream server. A NAS login for a routed game is forwarded there, and
