@@ -244,6 +244,7 @@ func svcloc(moduleName string, fields map[string][]byte) map[string]string {
 
 	case "9000":
 		param["token"] = authToken
+		param["servicetoken"] = authToken // DWC_SVL games (Boom Blox) read this; DLS1 reads "token"
 		param["svchost"] = "dls1.nintendowifi.net"
 
 	case "9001":
