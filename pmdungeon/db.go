@@ -7,9 +7,11 @@ import (
 	"database/sql"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 
-	_ "modernc.org/sqlite"
+	"github.com/jackc/pgx/v4"
+	"github.com/jackc/pgx/v4/stdlib"
 )
 
 type Model struct {
@@ -131,14 +133,30 @@ func truthy(v any) bool {
 
 var db *sql.DB
 
-func openDB(path string) error {
-	var err error
-	db, err = sql.Open("sqlite", "file:"+path+"?_pragma=busy_timeout(5000)")
+// openDB connects to PostgreSQL; the tables live in their own "pmdungeon" schema.
+func openDB(url string) error {
+	cfg, err := pgx.ParseConfig(url)
 	if err != nil {
 		return err
 	}
-	db.SetMaxOpenConns(1)
+	cfg.RuntimeParams["search_path"] = "pmdungeon"
+	db = stdlib.OpenDB(*cfg)
 	return db.Ping()
+}
+
+// rebind turns the ?-placeholders the queries are written with into PostgreSQL's $1, $2, ...
+func rebind(q string) string {
+	var b strings.Builder
+	n := 0
+	for _, c := range q {
+		if c == '?' {
+			n++
+			b.WriteString("$" + strconv.Itoa(n))
+		} else {
+			b.WriteRune(c)
+		}
+	}
+	return b.String()
 }
 
 // Conn is Connection(subname): tables that are not unified get a "<hack>_" prefix.
@@ -164,7 +182,7 @@ type KV struct {
 	V any
 }
 
-// changes runs fn in one transaction and returns SQLite's changes count for it, standing in for
+// changes runs fn in one transaction and returns the number of rows it changed, standing in for
 // total_changes() on Python's per-call connection.
 func changes(fn func(tx *sql.Tx) int64) int64 {
 	tx := must(db.Begin())
@@ -177,7 +195,7 @@ func changes(fn func(tx *sql.Tx) int64) int64 {
 }
 
 func exec(tx *sql.Tx, q string, args ...any) int64 {
-	res := must(tx.Exec(q, args...))
+	res := must(tx.Exec(rebind(q), args...))
 	n, _ := res.RowsAffected()
 	return n
 }
@@ -303,7 +321,7 @@ func (c Conn) Get(m *Model, q Query) []Rec {
 	if q.Limit != nil {
 		sqlq += fmt.Sprintf(" LIMIT %d", *q.Limit)
 	}
-	rows := must(db.Query(sqlq, args...))
+	rows := must(db.Query(rebind(sqlq), args...))
 	defer rows.Close()
 	cols := must(rows.Columns())
 	var out []Rec

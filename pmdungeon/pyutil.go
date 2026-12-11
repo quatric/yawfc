@@ -113,7 +113,7 @@ func dwcB64(b []byte) string {
 }
 
 // pyInt parses like Python's int(str): surrounding whitespace, a sign and single '_' between
-// digits are allowed. Values outside int64 are rejected (SQLite could not store them anyway).
+// digits are allowed. Values outside int64 are rejected (the column is a bigint).
 func pyInt(s string) (int64, error) {
 	s = strings.TrimFunc(s, unicode.IsSpace)
 	neg := false
@@ -135,7 +135,7 @@ func pyInt(s string) (int64, error) {
 		n.Neg(n)
 	}
 	if !ok || !n.IsInt64() {
-		return 0, errors.New("Python int too large to convert to SQLite INTEGER")
+		return 0, errors.New("Python int too large to convert to bigint")
 	}
 	return n.Int64(), nil
 }
@@ -175,10 +175,10 @@ func leU(b []byte) uint64 {
 	return n
 }
 
-// toInt64 rejects values SQLite cannot bind (Python raises OverflowError there).
+// toInt64 rejects values a bigint cannot hold (Python raises OverflowError there).
 func toInt64(u uint64) int64 {
 	if u > 1<<63-1 {
-		abort("Python int too large to convert to SQLite INTEGER")
+		abort("Python int too large to convert to bigint")
 	}
 	return int64(u)
 }

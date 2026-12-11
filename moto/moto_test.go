@@ -3,6 +3,7 @@ package moto
 import (
 	"bytes"
 	"compress/zlib"
+	"database/sql"
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
@@ -13,7 +14,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 )
@@ -63,7 +63,7 @@ func msg(t *testing.T, m map[string]json.RawMessage, key string, v any) {
 }
 
 func TestBrServer(t *testing.T) {
-	DBPath = filepath.Join(t.TempDir(), "moto.db")
+	freshDB(t)
 	base := "https://gs1.motoheroz.com:7003/BrServer/"
 	tokA, tokB := ServiceToken(1001), ServiceToken(2002)
 	if len(tokA) != 32 || tokA == tokB {
@@ -186,7 +186,7 @@ func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
 
 // With maps extracted by tools/moto_maps.py the events use those tracks and the level request returns the map.
 func TestExtractedMaps(t *testing.T) {
-	DBPath, once, store = filepath.Join(t.TempDir(), "moto.db"), sync.Once{}, nil // a fresh database
+	freshDB(t)
 	MapDir = t.TempDir()
 	defer func(d string) { MapDir = d }("motoheroz/maps")
 	level := func(world byte) []byte {
@@ -220,5 +220,25 @@ func TestExtractedMaps(t *testing.T) {
 		if !bytes.Equal(raw, want[ev.Track]) || int(binary.BigEndian.Uint32(bin)) != len(raw) || int(bin[4]) != ev.World {
 			t.Fatalf("%s: level %x", ev, bin)
 		}
+	}
+}
+
+// freshDB points the package at an empty set of moto_* tables in the PostgreSQL database named by MOTO_TEST_DSN.
+func freshDB(t *testing.T) {
+	t.Helper()
+	dsn := os.Getenv("MOTO_TEST_DSN")
+	if dsn == "" {
+		t.Skip("MOTO_TEST_DSN not set")
+	}
+	d, err := sql.Open("pgx", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Exec(`drop table if exists moto_meta, moto_scores, moto_players, moto_leagues`); err != nil {
+		t.Fatal(err)
+	}
+	store, err0 = Open(d)
+	if err0 != nil {
+		t.Fatal(err0)
 	}
 }

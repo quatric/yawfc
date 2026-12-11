@@ -32,7 +32,7 @@ func main() {
 	keyFile := flag.String("key", "cert/other/key.pem", "TLS key for -tls")
 	dnsAddr := flag.String("dns", "", "optional DNS listen address (e.g. 10.0.0.2:53)")
 	publicIP := flag.String("public", "", "public address the DNS server answers for pokewii.net names")
-	dbPath := flag.String("db", "database/pelipper.db", "SQLite database")
+	dbURL := flag.String("db", os.Getenv("PMD_DATABASE_URL"), "PostgreSQL URL (postgres://user:pass@host/db); tables go in the pmdungeon schema")
 	flag.StringVar(&captureDir, "capture", "capture", "directory for request/response captures (empty disables)")
 	flag.StringVar(&serverAddr, "server-addr", "", "address shown on the index page")
 	flag.Parse()
@@ -43,7 +43,7 @@ func main() {
 		}
 		defer sentry.Flush(2 * time.Second)
 	}
-	if err := openDB(*dbPath); err != nil {
+	if err := openDB(*dbURL); err != nil {
 		log.Fatal(err)
 	}
 	if err := initDB(); err != nil {
@@ -74,8 +74,11 @@ func main() {
 
 // initDB creates the tables and dungeon names on an empty database.
 func initDB() error {
+	if _, err := db.Exec("CREATE SCHEMA IF NOT EXISTS pmdungeon"); err != nil {
+		return err
+	}
 	var n int
-	if err := db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table'").Scan(&n); err != nil || n > 0 {
+	if err := db.QueryRow("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'pmdungeon'").Scan(&n); err != nil || n > 0 {
 		return err
 	}
 	seed, _ := staticFS.ReadFile("seed.sql")

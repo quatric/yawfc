@@ -4,29 +4,25 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"errors"
-	"os"
-	"path/filepath"
 	"sort"
 	"time"
-
-	_ "modernc.org/sqlite"
 )
 
 const schema = `
-create table if not exists meta (k text primary key, v blob);
-create table if not exists players (
-	plid integer primary key autoincrement,
-	userid integer not null, slot integer not null,
-	call text not null default '', name text unique, pass text,
+create table if not exists moto_meta (k text primary key, v bytea);
+create table if not exists moto_leagues (name text primary key, pass text not null);
+create table if not exists moto_players (
+	plid bigserial primary key,
+	userid bigint not null, slot bigint not null,
+	call text not null default '', name text unique, pass text, league text,
 	unique (userid, slot));
-create table if not exists scores (
-	sid integer primary key autoincrement,
-	eid integer not null, plid integer not null,
-	score integer not null, time integer not null, icol integer not null, iuse integer not null,
-	ghost blob, created integer not null,
+create table if not exists moto_scores (
+	sid bigserial primary key,
+	eid bigint not null, plid bigint not null,
+	score bigint not null, time bigint not null, icol bigint not null, iuse bigint not null,
+	ghost bytea, created bigint not null,
 	unique (eid, plid));
-create table if not exists leagues (name text primary key, pass text not null);
-create index if not exists scores_eid on scores (eid, score desc);
+create index if not exists moto_scores_eid on moto_scores (eid, score desc);
 `
 
 type Store struct {
@@ -34,33 +30,18 @@ type Store struct {
 	key []byte
 }
 
-func Open(path string) (*Store, error) {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return nil, err
-	}
-	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=busy_timeout(5000)")
-	if err != nil {
-		return nil, err
-	}
-	db.SetMaxOpenConns(1)
+// Open prepares the tables in the server's PostgreSQL database.
+func Open(db *sql.DB) (*Store, error) {
 	if _, err := db.Exec(schema); err != nil {
 		return nil, err
 	}
-	// A league is a name and password that several players join. Earlier versions kept one account per name.
-	if _, err := db.Exec(`alter table players add column league text`); err == nil {
-		_, err = db.Exec(`insert or ignore into leagues select name, pass from players where name is not null;
-			update players set league = name`)
-		if err != nil {
-			return nil, err
-		}
-	}
 	s := &Store{db: db}
 	// The session key survives restarts so service tokens and session ids stay valid.
-	err = db.QueryRow(`select v from meta where k = 'key'`).Scan(&s.key)
+	err := db.QueryRow(`select v from moto_meta where k = 'key'`).Scan(&s.key)
 	if errors.Is(err, sql.ErrNoRows) {
 		s.key = make([]byte, 32)
 		_, _ = rand.Read(s.key)
-		_, err = db.Exec(`insert into meta (k, v) values ('key', ?)`, s.key)
+		_, err = db.Exec(`insert into moto_meta (k, v) values ('key', $1)`, s.key)
 	}
 	if err != nil {
 		return nil, err
@@ -78,21 +59,21 @@ type player struct {
 
 // player returns (creating it if needed) the player for one save profile slot of one console account.
 func (s *Store) player(userID uint64, slot int, call string) (*player, error) {
-	_, err := s.db.Exec(`insert into players (userid, slot, call) values (?, ?, ?)
-		on conflict (userid, slot) do update set call = case when excluded.call != '' then excluded.call else call end`,
+	_, err := s.db.Exec(`insert into moto_players (userid, slot, call) values ($1, $2, $3)
+		on conflict (userid, slot) do update set call = case when excluded.call != '' then excluded.call else moto_players.call end`,
 		int64(userID), slot, call)
 	if err != nil {
 		return nil, err
 	}
 	p := &player{}
-	err = s.db.QueryRow(`select p.plid, p.call, p.league, l.pass from players p left join leagues l on l.name = p.league where p.userid = ? and p.slot = ?`, int64(userID), slot).
+	err = s.db.QueryRow(`select p.plid, p.call, p.league, l.pass from moto_players p left join moto_leagues l on l.name = p.league where p.userid = $1 and p.slot = $2`, int64(userID), slot).
 		Scan(&p.PLID, &p.Call, &p.Name, &p.Pass)
 	return p, err
 }
 
 func (s *Store) playerByID(plid int64) (*player, error) {
 	p := &player{}
-	err := s.db.QueryRow(`select p.plid, p.call, p.league, l.pass from players p left join leagues l on l.name = p.league where p.plid = ?`, plid).Scan(&p.PLID, &p.Call, &p.Name, &p.Pass)
+	err := s.db.QueryRow(`select p.plid, p.call, p.league, l.pass from moto_players p left join moto_leagues l on l.name = p.league where p.plid = $1`, plid).Scan(&p.PLID, &p.Call, &p.Name, &p.Pass)
 	return p, err
 }
 
@@ -102,24 +83,24 @@ var errTaken = errors.New("name taken")
 // matches, so asking twice is harmless.
 func (s *Store) register(plid int64, name, pass string) error {
 	var stored string
-	err := s.db.QueryRow(`select pass from leagues where name = ?`, name).Scan(&stored)
+	err := s.db.QueryRow(`select pass from moto_leagues where name = $1`, name).Scan(&stored)
 	if err == nil && stored != pass {
 		return errTaken
 	}
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
-	if _, err = s.db.Exec(`insert or ignore into leagues (name, pass) values (?, ?)`, name, pass); err != nil {
+	if _, err = s.db.Exec(`insert into moto_leagues (name, pass) values ($1, $2) on conflict do nothing`, name, pass); err != nil {
 		return err
 	}
-	_, err = s.db.Exec(`update players set league = ? where plid = ?`, name, plid)
+	_, err = s.db.Exec(`update moto_players set league = $1 where plid = $2`, name, plid)
 	return err
 }
 
 // login joins an existing league (cmd 14); a wrong name or password reports false.
 func (s *Store) login(plid int64, name, pass string) (bool, error) {
-	res, err := s.db.Exec(`update players set league = ? where plid = ? and exists
-		(select 1 from leagues where name = ? and pass = ?)`, name, plid, name, pass)
+	res, err := s.db.Exec(`update moto_players set league = $1 where plid = $2 and exists
+		(select 1 from moto_leagues where name = $3 and pass = $4)`, name, plid, name, pass)
 	if err != nil {
 		return false, err
 	}
@@ -128,13 +109,13 @@ func (s *Store) login(plid int64, name, pass string) (bool, error) {
 }
 
 func (s *Store) logout(plid int64) error {
-	_, err := s.db.Exec(`update players set league = null where plid = ?`, plid)
+	_, err := s.db.Exec(`update moto_players set league = null where plid = $1`, plid)
 	return err
 }
 
 // members counts the players in a league.
 func (s *Store) members(name string) (n int, err error) {
-	err = s.db.QueryRow(`select count(*) from players where league = ?`, name).Scan(&n)
+	err = s.db.QueryRow(`select count(*) from moto_players where league = $1`, name).Scan(&n)
 	return
 }
 
@@ -148,14 +129,14 @@ type score struct {
 // submit keeps the player's best score for the event (higher is better). It reports whether it is a new best.
 func (s *Store) submit(eid int, plid int64, sc, tm, icol, iuse int64, ghost []byte) (bool, error) {
 	var old int64
-	err := s.db.QueryRow(`select score from scores where eid = ? and plid = ?`, eid, plid).Scan(&old)
+	err := s.db.QueryRow(`select score from moto_scores where eid = $1 and plid = $2`, eid, plid).Scan(&old)
 	if err == nil && old >= sc {
 		return false, nil
 	}
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return false, err
 	}
-	_, err = s.db.Exec(`insert into scores (eid, plid, score, time, icol, iuse, ghost, created) values (?, ?, ?, ?, ?, ?, ?, ?)
+	_, err = s.db.Exec(`insert into moto_scores (eid, plid, score, time, icol, iuse, ghost, created) values ($1, $2, $3, $4, $5, $6, $7, $8)
 		on conflict (eid, plid) do update set score = excluded.score, time = excluded.time, icol = excluded.icol,
 		iuse = excluded.iuse, ghost = excluded.ghost, created = excluded.created`,
 		eid, plid, sc, tm, icol, iuse, ghost, time.Now().Unix())
@@ -164,8 +145,8 @@ func (s *Store) submit(eid int, plid int64, sc, tm, icol, iuse int64, ghost []by
 
 // board returns an event's scores, best first, with ranks (equal scores share a rank).
 func (s *Store) board(eid int) ([]score, error) {
-	rows, err := s.db.Query(`select s.sid, s.plid, p.call, s.score, s.time from scores s join players p using (plid)
-		where s.eid = ? order by s.score desc, s.sid`, eid)
+	rows, err := s.db.Query(`select s.sid, s.plid, p.call, s.score, s.time from moto_scores s join moto_players p using (plid)
+		where s.eid = $1 order by s.score desc, s.sid`, eid)
 	if err != nil {
 		return nil, err
 	}
@@ -187,7 +168,7 @@ func (s *Store) board(eid int) ([]score, error) {
 
 func (s *Store) ghost(sid int64) ([]byte, error) {
 	var g []byte
-	err := s.db.QueryRow(`select ghost from scores where sid = ?`, sid).Scan(&g)
+	err := s.db.QueryRow(`select ghost from moto_scores where sid = $1`, sid).Scan(&g)
 	return g, err
 }
 
@@ -207,7 +188,7 @@ type standing struct {
 // standings totals every player's points over all events, best first.
 // shortcut: recomputed from every score on each request, keep running totals if the table gets large.
 func (s *Store) standings() ([]standing, error) {
-	rows, err := s.db.Query(`select s.eid, s.plid, p.call, s.score, s.time from scores s join players p using (plid)
+	rows, err := s.db.Query(`select s.eid, s.plid, p.call, s.score, s.time from moto_scores s join moto_players p using (plid)
 		order by s.eid, s.score desc, s.sid`)
 	if err != nil {
 		return nil, err

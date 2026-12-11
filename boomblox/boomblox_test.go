@@ -1,11 +1,12 @@
 package boomblox
 
 import (
+	"database/sql"
 	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"path/filepath"
+	"os"
 	"strings"
 	"testing"
 )
@@ -31,7 +32,20 @@ func call(t *testing.T, addr, path string, kv ...string) (int, string) {
 }
 
 func TestLevelSharing(t *testing.T) {
-	DBPath = filepath.Join(t.TempDir(), "bb.db")
+	dsn := os.Getenv("BOOMBLOX_TEST_DSN") // a PostgreSQL database whose boomblox_* tables may be dropped
+	if dsn == "" {
+		t.Skip("BOOMBLOX_TEST_DSN not set")
+	}
+	d, err := sql.Open("pgx", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Exec(`drop table if exists boomblox_ratings, boomblox_levels, boomblox_players`); err != nil {
+		t.Fatal(err)
+	}
+	if err := setDB(d); err != nil {
+		t.Fatal(err)
+	}
 	a, b := "10.0.0.1:40000", "10.0.0.1:50000" // two consoles behind one IP
 
 	if code, _ := call(t, a, "level/quickpick", "gamemode", "sp", "ww", "true"); code != 401 {
@@ -62,14 +76,14 @@ func TestLevelSharing(t *testing.T) {
 	if _, s := call(t, a, "level/confirm"); s != "status=ok&id=1" {
 		t.Fatalf("confirm: %q", s)
 	}
-	call(t, a, "level/publish", form("Tower", "1")...) // same datahash
+	call(t, b, "level/publish", form("Duel", "4")...)
+	call(t, a, "level/publish", form("Tower", "1")...) // same datahash; last, since a failed insert still uses up a sequence value
 	if _, s := call(t, a, "level/confirm"); s != "status=dupe" {
 		t.Fatalf("duplicate confirm: %q", s)
 	}
 	if code, _ := call(t, a, "level/publish", "data", "!!!"); code != 400 {
 		t.Fatalf("bad data: %d, want 400", code)
 	}
-	call(t, b, "level/publish", form("Duel", "4")...)
 
 	if _, s := call(t, b, "level/quickpick", "gamemode", "sp", "metric", "published", "page", "0", "pagesize", "10", "ww", "true"); s != "1 \n\r\t" {
 		t.Fatalf("single player list: %q", s)

@@ -1,15 +1,15 @@
 BEGIN TRANSACTION;
 CREATE TABLE buddylist (
-                pid INTEGER NOT NULL,
-                buddy INTEGER NOT NULL,
-                udate INTEGER NOT NULL,
+                pid BIGINT NOT NULL,
+                buddy BIGINT NOT NULL,
+                udate BIGINT NOT NULL,
                 PRIMARY KEY("pid","buddy")
             );
 CREATE TABLE dungeondata (
-            did INTEGER NOT NULL PRIMARY KEY,
+            did BIGINT NOT NULL PRIMARY KEY,
             name TEXT NOT NULL,
-            direction INTEGER NOT NULL,
-            udate INTEGER NOT NULL
+            direction BIGINT NOT NULL,
+            udate BIGINT NOT NULL
         );
 INSERT INTO "dungeondata" VALUES(0,'Test Dungeon',1,0);
 INSERT INTO "dungeondata" VALUES(1,'Dubious Woods',1,0);
@@ -115,8 +115,8 @@ CREATE TABLE globalprofile (
                 challenge TEXT,
                 gbsr TEXT NOT NULL,
                 game TEXT NOT NULL,
-                userid INTEGER NOT NULL,
-                profileid INTEGER NOT NULL UNIQUE,
+                userid BIGINT NOT NULL,
+                profileid BIGINT NOT NULL UNIQUE,
                 nick TEXT,
                 uniquenick TEXT,
                 email TEXT,
@@ -142,93 +142,93 @@ CREATE TABLE globalprofile (
                 o1 TEXT,
                 conn TEXT,
                 sig TEXT,
-                udate INTEGER NOT NULL,
+                udate BIGINT NOT NULL,
                 PRIMARY KEY("gbsr","userid")
             );
 CREATE TABLE profile (
                 currenthash TEXT,
-                pid INTEGER NOT NULL PRIMARY KEY,
-                game INTEGER NOT NULL,
-                lang INTEGER NOT NULL,
+                pid BIGINT NOT NULL PRIMARY KEY,
+                game BIGINT NOT NULL,
+                lang BIGINT NOT NULL,
                 email TEXT NOT NULL,
-                flags INTEGER NOT NULL,
+                flags BIGINT NOT NULL,
                 team TEXT NOT NULL,
                 devname TEXT NOT NULL,
-                ccode INTEGER NOT NULL,
-                scode INTEGER NOT NULL,
-                unified INTEGER NOT NULL,
-                udate INTEGER NOT NULL
+                ccode BIGINT NOT NULL,
+                scode BIGINT NOT NULL,
+                unified BIGINT NOT NULL,
+                udate BIGINT NOT NULL
             );
 CREATE TABLE profilechange (
-                pid NOT NULL PRIMARY KEY,
+                pid BIGINT NOT NULL PRIMARY KEY,
                 team TEXT NOT NULL,
                 devname TEXT NOT NULL,
-                udate INTEGER NOT NULL,
+                udate BIGINT NOT NULL,
                 UNIQUE("team","devname")
             );
 CREATE TABLE rescueaok (
-            rid INTEGER NOT NULL PRIMARY KEY,
-            uresp INTEGER NOT NULL,
-            code INTEGER NOT NULL,
-            item BLOB NOT NULL,
-            pkmn BLOB NOT NULL,
-            game INTEGER NOT NULL,
-            lang INTEGER NOT NULL,
+            rid BIGINT NOT NULL PRIMARY KEY,
+            uresp BIGINT NOT NULL,
+            code BIGINT NOT NULL,
+            item BYTEA NOT NULL,
+            pkmn BYTEA NOT NULL,
+            game BIGINT NOT NULL,
+            lang BIGINT NOT NULL,
             team TEXT NOT NULL,
             title TEXT NOT NULL,
             message TEXT NOT NULL,
-            udate INTEGER NOT NULL,
-            rescuerpid INTEGER NOT NULL
+            udate BIGINT NOT NULL,
+            rescuerpid BIGINT NOT NULL
         );
 CREATE TABLE rescuerequest (
-            pid INTEGER NOT NULL,
-            rid INTEGER NOT NULL PRIMARY KEY,
-            uid INTEGER NOT NULL UNIQUE,
-            code INTEGER NOT NULL,
-            seed INTEGER NOT NULL,
-            dungeon INTEGER NOT NULL,
-            floor INTEGER NOT NULL,
-            game INTEGER NOT NULL,
-            lang INTEGER NOT NULL,
+            pid BIGINT NOT NULL,
+            rid BIGINT NOT NULL PRIMARY KEY,
+            uid BIGINT NOT NULL UNIQUE,
+            code BIGINT NOT NULL,
+            seed BIGINT NOT NULL,
+            dungeon BIGINT NOT NULL,
+            floor BIGINT NOT NULL,
+            game BIGINT NOT NULL,
+            lang BIGINT NOT NULL,
             team TEXT NOT NULL,
             title TEXT NOT NULL,
             message TEXT NOT NULL,
-            completed INTEGER NOT NULL,
-            requested INTEGER NOT NULL,
-            private INTEGER NOT NULL,
-            udate INTEGER NOT NULL
+            completed BIGINT NOT NULL,
+            requested BIGINT NOT NULL,
+            private BIGINT NOT NULL,
+            udate BIGINT NOT NULL
         );
 CREATE TABLE rescuethanks (
-            rid INTEGER NOT NULL PRIMARY KEY,
-            code INTEGER NOT NULL,
-            item BLOB NOT NULL,
+            rid BIGINT NOT NULL PRIMARY KEY,
+            code BIGINT NOT NULL,
+            item BYTEA NOT NULL,
             title TEXT NOT NULL,
             message TEXT NOT NULL,
-            claimed INTEGER NOT NULL,
-            udate INTEGER NOT NULL
+            claimed BIGINT NOT NULL,
+            udate BIGINT NOT NULL
         );
 CREATE TABLE teamdata (
-            tid INTEGER NOT NULL UNIQUE,
-            pid INTEGER,
-            rank INTEGER NOT NULL,
-            lang INTEGER NOT NULL,
+            tid BIGINT NOT NULL UNIQUE,
+            pid BIGINT,
+            rank BIGINT NOT NULL,
+            lang BIGINT NOT NULL,
             team TEXT NOT NULL,
-            pkmn BLOB NOT NULL,
-            private INTEGER NOT NULL,
-            udate INTEGER NOT NULL
+            pkmn BYTEA NOT NULL,
+            private BIGINT NOT NULL,
+            udate BIGINT NOT NULL
         );
 CREATE TABLE wmgamelist (
                 passwd TEXT NOT NULL PRIMARY KEY,
                 prefix TEXT NOT NULL,
                 lang TEXT NOT NULL,
-                version INTEGER NOT NULL,
-                udate INTEGER NOT NULL
+                version BIGINT NOT NULL,
+                udate BIGINT NOT NULL
             );
 CREATE TABLE wmpasslist (
-            wid INTEGER NOT NULL PRIMARY KEY,
-            data BLOB NOT NULL,
-            version INTEGER NOT NULL,
+            wid BIGINT NOT NULL PRIMARY KEY,
+            data BYTEA NOT NULL,
+            version BIGINT NOT NULL,
             prefix TEXT NOT NULL,
-            udate INTEGER NOT NULL
+            udate BIGINT NOT NULL
         );
 COMMIT;
