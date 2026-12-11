@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Add a "billy" column to keyscan.net.tsv: how many files Billy's DLS1 (dls1.wiimmfi.de) already has for each game.
+"""Add a "billy" column to keyscan.tsv: how many files Billy's DLS1 (dls1.wiimmfi.de) already has for each game.
 
-  python3 tools/wfc_billy.py /Volumes/SSD/NintendoBinaries [keyscan.net.tsv]
+  python3 tools/wfc_billy.py /Volumes/SSD/NintendoBinaries [keyscan.tsv]
 
 The game code is the one in dls1_login (CODE:password,...); when the login has none ("?:password") it is the disc's
 own code (header.bin of a DS game, boot.bin of a Wii disc). The value is "CODE=n,..." or "-" when there is none.
@@ -41,7 +41,7 @@ def disc_code(root, unit):
 
 def main():
     root = sys.argv[1]
-    path = sys.argv[2] if len(sys.argv) > 2 else "keyscan.net.tsv"
+    path = sys.argv[2] if len(sys.argv) > 2 else "keyscan.tsv"
     rows = list(csv.reader(open(path, encoding="utf-8"), delimiter="\t"))
     head = rows[0]
     if "billy" not in head:
