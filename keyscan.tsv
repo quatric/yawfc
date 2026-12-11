@@ -1850,7 +1850,8 @@ wii/Games/Winter Sports 2011 - Go for Gold (Europe) (En,Fr,De,Es,It)	rtlwspor11w
 wii/Games/Winter Sports 3 - The Great Tournament (USA) (En,Fr,Es)	winters3nawii	Winter Sports 3 NA (Wii)	False	tcp	TJxCoW				WBCGetTGCWeightDummy,WBCSetZEROPointDummy,cHUDWidgetFloatValue					True	False	False			
 wii/Games/Winter Stars (Europe) (En,Fr,De,Es,It)	winterstarwii	Winter Stars (Wii)	False	tcp	DyPH54				cHUDWidgetFloatValue					True	False	False			
 wii/Games/Winter Stars (USA) (En,Fr,Es)	winterstarwii	Winter Stars (Wii)	False	tcp	DyPH54				cHUDWidgetFloatValue					True	False	False			
-wii/Games/Worms - Battle Islands (Europe) (En,Fr,De,Es,It)		Worms - Battle Islands	False	tcp+http										True	False	True	?:8CJeDvNsjdYGV95T,?:FEgDMJ2YjP4yHzU3	ishikawa.servebeer.com,net.online	-
+wii/Games/Worms - Battle Islands (Europe) (En,Fr,De,Es,It)	wormswiiware	Worms (WiiWare)	False	tcp+http	nQV5pT		vUbzrZdXuIRomhakwlXA			2783				True	False	True	?:8CJeDvNsjdYGV95T,?:FEgDMJ2YjP4yHzU3	ishikawa.servebeer.com,net.online	-
+wii/Games/Worms - Battle Islands (USA) (En,Fr,Es)	wormswiiware	Worms (WiiWare)	False	tcp+http	nQV5pT		vUbzrZdXuIRomhakwlXA			2783				True	False	True	?:8CJeDvNsjdYGV95T,?:FEgDMJ2YjP4yHzU3	ishikawa.servebeer.com,net.online	-
 wii/Games/WWE SmackDown vs. Raw 2009 (Europe) (En,Fr,De,Es,It)	raw2009wii	WWE Smackdown! vs RAW 2009 (Wii)	False	tcp+http	hCcmdR	hCcmdR	ofEGUTbelJsmRYKoiRoS			2004		foreachi,getn,maxn,setn,boolean,userdata		True	False	False		ishikawa.servebeer.com	
 wii/Games/WWE SmackDown vs. Raw 2009 (Europe) (En,Fr,De,Es,It) (Rev 1)	raw2009wii	WWE Smackdown! vs RAW 2009 (Wii)	False	tcp+http	hCcmdR	hCcmdR	ofEGUTbelJsmRYKoiRoS			2004		foreachi,getn,maxn,setn,boolean,userdata		True	False	False		ishikawa.servebeer.com	
 wii/Games/WWE SmackDown vs. Raw 2009 (UK)	raw2009wii	WWE Smackdown! vs RAW 2009 (Wii)	False	tcp+http	hCcmdR	hCcmdR	ofEGUTbelJsmRYKoiRoS			2004		foreachi,getn,maxn,setn,boolean,userdata		True	False	False		ishikawa.servebeer.com	
@@ -2052,7 +2053,8 @@ wiiware/digital-wad/Simple Series Vol. 1 - The Block Kuzushi neo (Japan) (WiiWar
 wiiware/digital-wad/Simple Series Vol. 2 - The Number Puzzle neo (Japan) (WiiWare)/files	wwpuzzlewii	Simple: The Number - Puzzle	False	tcp+http	lWG4l1		TIJIcguLMzIishooRazm			2337				True	False	False		ishikawa.servebeer.com	
 wiiware/digital-wad/Simple Series Vol. 3 - The Mahjong (Japan) (WiiWare)/files	ssmahjongwii	Simple Series: The Mah-Jong (WiiWare)	False	tcp+http	r0AyOn		DbBbbfsMHFzpXEmjyfoe			2423				True	False	False		ishikawa.servebeer.com	
 wiiware/digital-wad/Simple Series Vol. 5 - The Judo (Japan) (WiiWare)/files	simplejudowii	Simple The Ju-Do (WiiWare)	False	tcp+http	t4wmAP		QjuIcKdxXcoYlMFXgvvj			2543				True	False	False		ishikawa.servebeer.com	
-wiiware/digital-wad/Sneezies (Europe) (WiiWare)/files		Sneezies	False	tcp+http		mIvWS5								True	False	False		ishikawa.servebeer.com	
+wiiware/digital-wad/Sneezies (Europe) (WiiWare)/files	sneezieswiiw	Sneezies (WiiWare)	False	tcp+http	mIvWS5	mIvWS5	eWjgGVeZcbOnGuMKSyDb							True	False	False		ishikawa.servebeer.com	
+wiiware/digital-wad/Sneezies (USA) (WiiWare)/files	sneezieswiiw	Sneezies (WiiWare)	False	tcp+http	mIvWS5	mIvWS5	eWjgGVeZcbOnGuMKSyDb							True	False	False		ishikawa.servebeer.com	
 wiiware/digital-wad/Snowboard Riot (Europe) (WiiWare)/files	bboarderswii	Battle Boarders (WiiWare)	False	tcp+http	Z5pkm2	Z5pkm2,gnInit	wUwoeGYXGwlFewmsSkni			2234				True	False	False		ishikawa.servebeer.com	
 wiiware/digital-wad/Snowboard Riot (USA) (WiiWare)/files	bboarderswii	Battle Boarders (WiiWare)	False	tcp+http	Z5pkm2	Z5pkm2,gnInit	wUwoeGYXGwlFewmsSkni			2234				True	False	False		ishikawa.servebeer.com	
 wiiware/digital-wad/Sonic the Hedgehog 4 - Episode I (Europe) (WiiWare)/files	sonicdlwii	Sonic DL (WiiWare)	False	tcp+http	DkJwkG	DkJwkG	AjvjvnZGBuBaehGRejFP			2800				True	False	False		ishikawa.servebeer.com	
