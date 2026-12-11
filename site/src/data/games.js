@@ -47,7 +47,7 @@ export const games = [
   { name: 'Raving Rabbids: Travel in Time', platform: 'Wii', server: 'yawfc', status: 'untested', note: 'Login only for now' },
   { name: 'Spectrobes: Origins', platform: 'Wii', server: 'yawfc', status: 'working' },
   { name: 'Style Savvy', platform: 'DS', server: 'yawfc', status: 'working', note: 'Online shop sharing' },
-  { name: 'TV Show King 2', platform: 'WiiWare', server: 'yawfc', status: 'untested', note: 'Custom question packs, needs a patched WAD' },
+  { name: 'TV Show King 2', platform: 'WiiWare', server: 'yawfc', status: 'working', note: 'Custom question packs, needs a patched WAD' },
   { name: 'WarioWare: D.I.Y.', platform: 'DS', server: 'diyfi', status: 'routed' },
   { name: 'WarioWare: D.I.Y. Showcase', platform: 'WiiWare', server: 'diyfi', status: 'routed', note: 'Downloads' },
   { name: 'Grand Theft Auto: Chinatown Wars', platform: 'DS', server: 'altwfc', status: 'routed' },

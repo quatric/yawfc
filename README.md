@@ -29,7 +29,7 @@ Currently this covers the online modes of:
 | Raving Rabbids: Travel in Time | Wii | Login only; friends and matchmaking are not done | ⚠️ Partial, not tested on a console |
 | Spectrobes: Origins | Wii | Sake: dig times, battle time and screenshots (`PlayInfo`) | ✅ Tested, working |
 | Style Savvy | DS | Online shop sharing over Sake | ✅ Tested, working |
-| TV Show King 2 | WiiWare | Downloadable question packs (your own questions and players' submitted ones) over Gameloft's XPlayer ([`gameloft/`](gameloft/)); needs a patched WAD | ⚠️ Implemented, not tested on a console |
+| TV Show King 2 | WiiWare | Downloadable question packs (your own questions and players' submitted ones) over Gameloft's XPlayer ([`gameloft/`](gameloft/)); needs a patched WAD | ✅ Working (question packs and submitted questions) |
 
 Games that another revival already supports are handed to that revival instead: the `gameRoutes` section of
 `config.xml` maps a game code prefix to an upstream server. A NAS login for a routed game is forwarded there, and
