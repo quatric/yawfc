@@ -2,10 +2,12 @@ package database
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"wwfc/common"
 
 	"github.com/jackc/pgx/v4/pgxpool"
+	_ "github.com/jackc/pgx/v4/stdlib"
 )
 
 type Connection struct {
@@ -36,4 +38,10 @@ func (c *Connection) Close() {
 	if c != nil && c.pool != nil {
 		c.pool.Close()
 	}
+}
+
+// OpenSQL opens a database/sql handle on the same database, for packages that keep their own tables
+// (boomblox/, moto/, pmdungeon/).
+func OpenSQL(config common.Config) (*sql.DB, error) {
+	return sql.Open("pgx", fmt.Sprintf("postgres://%s:%s@%s/%s", config.Username, config.Password, config.DatabaseAddress, config.DatabaseName))
 }

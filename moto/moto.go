@@ -24,8 +24,9 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
+	"wwfc/common"
+	"wwfc/database"
 	"wwfc/logging"
 
 	"github.com/logrusorgru/aurora/v3"
@@ -50,17 +51,21 @@ const (
 )
 
 var (
-	DBPath = "motoheroz/motoheroz.db"
-
-	once  sync.Once
 	store *Store
-	err0  error
+	err0  = errors.New("moto: database not started")
 )
 
-func getStore() (*Store, error) {
-	once.Do(func() { store, err0 = Open(DBPath) })
-	return store, err0
+// Start connects to the server's PostgreSQL database; until then every request fails.
+func Start(config common.Config) {
+	d, err := database.OpenSQL(config)
+	if err != nil {
+		err0 = err
+		return
+	}
+	store, err0 = Open(d)
 }
+
+func getStore() (*Store, error) { return store, err0 }
 
 // sid is <user id><mac>, 16 hex digits each: the length (32) is what makes the game switch to jsessionid.
 func sign(s *Store, userID uint64) string {

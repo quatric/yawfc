@@ -70,6 +70,8 @@ func StartServer(reload bool) {
 	gameloft.BadWord = IsBadWord
 	gameloft.Start(config)
 	blastworks.Start(config)
+	boomblox.Start(config)
+	moto.Start(config)
 
 	err := CacheProfanityFile()
 	if err != nil {

@@ -12,7 +12,7 @@ served by SkyTemple's revival and are routed there by `wwfc`.
 
 ```
 go build -o pmdungeon ./pmdungeon
-./pmdungeon -http :80 -db database/pelipper.db
+./pmdungeon -http :80 -db postgres://user:pass@localhost/db
 ```
 
 Flags: `-http` (comma-separated addresses), `-tls` with `-cert`/`-key` for an HTTPS listener, `-dns` with `-public`

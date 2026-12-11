@@ -18,16 +18,15 @@ import (
 	"math"
 	"net"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"wwfc/common"
+	"wwfc/database"
 	"wwfc/logging"
 
 	"github.com/logrusorgru/aurora/v3"
-	_ "modernc.org/sqlite"
 )
 
 const (
@@ -40,11 +39,8 @@ const (
 )
 
 var (
-	DBPath = "boomblox/boomblox.db"
-
-	once   sync.Once
-	db     *sql.DB
-	dbErr  error
+	db     *sql.DB // PostgreSQL, the same database as the rest of the server
+	dbErr  = errors.New("boomblox: database not started")
 	connMu sync.Mutex
 	conns  []conn // shortcut: in memory only, a restart makes consoles begin a session again
 )
@@ -57,35 +53,40 @@ type conn struct {
 }
 
 const schema = `
-create table if not exists levels (
-	levelid integer primary key autoincrement,
-	name text, desc text, gamestyle integer, creationtype integer, min integer, max integer, theme integer,
-	bcount integer, ccount integer, ruleson integer, remixof integer, publishtime integer,
-	creatorid integer references players (playerid),
-	rating integer default 0, downloads integer default 0, ratings integer default 0, reports integer default 0,
-	played integer default 0, saved integer default 0, downloaded integer default 0,
-	data blob, datahash text unique);
-create table if not exists players (
-	playerid integer primary key autoincrement,
-	mac text, wiiid integer, alias text, banned integer default 0, lastupload integer default 0, language text);
-create table if not exists ratings (
-	playerid integer references players (playerid), levelid integer references levels (levelid),
-	rating integer default 0, reported integer default 0);
+create table if not exists boomblox_players (
+	playerid bigserial primary key,
+	mac text, wiiid bigint, alias text, banned bigint default 0, lastupload bigint default 0, language text);
+create table if not exists boomblox_levels (
+	levelid bigserial primary key,
+	name text, descr text, gamestyle bigint, creationtype bigint, minp bigint, maxp bigint, theme bigint,
+	bcount bigint, ccount bigint, ruleson boolean, remixof bigint, publishtime bigint,
+	creatorid bigint references boomblox_players (playerid),
+	rating bigint default 0, downloads bigint default 0, ratings bigint default 0, reports bigint default 0,
+	played bigint default 0, saved bigint default 0, downloaded bigint default 0,
+	data bytea, datahash text unique);
+create table if not exists boomblox_ratings (
+	playerid bigint references boomblox_players (playerid), levelid bigint references boomblox_levels (levelid),
+	rating bigint default 0, reported bigint default 0);
 `
 
-func getDB() (*sql.DB, error) {
-	once.Do(func() {
-		if dbErr = os.MkdirAll(filepath.Dir(DBPath), 0o755); dbErr != nil {
-			return
-		}
-		if db, dbErr = sql.Open("sqlite", "file:"+DBPath+"?_pragma=busy_timeout(5000)"); dbErr != nil {
-			return
-		}
-		db.SetMaxOpenConns(1)
-		_, dbErr = db.Exec(schema)
-	})
-	return db, dbErr
+// Start connects to the server's PostgreSQL database; until then every request fails.
+func Start(config common.Config) {
+	d, err := database.OpenSQL(config)
+	if err != nil {
+		dbErr = err
+		return
+	}
+	_ = setDB(d)
 }
+
+func setDB(d *sql.DB) error {
+	db = d
+	_, err := d.Exec(schema)
+	dbErr = err
+	return err
+}
+
+func getDB() (*sql.DB, error) { return db, dbErr }
 
 // player finds the console behind a request from its address (0 when no session was begun).
 func player(r *http.Request) int64 {
@@ -160,12 +161,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	if path == "usersession/begin" {
 		mac, wiiid := q("mac"), qint("wiiid")
 		var id int64
-		err := d.QueryRow(`select playerid from players where mac = ? and wiiid = ?`, mac, wiiid).Scan(&id)
+		err := d.QueryRow(`select playerid from boomblox_players where mac = $1 and wiiid = $2`, mac, wiiid).Scan(&id)
 		if errors.Is(err, sql.ErrNoRows) {
-			var res sql.Result
-			if res, err = d.Exec(`insert into players (mac, wiiid, language) values (?, ?, ?)`, mac, wiiid, q("language")); err == nil {
-				id, err = res.LastInsertId()
-			}
+			err = d.QueryRow(`insert into boomblox_players (mac, wiiid, language) values ($1, $2, $3) returning playerid`,
+				mac, wiiid, q("language")).Scan(&id)
 		}
 		if err != nil {
 			fail(err)
@@ -212,7 +211,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		text(b.String())
 	}
-	const shown = ` and levelid not in (select levelid from ratings where reported = 1 group by levelid having count(*) >= ` + "3" + `)`
+	const shown = ` and levelid not in (select levelid from boomblox_ratings where reported = 1 group by levelid having count(*) >= 3)`
 
 	switch path {
 	case "user/claim_alias":
@@ -221,7 +220,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			alias = alias[:14]
 		}
 		var cur sql.NullString
-		if err := d.QueryRow(`select alias from players where playerid = ?`, me).Scan(&cur); err != nil {
+		if err := d.QueryRow(`select alias from boomblox_players where playerid = $1`, me).Scan(&cur); err != nil {
 			fail(err)
 			return
 		}
@@ -231,10 +230,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			status = "quota" // one alias per console
 		case cur.String == "":
 			var n int
-			_ = d.QueryRow(`select count(*) from players where alias = ?`, alias).Scan(&n)
+			_ = d.QueryRow(`select count(*) from boomblox_players where alias = $1`, alias).Scan(&n)
 			if n > 0 {
 				status = "taken"
-			} else if _, err := d.Exec(`update players set alias = ? where playerid = ?`, alias, me); err != nil {
+			} else if _, err := d.Exec(`update boomblox_players set alias = $1 where playerid = $2`, alias, me); err != nil {
 				fail(err)
 				return
 			}
@@ -248,18 +247,18 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "", http.StatusBadRequest)
 			return
 		}
-		res, err := d.Exec(`insert into levels (name, desc, gamestyle, creationtype, min, max, theme, bcount, ccount,
-			ruleson, remixof, publishtime, creatorid, data, datahash) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		var id int64
+		err = d.QueryRow(`insert into boomblox_levels (name, descr, gamestyle, creationtype, minp, maxp, theme, bcount, ccount,
+	ruleson, remixof, publishtime, creatorid, data, datahash) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+	returning levelid`,
 			clip(q("name"), 16), clip(q("desc"), 100), qint("gamestyle"), qint("creationtype"), qint("min"), qint("max"),
 			qint("theme"), qint("bcount"), qint("ccount"), q("ruleson") == "true", qint("remixof"), time.Now().Unix(), me,
-			data, q("datahash"))
-		var id int64 = -1 // the same datahash again: the game's confirm call then answers "dupe"
-		if err == nil {
-			id, _ = res.LastInsertId()
-		} else {
+			data, q("datahash")).Scan(&id)
+		if err != nil {
+			id = -1 // the same datahash again: the game's confirm call then answers "dupe"
 			logging.Warn("BOOMBLOX", "Level not stored:", err)
 		}
-		if _, err := d.Exec(`update players set lastupload = ? where playerid = ?`, id, me); err != nil {
+		if _, err := d.Exec(`update boomblox_players set lastupload = $1 where playerid = $2`, id, me); err != nil {
 			fail(err)
 			return
 		}
@@ -267,7 +266,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 	case "level/confirm":
 		var id int64
-		if err := d.QueryRow(`select lastupload from players where playerid = ?`, me).Scan(&id); err != nil {
+		if err := d.QueryRow(`select lastupload from boomblox_players where playerid = $1`, me).Scan(&id); err != nil {
 			fail(err)
 			return
 		}
@@ -278,26 +277,25 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 
 	case "level/freesearchpick":
-		ids(d.Query(`select levelid from levels where name like ?`+shown+` limit ?, ?`, "%"+q("text")+"%", page*size, size))
+		ids(d.Query(`select levelid from boomblox_levels where name like $1`+shown+` limit $2 offset $3`, "%"+q("text")+"%", size, page*size))
 
 	case "level/quickpick", "level/gamestylepick":
-		where := "max = 1 and gamestyle != 300" // single player; the other modes follow from the player count
+		where := "maxp = 1 and gamestyle != 300" // single player; the other modes follow from the player count
 		switch q("gamemode") {
 		case "co":
-			where = "max = 2 and gamestyle != 300"
+			where = "maxp = 2 and gamestyle != 300"
 		case "vs":
-			where = "max = 4 and gamestyle != 300"
+			where = "maxp = 4 and gamestyle != 300"
 		case "fs":
 			where = "gamestyle = 300"
 		}
 		args := []any{}
+		arg := func(v any) string { args = append(args, v); return "$" + strconv.Itoa(len(args)) }
 		if gs := qint("gamestyle"); gs != 0 && q("gamemode") != "fs" && path == "level/gamestylepick" {
-			where += " and gamestyle = ?"
-			args = append(args, gs)
+			where += " and gamestyle = " + arg(gs)
 		}
 		if q("ww") != "true" { // not worldwide: only levels by players of the same language
-			where += " and (select language from players where playerid = creatorid) = (select language from players where playerid = ?)"
-			args = append(args, me)
+			where += " and (select language from boomblox_players where playerid = creatorid) = (select language from boomblox_players where playerid = " + arg(me) + ")"
 		}
 		order := "random()"
 		switch q("metric") {
@@ -308,14 +306,15 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		case "downloaded": // the menu's "most popular" is by plays
 			order = "played desc"
 		}
-		ids(d.Query(`select levelid from levels where `+where+shown+` order by `+order+` limit ?, ?`, append(args, page*size, size)...))
+		query := `select levelid from boomblox_levels where ` + where + shown + ` order by ` + order + ` limit ` + arg(size) + ` offset ` + arg(page*size)
+		ids(d.Query(query, args...))
 
 	case "level/creatorpick":
-		ids(d.Query(`select levelid from levels where creatorid = (select creatorid from levels where levelid = ?)`+shown+
-			` limit ?, ?`, qint("referenceid"), page*size, size))
+		ids(d.Query(`select levelid from boomblox_levels where creatorid = (select creatorid from boomblox_levels where levelid = $1)`+shown+
+			` limit $2 offset $3`, qint("referenceid"), size, page*size))
 
 	case "level/specificpick":
-		ids(d.Query(`select levelid from levels where levelid = ?`, qint("specificid")))
+		ids(d.Query(`select levelid from boomblox_levels where levelid = $1`, qint("specificid")))
 
 	case "level/friendpick":
 		var args []any
@@ -330,8 +329,13 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			text("")
 			return
 		}
-		ids(d.Query(`select levelid from levels where creatorid in (select playerid from players where wiiid in (?`+
-			strings.Repeat(",?", len(args)-1)+`))`+shown+` limit ?, ?`, append(args, page*size, size)...))
+		marks := make([]string, len(args))
+		for i := range marks {
+			marks[i] = "$" + strconv.Itoa(i+1)
+		}
+		n := len(args)
+		ids(d.Query(`select levelid from boomblox_levels where creatorid in (select playerid from boomblox_players where wiiid in (`+
+			strings.Join(marks, ",")+`))`+shown+` limit $`+strconv.Itoa(n+1)+` offset $`+strconv.Itoa(n+2), append(args, size, page*size)...))
 
 	case "level/download":
 		var (
@@ -342,10 +346,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		)
 		err := d.QueryRow(`select l.levelid, l.name, l.rating, l.downloads, l.ratings, l.played, l.saved, l.downloaded,
 			l.publishtime, l.data, c.alias, coalesce(rm.alias, c.alias),
-			coalesce((select rating from ratings where playerid = ? and levelid = l.levelid), 0)
-			from levels l left join players c on c.playerid = l.creatorid
-			left join players rm on rm.playerid = (select creatorid from levels where levelid = l.remixof)
-			where l.levelid = ?`, me, qint("id")).Scan(&l.id, &l.name, &l.rating, &l.downloads, &l.ratings, &l.played, &l.saved,
+			coalesce((select rating from boomblox_ratings where playerid = $1 and levelid = l.levelid), 0)
+from boomblox_levels l left join boomblox_players c on c.playerid = l.creatorid
+left join boomblox_players rm on rm.playerid = (select creatorid from boomblox_levels where levelid = l.remixof)
+where l.levelid = $2`, me, qint("id")).Scan(&l.id, &l.name, &l.rating, &l.downloads, &l.ratings, &l.played, &l.saved,
 			&l.downloaded, &published, &l.data, &creator, &remixer, &mine)
 		if errors.Is(err, sql.ErrNoRows) {
 			http.Error(w, "", http.StatusNotFound)
@@ -360,28 +364,28 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			l.id, creator.String, remixer.String, l.rating, mine, l.downloads, l.ratings, l.played, l.saved, l.downloaded,
 			t.Year(), int(t.Month()), t.Day(), t.YearDay(), int(t.Weekday()), t.Hour(), t.Minute(), l.name,
 			base64.StdEncoding.EncodeToString(l.data)))
-		_, _ = d.Exec(`update levels set downloaded = downloaded + 1 where levelid = ?`, l.id)
+		_, _ = d.Exec(`update boomblox_levels set downloaded = downloaded + 1 where levelid = $1`, l.id)
 
 	case "level/play":
-		_, _ = d.Exec(`update levels set played = played + 1 where levelid = ?`, qint("id"))
+		_, _ = d.Exec(`update boomblox_levels set played = played + 1 where levelid = $1`, qint("id"))
 		text("status=ok")
 
 	case "level/rate":
 		id, rating := qint("id"), qint("rating")
 		if rating > 0 && rating < 6 {
-			_, _ = d.Exec(`delete from ratings where playerid = ? and levelid = ?`, me, id)
-			_, _ = d.Exec(`insert into ratings (playerid, levelid, rating) values (?, ?, ?)`, me, id, rating)
+			_, _ = d.Exec(`delete from boomblox_ratings where playerid = $1 and levelid = $2`, me, id)
+			_, _ = d.Exec(`insert into boomblox_ratings (playerid, levelid, rating) values ($1, $2, $3)`, me, id, rating)
 			var n int
 			var avg sql.NullFloat64
-			_ = d.QueryRow(`select count(*), avg(rating) from ratings where rating != 0 and levelid = ?`, id).Scan(&n, &avg)
-			_, _ = d.Exec(`update levels set rating = ?, ratings = ? where levelid = ?`, int(math.RoundToEven(avg.Float64)), n, id)
+			_ = d.QueryRow(`select count(*), avg(rating)::float8 from boomblox_ratings where rating != 0 and levelid = $1`, id).Scan(&n, &avg)
+			_, _ = d.Exec(`update boomblox_levels set rating = $1, ratings = $2 where levelid = $3`, int(math.RoundToEven(avg.Float64)), n, id)
 		}
 		text("status=ok")
 
 	case "level/ban": // "report" in the game's menu
 		id := qint("id")
-		_, _ = d.Exec(`delete from ratings where playerid = ? and levelid = ?`, me, id)
-		_, _ = d.Exec(`insert into ratings (playerid, levelid, reported) values (?, ?, 1)`, me, id)
+		_, _ = d.Exec(`delete from boomblox_ratings where playerid = $1 and levelid = $2`, me, id)
+		_, _ = d.Exec(`insert into boomblox_ratings (playerid, levelid, reported) values ($1, $2, 1)`, me, id)
 		text("status=ok")
 
 	default:

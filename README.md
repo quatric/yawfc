@@ -56,7 +56,7 @@ You will need:
    address, open UDP 21005 and 21006, and point `rgh-wii-sbx.ubisoft.com` at it (`rv/`).
 9. MotoHeroz (WiiWare) talks to its own server at `https://gs1.motoheroz.com:7003/BrServer/` (`moto/`): point that
    host here and forward TCP 7003 to the NAS HTTPS port. The game skips certificate checks, so any certificate the
-   NAS has loaded works. Daily events race on the game's own tracks; scores and ghosts go in `motoheroz/motoheroz.db`.
+   NAS has loaded works. Daily events race on the game's own tracks; scores and ghosts go in the `moto_*` tables of the server's PostgreSQL database.
    The game asks the server for each event's level (the track's own `datapack/gen/tile/map/NNNN.bin`), so extract the
    119 track levels from your copy once, `python3 tools/moto_maps.py <MotoHeroz>.wad motoheroz/maps --common-key
    common-key.bin` (about 11 MB); without them every event is an empty blue level. A
@@ -65,7 +65,7 @@ You will need:
    which listens on UDP 21170 and 21171: point that host here and open those ports. Login works; its friends and
    matchmaking calls are only logged so far.
 11. For PMD: Adventure Squad, build `pmdungeon` with `go build ./pmdungeon` and run it with the flags shown in
-   `pmdungeon/pmdungeon.service`. It creates its SQLite database on first start.
+   `pmdungeon/pmdungeon.service`. It keeps its tables in the `pmdungeon` schema of a PostgreSQL database (`-db postgres://...` or `PMD_DATABASE_URL`) and creates them on first start.
 12. DLS1 (game update downloads) is served from `dlc/<gamecd>/`; Wii games send gamecd as `RVL-XXXX`. Games without a
    folder are passed to Billy's (InternalLoss) DLS1. For And-Kensaku's English update, run `tools/andkensaku_quiz.py`
    on the disc's `.tr2` files, then `tools/andkensaku_dls.py --notes tools/andkensaku_en/update_notes.txt`, and copy
@@ -81,7 +81,7 @@ You will need:
 13. Boom Blox Bash Party (Wii) talks to `bbxserver.ea.com` (`boomblox/`): point that host here (and, behind `l4front`, forward 443
    and 32223 like bbxserver's nginx example). The game's own TLS is SSLv3 with RC4, which Go cannot serve, so the disc needs the
    NoSSL patch (WfcPatcher's default NoSSL mode, or the Fix94 NoSSL Gecko code) and, if it still refuses, a code that defeats its
-   certificate check; both are listed in bbxserver's `Notes/bbxserver_connect.txt`. Levels are stored in `boomblox/boomblox.db`.
+   certificate check; both are listed in bbxserver's `Notes/bbxserver_connect.txt`. Levels are stored in the `boomblox_*` tables of the server's PostgreSQL database.
    Consoles are told apart by address, as EA's server did, so players behind one IP rely on their source ports being close together.
    Three players reporting a level hide it from searches.
 14. TV Show King 2 (WiiWare) downloads question packs from `https://gold.gameloft.com/` (`gameloft/`): point that host here
