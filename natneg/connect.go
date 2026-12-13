@@ -46,16 +46,20 @@ func (session *NATNEGSession) sendConnectRequests(moduleName string) {
 					sendToDest := !destination.ConnectAck && destination.ConnectingIndex == sender.Index
 					sendToSender := !sender.ConnectAck && sender.ConnectingIndex == destination.Index
 					version := session.Version
+					// Snapshot the mutable addresses while holding the lock;
+					// handlers rewrite them concurrently.
+					senderServerIP, senderNegotiateIP := sender.ServerIP, sender.NegotiateIP
+					destServerIP, destNegotiateIP := destination.ServerIP, destination.NegotiateIP
 					session.mutex.Unlock()
 
 					if sendToDest {
 						check = true
-						sender.sendConnectRequestPacket(natnegConn, destination, version)
+						sendConnectRequestPacket(natnegConn, senderServerIP, destNegotiateIP, destination.Cookie, version)
 					}
 
 					if sendToSender {
 						check = true
-						destination.sendConnectRequestPacket(natnegConn, sender, version)
+						sendConnectRequestPacket(natnegConn, destServerIP, senderNegotiateIP, sender.Cookie, version)
 					}
 
 					if !check {
@@ -69,15 +73,15 @@ func (session *NATNEGSession) sendConnectRequests(moduleName string) {
 	}
 }
 
-func (client *NATNEGClient) sendConnectRequestPacket(conn net.PacketConn, destination *NATNEGClient, version byte) {
-	connectHeader := createPacketHeader(version, NNConnectRequest, destination.Cookie)
-	connectHeader = append(connectHeader, common.IPFormatBytes(client.ServerIP)...)
-	_, port := common.IPFormatToInt(client.ServerIP)
+func sendConnectRequestPacket(conn net.PacketConn, clientServerIP string, destinationNegotiateIP string, cookie uint32, version byte) {
+	connectHeader := createPacketHeader(version, NNConnectRequest, cookie)
+	connectHeader = append(connectHeader, common.IPFormatBytes(clientServerIP)...)
+	_, port := common.IPFormatToInt(clientServerIP)
 	connectHeader = binary.BigEndian.AppendUint16(connectHeader, port)
 	// Two bytes: "gotyourdata" and "finished"
 	connectHeader = append(connectHeader, 0x42, 0x00)
 
-	destIPAddr, err := net.ResolveUDPAddr("udp", destination.NegotiateIP)
+	destIPAddr, err := net.ResolveUDPAddr("udp", destinationNegotiateIP)
 	common.ShouldNotError(err)
 	_, _ = conn.WriteTo(connectHeader, destIPAddr)
 }

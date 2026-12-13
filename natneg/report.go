@@ -10,7 +10,8 @@ import (
 )
 
 func (session *NATNEGSession) handleReport(conn net.PacketConn, addr net.Addr, buffer []byte, _moduleName string, version byte) {
-	if len(buffer) < 3 {
+	// The reply echoes the first 9 bytes and the result lives at index 2.
+	if len(buffer) < 9 {
 		logging.Error(_moduleName, "Invalid packet size")
 		return
 	}
