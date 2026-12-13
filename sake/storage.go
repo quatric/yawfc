@@ -548,7 +548,8 @@ func getInputFields(moduleName string, request StorageRequestCommon, table *Sake
 	var fields map[string]database.SakeField
 	if useDefault {
 		fields = table.GetDefaultFields()
-	} else {
+	}
+	if fields == nil {
 		fields = make(map[string]database.SakeField)
 	}
 
@@ -691,7 +692,9 @@ func (body *StorageResponseBody) setResultTag(xmlName string, result Result) {
 			GetMyRecordsResult: result,
 		}
 	case SakeNamespace + "/SearchForRecords":
-		body.SearchForRecordsResponse = &SearchForRecordsResponse{}
+		body.SearchForRecordsResponse = &SearchForRecordsResponse{
+			SearchForRecordsResult: result,
+		}
 	case SakeNamespace + "/DeleteRecord":
 		body.DeleteRecordResponse = &DeleteRecordResponse{DeleteRecordResult: result}
 	case SakeNamespace + "/GetSpecificRecords":

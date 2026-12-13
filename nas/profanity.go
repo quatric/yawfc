@@ -7,11 +7,13 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"time"
 	"wwfc/common"
 )
 
 var profanityFilePath = "./profanity.txt"
+var profanityMu sync.RWMutex
 var profanityFileLines []string = nil
 var lastModTime time.Time
 
@@ -28,6 +30,9 @@ var symbolEquivalences = map[rune]rune{
 }
 
 func CacheProfanityFile() error {
+	profanityMu.Lock()
+	defer profanityMu.Unlock()
+
 	fileInfo, err := os.Stat(profanityFilePath)
 	if err != nil {
 		return err
@@ -45,7 +50,7 @@ func CacheProfanityFile() error {
 		common.ShouldNotError(file.Close())
 	}()
 
-	profanityFileLines = nil
+	var lines []string
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -54,13 +59,14 @@ func CacheProfanityFile() error {
 			continue
 		}
 
-		profanityFileLines = append(profanityFileLines, line)
+		lines = append(lines, line)
 	}
 
-	if profanityFileLines == nil {
+	if lines == nil {
 		return errors.New("the file '" + profanityFilePath + "' is empty")
 	}
 
+	profanityFileLines = lines
 	lastModTime = fileInfo.ModTime()
 	return nil
 }
@@ -83,11 +89,14 @@ func IsBadWord(word string) (bool, error) {
 		if err != nil {
 			return false, errors.New("the file '" + profanityFilePath + "' has not been cached")
 		}
-
 	}
 
 	normalizedWord := normalizeWord(word)
-	for _, line := range profanityFileLines {
+	profanityMu.RLock()
+	lines := profanityFileLines
+	profanityMu.RUnlock()
+
+	for _, line := range lines {
 		if strings.EqualFold(line, normalizedWord) {
 			return true, nil
 		}
@@ -97,11 +106,16 @@ func IsBadWord(word string) (bool, error) {
 }
 
 func isProfanityFileCached() bool {
+	profanityMu.RLock()
+	cached := profanityFileLines != nil
+	modTime := lastModTime
+	profanityMu.RUnlock()
+
 	fileInfo, err := os.Stat(profanityFilePath)
 	if err != nil {
 		return false
 	}
-	return profanityFileLines != nil && !fileInfo.ModTime().After(lastModTime)
+	return cached && !fileInfo.ModTime().After(modTime)
 }
 
 func handleAuthProfanityEndpoint(w http.ResponseWriter, r *http.Request) {

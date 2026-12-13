@@ -190,7 +190,14 @@ func handlePayloadRequest(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		if len(dat) < 0x130 {
+			logging.Error(moduleName, "Payload too short")
+			return
+		}
 		dat = append(append(dat[:0x110], saltHash...), dat[0x130:]...)
+	} else if len(dat) < 0x110 {
+		logging.Error(moduleName, "Payload too short")
+		return
 	}
 
 	// TODO: Cache the request for a zero salt
@@ -201,6 +208,9 @@ func handlePayloadRequest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rsaBlock, _ := pem.Decode(rsaData)
+	if rsaBlock == nil {
+		panic("failed to decode private-key.pem")
+	}
 	parsedKey, err := x509.ParsePKCS8PrivateKey(rsaBlock.Bytes)
 	if err != nil {
 		panic(err)

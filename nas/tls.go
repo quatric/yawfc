@@ -19,6 +19,7 @@ import (
 	"net"
 	"os"
 	"strings"
+	"sync/atomic"
 	"time"
 	"wwfc/common"
 	"wwfc/logging"
@@ -38,7 +39,7 @@ var (
 	serverCertsRecordWii []byte
 	rsaKeyDS             *rsa.PrivateKey
 	serverCertsRecordDS  []byte
-	realTLSConfig        *tls.Config
+	realTLSConfig        atomic.Pointer[tls.Config]
 )
 
 func setupTLS(config common.Config) {
@@ -151,7 +152,7 @@ func setupRealTLS(privKeyPath string, certsPath string, extraSNICerts []common.S
 		}
 	}
 
-	realTLSConfig = &config
+	realTLSConfig.Store(&config)
 }
 
 func setupExploitWii(config common.Config) {
@@ -166,6 +167,9 @@ func setupExploitWii(config common.Config) {
 	}
 
 	rsaBlockWii, _ := pem.Decode(rsaDataWii)
+	if rsaBlockWii == nil {
+		panic("failed to decode Wii private key PEM")
+	}
 	parsedKeyWii, err := x509.ParsePKCS8PrivateKey(rsaBlockWii.Bytes)
 	if err != nil {
 		panic(err)
@@ -225,6 +229,9 @@ func setupExploitDS(config common.Config) {
 	}
 
 	rsaBlockDS, _ := pem.Decode(rsaDataDS)
+	if rsaBlockDS == nil {
+		panic("failed to decode DS private key PEM")
+	}
 	parsedKeyDS, err := x509.ParsePKCS8PrivateKey(rsaBlockDS.Bytes)
 	if err != nil {
 		panic(err)
@@ -412,11 +419,12 @@ func (c *tlsConnection) handleTLSHandshake() (err error) {
 
 // handleRealTLSHandshake handles the TLS request handshake legitimately using crypto/tls, and creates tlsConn
 func (c *tlsConnection) handleRealTLSHandshake(rawConn net.Conn) error {
-	if realTLSConfig == nil {
+	cfg := realTLSConfig.Load()
+	if cfg == nil {
 		return errors.New("realTLSConfig is not set")
 	}
 
-	tlsConn := tls.Server(rawConn, realTLSConfig)
+	tlsConn := tls.Server(rawConn, cfg)
 
 	err := tlsConn.Handshake()
 	if err != nil {

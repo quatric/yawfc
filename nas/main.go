@@ -63,10 +63,6 @@ func StartServer(reload bool) {
 	address := *config.NASAddress + ":" + config.NASPort
 	payloadServerAddress = config.PayloadServerAddress
 
-	if config.EnableHTTPS {
-		go setupTLS(config)
-	}
-
 	gameloft.BadWord = IsBadWord
 	gameloft.Start(config)
 	blastworks.Start(config)

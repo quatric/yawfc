@@ -166,6 +166,9 @@ func (c *Connection) UpdateMKWFriendInfo(profileId uint32, info string) {
 		_, err = c.InsertSakeRecord(record)
 	} else if err == nil {
 		// Update existing record
+		if records[0].Fields == nil {
+			records[0].Fields = make(map[string]SakeField)
+		}
 		records[0].Fields["info"] = SakeField{
 			Type:  SakeFieldTypeBinaryData,
 			Value: info,
