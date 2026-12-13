@@ -66,7 +66,8 @@ create table if not exists boomblox_levels (
 	data bytea, datahash text unique);
 create table if not exists boomblox_ratings (
 	playerid bigint references boomblox_players (playerid), levelid bigint references boomblox_levels (levelid),
-	rating bigint default 0, reported bigint default 0);
+	rating bigint default 0, reported bigint default 0,
+	unique (playerid, levelid));
 `
 
 // Start connects to the server's PostgreSQL database; until then every request fails.
@@ -346,7 +347,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		)
 		err := d.QueryRow(`select l.levelid, l.name, l.rating, l.downloads, l.ratings, l.played, l.saved, l.downloaded,
 			l.publishtime, l.data, c.alias, coalesce(rm.alias, c.alias),
-			coalesce((select rating from boomblox_ratings where playerid = $1 and levelid = l.levelid), 0)
+			coalesce((select rating from boomblox_ratings where playerid = $1 and levelid = l.levelid limit 1), 0)
 from boomblox_levels l left join boomblox_players c on c.playerid = l.creatorid
 left join boomblox_players rm on rm.playerid = (select creatorid from boomblox_levels where levelid = l.remixof)
 where l.levelid = $2`, me, qint("id")).Scan(&l.id, &l.name, &l.rating, &l.downloads, &l.ratings, &l.played, &l.saved,
@@ -373,8 +374,8 @@ where l.levelid = $2`, me, qint("id")).Scan(&l.id, &l.name, &l.rating, &l.downlo
 	case "level/rate":
 		id, rating := qint("id"), qint("rating")
 		if rating > 0 && rating < 6 {
-			_, _ = d.Exec(`delete from boomblox_ratings where playerid = $1 and levelid = $2`, me, id)
-			_, _ = d.Exec(`insert into boomblox_ratings (playerid, levelid, rating) values ($1, $2, $3)`, me, id, rating)
+			_, _ = d.Exec(`insert into boomblox_ratings (playerid, levelid, rating, reported) values ($1, $2, $3, 0)
+				on conflict (playerid, levelid) do update set rating = excluded.rating, reported = 0`, me, id, rating)
 			var n int
 			var avg sql.NullFloat64
 			_ = d.QueryRow(`select count(*), avg(rating)::float8 from boomblox_ratings where rating != 0 and levelid = $1`, id).Scan(&n, &avg)
@@ -384,8 +385,8 @@ where l.levelid = $2`, me, qint("id")).Scan(&l.id, &l.name, &l.rating, &l.downlo
 
 	case "level/ban": // "report" in the game's menu
 		id := qint("id")
-		_, _ = d.Exec(`delete from boomblox_ratings where playerid = $1 and levelid = $2`, me, id)
-		_, _ = d.Exec(`insert into boomblox_ratings (playerid, levelid, reported) values ($1, $2, 1)`, me, id)
+		_, _ = d.Exec(`insert into boomblox_ratings (playerid, levelid, rating, reported) values ($1, $2, 0, 1)
+			on conflict (playerid, levelid) do update set rating = 0, reported = 1`, me, id)
 		text("status=ok")
 
 	default:

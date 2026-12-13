@@ -310,6 +310,10 @@ func (c Conn) Get(m *Model, q Query) []Rec {
 		for _, v := range kv.V.([]int64) {
 			vs = append(vs, fmt.Sprint(v))
 		}
+		if len(vs) == 0 {
+			where = append(where, "1=0")
+			continue
+		}
 		where = append(where, pf+kv.K+" IN ("+strings.Join(vs, ",")+")")
 	}
 	if len(where) > 0 {

@@ -103,7 +103,9 @@ func heartbeat(moduleName string, conn net.PacketConn, addr net.UDPAddr, buffer 
 		mutex.Lock()
 		sessionPtr, sessionExists := sessions[lookupAddr]
 		if !sessionExists {
+			mutex.Unlock()
 			logging.Error(moduleName, "Session not found")
+			return
 		} else if sessionPtr.login == nil {
 			profileId := unknowns[0]
 			logging.Info(moduleName, "Attempting to use unknown as profile ID", aurora.Cyan(profileId))

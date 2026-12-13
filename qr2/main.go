@@ -191,7 +191,7 @@ func handleConnection(conn net.PacketConn, addr net.UDPAddr, buffer []byte, n in
 
 	case HeartbeatRequest:
 		// logging.Info(moduleName, "Command:", aurora.Yellow("HEARTBEAT"))
-		heartbeat(moduleName, conn, addr, buffer)
+		heartbeat(moduleName, conn, addr, buffer[:n])
 
 	case AddErrorRequest:
 		logging.Info(moduleName, "Command:", aurora.Yellow("ADDERROR"))
@@ -208,10 +208,12 @@ func handleConnection(conn net.PacketConn, addr net.UDPAddr, buffer []byte, n in
 
 		// In case ClientExploitReply is lost, this can be checked as well
 		// This would be sent either after the payload is downloaded, or the client is already patched
+		mutex.Lock()
 		session.ExploitReceived = true
 		if login := session.login; login != nil {
 			login.NeedsExploit = false
 		}
+		mutex.Unlock()
 
 		session.messageAckWaker.Assert()
 		return
@@ -220,7 +222,9 @@ func handleConnection(conn net.PacketConn, addr net.UDPAddr, buffer []byte, n in
 		// logging.Info(moduleName, "Command:", aurora.Yellow("KEEPALIVE"))
 		_, _ = conn.WriteTo(createResponseHeader(KeepAliveRequest, 0), &addr)
 
+		mutex.Lock()
 		session.LastKeepAlive = time.Now().UTC().Unix()
+		mutex.Unlock()
 		return
 
 	case AvailableRequest:
@@ -247,10 +251,12 @@ func handleConnection(conn net.PacketConn, addr net.UDPAddr, buffer []byte, n in
 	case ClientExploitReply:
 		logging.Info(moduleName, "Command:", aurora.Yellow("CLIENT_EXPLOIT_ACK"))
 
+		mutex.Lock()
 		session.ExploitReceived = true
 		if login := session.login; login != nil {
 			login.NeedsExploit = false
 		}
+		mutex.Unlock()
 
 	default:
 		logging.Error(moduleName, "Unknown command:", aurora.Yellow(buffer[0]))

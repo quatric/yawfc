@@ -117,33 +117,35 @@ func Shutdown() {
 func CloseConnection(index uint64) {
 	mutex.Lock()
 	session := sessionsByConnIndex[index]
-	mutex.Unlock()
-
 	if session == nil {
+		mutex.Unlock()
 		logging.Error("GPCM", "Cannot find session for this connection index:", aurora.Cyan(index))
 		return
 	}
+	delete(sessionsByConnIndex, index)
 
-	logging.Notice(session.ModuleName, "Connection closed")
+	loggedIn := session.LoggedIn
+	profileID := session.User.ProfileId
+	qr2IP := session.QR2IP
+	moduleName := session.ModuleName
+	if loggedIn {
+		session.LoggedIn = false
+		delete(sessions, profileID)
+	}
+	mutex.Unlock()
 
-	if session.LoggedIn {
-		qr2.Logout(session.User.ProfileId)
-		if session.QR2IP != 0 {
-			qr2.ProcessGPStatusUpdate(session.User.ProfileId, session.QR2IP, "0")
+	logging.Notice(moduleName, "Connection closed")
+
+	if loggedIn {
+		qr2.Logout(profileID)
+		if qr2IP != 0 {
+			qr2.ProcessGPStatusUpdate(profileID, qr2IP, "0")
 		}
 		session.sendLogoutStatus()
 
 		logging.Event("logged_out", map[string]any{
-			"profile_id": session.User.ProfileId,
+			"profile_id": profileID,
 		})
-	}
-
-	mutex.Lock()
-	defer mutex.Unlock()
-
-	if session.LoggedIn {
-		session.LoggedIn = false
-		delete(sessions, session.User.ProfileId)
 	}
 }
 

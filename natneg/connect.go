@@ -33,20 +33,29 @@ func (session *NATNEGSession) sendConnectRequests(moduleName string) {
 
 			go func(session *NATNEGSession, sender *NATNEGClient, destination *NATNEGClient) {
 				for {
-					if !session.Open {
+					mutex.Lock()
+					open := session.Open
+					mutex.Unlock()
+					if !open {
 						return
 					}
 
 					check := false
 
-					if !destination.ConnectAck && destination.ConnectingIndex == sender.Index {
+					session.mutex.Lock()
+					sendToDest := !destination.ConnectAck && destination.ConnectingIndex == sender.Index
+					sendToSender := !sender.ConnectAck && sender.ConnectingIndex == destination.Index
+					version := session.Version
+					session.mutex.Unlock()
+
+					if sendToDest {
 						check = true
-						sender.sendConnectRequestPacket(natnegConn, destination, session.Version)
+						sender.sendConnectRequestPacket(natnegConn, destination, version)
 					}
 
-					if !sender.ConnectAck && sender.ConnectingIndex == destination.Index {
+					if sendToSender {
 						check = true
-						destination.sendConnectRequestPacket(natnegConn, sender, session.Version)
+						destination.sendConnectRequestPacket(natnegConn, sender, version)
 					}
 
 					if !check {

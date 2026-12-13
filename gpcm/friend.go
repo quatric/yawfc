@@ -379,13 +379,13 @@ func (g *GameSpySession) openHostDisabled() {
 	mutex.Lock()
 	defer mutex.Unlock()
 
-	for _, id := range g.AuthFriendList {
+	for i := len(g.AuthFriendList) - 1; i >= 0; i-- {
+		id := g.AuthFriendList[i]
 		if g.isFriendAdded(id) {
-			return
+			continue
 		}
 
-		delProfileIDIndex := g.getAuthorizedFriendIndex(id)
-		removeFromUint32Array(&g.AuthFriendList, delProfileIDIndex)
+		removeFromUint32Array(&g.AuthFriendList, i)
 
 		if session, ok := sessions[id]; ok && session.LoggedIn && session.isFriendAuthorized(g.User.ProfileId) {
 			delProfileIDIndex := session.getAuthorizedFriendIndex(g.User.ProfileId)

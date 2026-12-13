@@ -85,6 +85,7 @@ func listenAndServe() {
 type tlsListener struct {
 	net.Listener
 	ready    chan net.Conn
+	done     chan struct{}
 	startRun sync.Once
 }
 
@@ -95,7 +96,7 @@ func (l *tlsListener) acceptLoop() {
 	for {
 		conn, err := l.Listener.Accept()
 		if err != nil {
-			close(l.ready)
+			close(l.done)
 			return
 		}
 
@@ -113,7 +114,11 @@ func (l *tlsListener) acceptLoop() {
 					_, err := io.Copy(pw, pc.r)
 					_ = pw.CloseWithError(err)
 				}()
-				l.ready <- &nasInConn{Conn: pc, in: pr, remote: pc.RemoteAddr()}
+				select {
+				case l.ready <- &nasInConn{Conn: pc, in: pr, remote: pc.RemoteAddr()}:
+				case <-l.done:
+					_ = pc.Close()
+				}
 				return
 			}
 			tlsConn := tlsConnection{
@@ -143,9 +148,13 @@ func (l *tlsListener) acceptLoop() {
 				_, err := io.Copy(pw, r)
 				_ = pw.CloseWithError(err)
 			}()
-			l.ready <- &nasInConn{
+			select {
+			case l.ready <- &nasInConn{
 				Conn: &tlsConn,
 				in:   pr,
+			}:
+			case <-l.done:
+				_ = tlsConn.Close()
 			}
 		}()
 	}
@@ -154,14 +163,15 @@ func (l *tlsListener) acceptLoop() {
 func (l *tlsListener) Accept() (net.Conn, error) {
 	l.startRun.Do(func() {
 		l.ready = make(chan net.Conn)
+		l.done = make(chan struct{})
 		go l.acceptLoop()
 	})
-
-	conn, ok := <-l.ready
-	if !ok {
-		return nil, io.EOF
+	select {
+	case c := <-l.ready:
+		return c, nil
+	case <-l.done:
+		return nil, net.ErrClosed
 	}
-	return conn, nil
 }
 
 func listenAndServeTLS() {

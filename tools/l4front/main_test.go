@@ -26,9 +26,19 @@ func capture(t *testing.T) (addr string, got chan string) {
 			go func() {
 				defer c.Close()
 				_ = c.SetReadDeadline(time.Now().Add(3 * time.Second))
+				var out []byte
 				b := make([]byte, 8192)
-				n, _ := c.Read(b)
-				got <- string(b[:n])
+				for {
+					n, err := c.Read(b)
+					if n > 0 {
+						out = append(out, b[:n]...)
+						_ = c.SetReadDeadline(time.Now().Add(50 * time.Millisecond))
+					}
+					if err != nil {
+						break
+					}
+				}
+				got <- string(out)
 			}()
 		}
 	}()
