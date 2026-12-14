@@ -93,7 +93,11 @@ var docTables = map[string]SakeTable{
 			"player_name": database.SakeFieldTypeUnicodeString,
 		},
 	},
-	"girlsds/EUNewMannequin": {},
+	"girlsds/EUNewMannequin": {
+		// Created empty; the game lists them with GetMyRecords("recordid", "num_ratings"), and a record
+		// missing a requested field is dropped, which left the game with no mannequins.
+		MissingFieldTypes: map[string]database.SakeFieldType{"num_ratings": database.SakeFieldTypeInt},
+	},
 	"girlsds/EUNewShop": {
 		Fields: map[string]SakeFieldDefinition{
 			"EUbg":                       {Type: database.SakeFieldTypeByte},
@@ -136,12 +140,24 @@ var docTables = map[string]SakeTable{
 			"EUshop_name":                database.SakeFieldTypeUnicodeString,
 		},
 	},
-	"girlsds/NewMannequin":   {},
-	"girlsds/NewShop":        {},
-	"girlsds/USNewMannequin": {},
-	"girlsds/USNewShop":      {},
-	"girlskoreads/Mannequin": {},
-	"girlskoreads/Shop":      {},
+	"girlsds/NewMannequin": {
+		// Created empty; the game lists them with GetMyRecords("recordid", "num_ratings"), and a record
+		// missing a requested field is dropped, which left the game with no mannequins.
+		MissingFieldTypes: map[string]database.SakeFieldType{"num_ratings": database.SakeFieldTypeInt},
+	},
+	"girlsds/NewShop": {},
+	"girlsds/USNewMannequin": {
+		// Created empty; the game lists them with GetMyRecords("recordid", "num_ratings"), and a record
+		// missing a requested field is dropped, which left the game with no mannequins.
+		MissingFieldTypes: map[string]database.SakeFieldType{"num_ratings": database.SakeFieldTypeInt},
+	},
+	"girlsds/USNewShop": {},
+	"girlskoreads/Mannequin": {
+		// Created empty; the game lists them with GetMyRecords("recordid", "num_ratings"), and a record
+		// missing a requested field is dropped, which left the game with no mannequins.
+		MissingFieldTypes: map[string]database.SakeFieldType{"num_ratings": database.SakeFieldTypeInt},
+	},
+	"girlskoreads/Shop": {},
 	"guinnesswrds/ProfileNames": {
 		Rateable:         RateableNo,
 		PublicPermCreate: PermissionAllowed,
