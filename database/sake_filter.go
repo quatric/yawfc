@@ -81,8 +81,13 @@ func (e *expression) filterSwitchOperator(node *filter.TreeNode, val1 *filter.Op
 	case "=", "!=":
 		e.filterAppendOperator(strings.ToLower(val1.Operator), node.Items())
 
-	case ">", "<", ">=", "<=", "+", "-", "&", "|", "^", "<<", ">>":
+	case ">", "<", ">=", "<=", "+", "-", "*", "&", "|", "^", "<<", ">>":
 		e.filterAppendMathOperator(strings.ToLower(val1.Operator), node.Items())
+
+	// Integer division and modulo; a zero divisor yields NULL (no match) instead of failing the whole query.
+	// Style Savvy pages its shop list with "(recordid - 1) % 500000 / 10 = N".
+	case "/", "%":
+		e.filterAppendDivOperator(val1.Operator, node.Items())
 
 	case "like":
 		e.filterAppendLike(node.Items())
@@ -179,6 +184,17 @@ func (e *expression) filterAppendMathOperator(operator string, args []*filter.Tr
 	e.query += ")::bigint " + operator + " ("
 	e.filterAppendMathArg(args[1])
 	e.query += ")::bigint )"
+}
+
+func (e *expression) filterAppendDivOperator(operator string, args []*filter.TreeNode) {
+	if len(args) != 2 {
+		panic("operator requires exactly 2 arguments")
+	}
+	e.query += "( ("
+	e.filterAppendMathArg(args[0])
+	e.query += ")::bigint " + operator + " NULLIF(("
+	e.filterAppendMathArg(args[1])
+	e.query += ")::bigint, 0) )"
 }
 
 // A SUBSTRING operand is a byte of a bitmap string ("SUBSTRING(country, 5, 1) & 32"), so use its
