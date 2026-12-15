@@ -172,14 +172,43 @@ func HostOf(addr string) string {
 
 // PipeTCP joins conn to a new connection to addr until either side closes.
 func PipeTCP(conn net.Conn, addr string) {
+	_, _, _ = PipeTCPStats(conn, addr)
+}
+
+// PipeTCPStats is PipeTCP that reports the bytes sent to addr and received from it, and the dial error.
+func PipeTCPStats(conn net.Conn, addr string) (sent, received int64, err error) {
 	defer conn.Close()
 	up, err := net.DialTimeout("tcp", addr, 10*time.Second)
 	if err != nil {
-		return
+		return 0, 0, err
 	}
 	defer up.Close()
 	done := make(chan struct{}, 2)
-	go func() { _, _ = io.Copy(up, conn); done <- struct{}{} }()
-	go func() { _, _ = io.Copy(conn, up); done <- struct{}{} }()
+	go func() { sent, _ = io.Copy(up, conn); done <- struct{}{} }()
+	go func() { received, _ = io.Copy(conn, up); done <- struct{}{} }()
 	<-done
+	return sent, received, nil
+}
+
+var (
+	clientHostMu sync.Mutex
+	clientHosts  = map[string]string{}
+)
+
+// SetClientHost remembers the Wiimmfi host a pinned client last asked for over HTTP, which is where its next HTTPS
+// connection (it names no host at the TCP level) is going.
+func SetClientHost(ip, host string) {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	clientHostMu.Lock()
+	clientHosts[ip] = strings.ToLower(host)
+	clientHostMu.Unlock()
+}
+
+// ClientHost returns the host SetClientHost recorded for ip, or "".
+func ClientHost(ip string) string {
+	clientHostMu.Lock()
+	defer clientHostMu.Unlock()
+	return clientHosts[ip]
 }

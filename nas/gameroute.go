@@ -43,6 +43,9 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		}
 	} else {
 		upstream = common.ClientUpstream(ip)
+		if common.WiimmfiHostPin(r.Host) != "" {
+			common.SetClientHost(ip, r.Host)
+		}
 		if upstream == "" {
 			// A Wiimmfi-patched game starts with ca.nas.wiimmfi.de/ca, before any login names its game (and after a
 			// restart there is no pin left): follow the host it asked for.

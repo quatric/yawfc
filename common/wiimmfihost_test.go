@@ -16,3 +16,13 @@ func TestWiimmfiHostPin(t *testing.T) {
 		}
 	}
 }
+
+func TestClientHostAndPipeStats(t *testing.T) {
+	SetClientHost("198.51.100.20", "Main.NAS.Wiimmfi.DE:443")
+	if got := ClientHost("198.51.100.20"); got != "main.nas.wiimmfi.de" {
+		t.Errorf("ClientHost = %q", got)
+	}
+	if ClientHost("198.51.100.21") != "" {
+		t.Error("host for an unknown client")
+	}
+}
