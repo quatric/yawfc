@@ -31,7 +31,6 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		r.Body = io.NopCloser(bytes.NewReader(body))
 		form, _ := url.ParseQuery(string(body))
 		gamecd, _ := common.Base64DwcEncoding.DecodeString(form.Get("gamecd"))
-		rewriteRMCHost(r, string(gamecd))
 		route := common.RouteForGameCode(string(gamecd))
 		if route != nil {
 			upstream = route.Pin()
@@ -39,7 +38,8 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 			upstream = common.FallbackPin(string(gamecd))
 		}
 		common.SetClientUpstream(ip, upstream)
-		common.NoteClientLoginHost(ip, r.Host)
+		common.NoteClientLoginHost(ip, r.Host) // the client's TLS follows the host it really asked for, so note it before the rewrite
+		rewriteRMCHost(r, string(gamecd))
 		if route != nil && route.LocalNAS {
 			return false // the login is ours; the client's other connections still follow it to the upstream
 		}
