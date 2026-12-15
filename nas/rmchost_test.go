@@ -108,9 +108,9 @@ func TestRMCLoginForwardedWithRewrittenHost(t *testing.T) {
 }
 
 // When the upstream answers 904 (the game isn't patched for it) an RMC login is answered here instead, with the
-// client's own request, and the client is unpinned so its GameSpy connections are served here as well.
+// client's own request, and the client stays pinned so its other connections still go to the upstream.
 func TestRMCLoginAnsweredLocallyWhenUpstreamWantsPatcher(t *testing.T) {
-	useUpstream(t, func(w http.ResponseWriter, r *http.Request) {
+	addr := useUpstream(t, func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(904)
 		_, _ = io.WriteString(w, "You have to update your game with the new patcher.")
 	})
@@ -136,9 +136,8 @@ func TestRMCLoginAnsweredLocallyWhenUpstreamWantsPatcher(t *testing.T) {
 	if localHost != "naswii.nintendowifi.net" {
 		t.Errorf("local handler got Host %q, want the client's own", localHost)
 	}
-	// The token our NAS issued is useless to the upstream's GPCM (error 61010), so nothing else may follow it there.
-	if got := common.ClientUpstream("203.0.113.51"); got != "" {
-		t.Errorf("client still pinned to %q after a local login, want unpinned", got)
+	if got := common.ClientUpstream("203.0.113.51"); got != addr {
+		t.Errorf("client pinned to %q, want %q", got, addr)
 	}
 }
 
