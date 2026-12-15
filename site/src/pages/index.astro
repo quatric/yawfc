@@ -1,6 +1,7 @@
 ---
 import '../styles/site.css';
-import { games, servers, serverLinks, statusLabel } from '../data/games.js';
+import { games as ourGames, servers, serverLinks, statusLabel, regionNames, platformGroups, platformGroupOf } from '../data/games.js';
+import { wiimmfiGames } from '../data/wiimmfi-games.js';
 
 const site = 'https://yawfc.com/';
 const title = 'YAWFC: Yet Another Wi-Fi Connection Revival';
@@ -8,13 +9,22 @@ const tagline = 'An all-in-one Wii and DS revival service for Nintendo Wi-Fi Con
 const description = 'YAWFC is one DNS for Nintendo Wi-Fi Connection on Wii and DS. It sends each game to the revival that runs it best and hosts games no other revival supports, like Mario vs. Donkey Kong.';
 const dns = '95.217.72.119';
 const discord = 'https://discord.gg/GDsUqK498S';
-const counts = {
-  all: games.length,
-  working: games.filter((g) => g.status === 'working').length,
-  partial: games.filter((g) => g.status === 'partial').length,
-  untested: games.filter((g) => g.status === 'untested').length,
-  routed: games.filter((g) => g.status === 'routed').length,
-};
+const games = [...ourGames, ...wiimmfiGames].sort((a, b) => a.name.localeCompare(b.name) || a.platform.localeCompare(b.platform));
+const countBy = (pick, value) => games.filter((g) => pick(g) === value).length;
+const counts = { all: games.length };
+
+// a service that only has one game is filed under "Other"
+const serverGames = {};
+for (const g of games) serverGames[g.server] = (serverGames[g.server] ?? 0) + 1;
+const serverGroup = (g) => (serverGames[g.server] > 1 ? g.server : 'other');
+const serverOptions = Object.keys(servers).filter((k) => serverGames[k] > 1).sort((a, b) => servers[a].localeCompare(servers[b]));
+const hasOther = Object.keys(serverGames).some((k) => serverGames[k] === 1);
+
+const filterGroups = [
+  { key: 'platform', label: 'Platform', options: platformGroups.map(([v, l]) => [v, l, countBy((g) => platformGroupOf(g.platform), v)]) },
+  { key: 'region', label: 'Region', options: regionNames.map((r) => [r, r, games.filter((g) => g.regions.includes(r)).length]) },
+  { key: 'status', label: 'Status', options: Object.entries(statusLabel).map(([v, l]) => [v, l, countBy((g) => g.status, v)]) },
+];
 
 const faq = [
   ['What is YAWFC?', `YAWFC (Yet Another Wi-Fi Connection Revival) is ${tagline.charAt(0).toLowerCase() + tagline.slice(1)} One DNS server sends each game to the revival that supports it, and YAWFC hosts games that no other revival supports.`],
@@ -165,40 +175,46 @@ const jsonld = {
 
   <section id="compatibility" class="sec wrap c-blue">
     <h2>Compatibility</h2>
-    <p class="intro">Every game YAWFC knows about and where your console goes when you play it. More games from other revivals will be added.</p>
+    <p class="intro">Every game YAWFC knows about and where your console goes when you play it. For games that run on another service, the status is the one that service reports. Game names and regions are the ones GameTDB uses.</p>
     <div class="filters">
-      <div class="tabs" role="group" aria-label="Filter by status">
-        <button type="button" class="tab" data-status="all" aria-pressed="true">All <span>{counts.all}</span></button>
-        <button type="button" class="tab" data-status="working" aria-pressed="false">Working <span>{counts.working}</span></button>
-        <button type="button" class="tab" data-status="partial" aria-pressed="false">Partial <span>{counts.partial}</span></button>
-        <button type="button" class="tab" data-status="untested" aria-pressed="false">Untested <span>{counts.untested}</span></button>
-        <button type="button" class="tab" data-status="routed" aria-pressed="false">Routed <span>{counts.routed}</span></button>
-      </div>
-      <div class="server-pick">
-        <label for="server-filter" class="sr-only">Filter by server</label>
-        <i class="fa-solid fa-server" aria-hidden="true"></i>
-        <select id="server-filter">
-          <option value="">All servers</option>
-          {Object.entries(servers).map(([k, v]) => <option value={k}>{v}</option>)}
-        </select>
-      </div>
-      <div class="search">
-        <label for="game-search" class="sr-only">Search games</label>
-        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        <input id="game-search" type="search" placeholder={`Search ${counts.all} games...`} autocomplete="off">
-        <span class="count" id="game-count" aria-live="polite">{counts.all} of {counts.all}</span>
+      {filterGroups.map((f) => (
+        <div class="filter-row">
+          <span class="filter-label" id={`label-${f.key}`}>{f.label}</span>
+          <div class="tabs" role="group" aria-labelledby={`label-${f.key}`} data-filter={f.key}>
+            <button type="button" class="tab" data-value="all" aria-pressed="true">All <span>{counts.all}</span></button>
+            {f.options.map(([v, l, n]) => <button type="button" class="tab" data-value={v} aria-pressed="false">{l} <span>{n}</span></button>)}
+          </div>
+        </div>
+      ))}
+      <div class="filter-row filter-bottom">
+        <div class="server-pick">
+          <label for="server-filter" class="sr-only">Filter by service</label>
+          <i class="fa-solid fa-server" aria-hidden="true"></i>
+          <select id="server-filter">
+            <option value="">All services</option>
+            {serverOptions.map((k) => <option value={k}>{servers[k]}</option>)}
+            {hasOther && <option value="other">Other</option>}
+          </select>
+        </div>
+        <div class="search">
+          <label for="game-search" class="sr-only">Search games</label>
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input id="game-search" type="search" placeholder={`Search ${counts.all} games...`} autocomplete="off">
+          <span class="count" id="game-count" aria-live="polite">{counts.all} of {counts.all}</span>
+        </div>
       </div>
     </div>
     <div class="table-wrap">
       <table class="games">
         <thead>
-          <tr><th scope="col">Game</th><th scope="col">Platform</th><th scope="col">Server</th><th scope="col">Status</th></tr>
+          <tr><th scope="col">Game</th><th scope="col">Platform</th><th scope="col">Region</th><th scope="col">Service</th><th scope="col">Status</th></tr>
         </thead>
         <tbody>
           {games.map((g) => (
-            <tr data-status={g.status} data-server={g.server} data-search={`${g.name} ${g.note ?? ''} ${g.platform} ${servers[g.server]}`.toLowerCase()}>
+            <tr data-status={g.status} data-platform={platformGroupOf(g.platform)} data-regions={`|${g.regions.join('|')}|`} data-server={serverGroup(g)} data-search={`${g.name} ${g.note ?? ''} ${g.platform} ${g.regions.join(' ')} ${servers[g.server]}`.toLowerCase()}>
               <td><span class="game-name">{g.name}</span>{g.note && <span class="game-note">{g.note}</span>}</td>
               <td>{g.platform}</td>
+              <td>{g.regions.join(', ')}</td>
               <td>{serverLinks[g.server]
                 ? <a class="server server-link" href={serverLinks[g.server]} rel="noopener">{servers[g.server]}<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
                 : <span class="server">{servers[g.server]}</span>}</td>
@@ -249,14 +265,17 @@ const jsonld = {
     var input = document.getElementById('game-search');
     var count = document.getElementById('game-count');
     var empty = document.getElementById('game-empty');
-    var tabs = document.querySelectorAll('.tab');
-    var status = 'all';
     var server = document.getElementById('server-filter');
+    var picked = { platform: 'all', region: 'all', status: 'all' };
     function filter() {
       var q = input.value.trim().toLowerCase();
       var shown = 0;
       rows.forEach(function (r) {
-        var ok = (status === 'all' || r.dataset.status === status) && (!server.value || r.dataset.server === server.value) && (!q || r.dataset.search.indexOf(q) !== -1);
+        var ok = (picked.platform === 'all' || r.dataset.platform === picked.platform)
+          && (picked.region === 'all' || r.dataset.regions.indexOf('|' + picked.region + '|') !== -1)
+          && (picked.status === 'all' || r.dataset.status === picked.status)
+          && (!server.value || r.dataset.server === server.value)
+          && (!q || r.dataset.search.indexOf(q) !== -1);
         r.hidden = !ok;
         if (ok) shown++;
       });
@@ -265,6 +284,16 @@ const jsonld = {
     }
     input.addEventListener('input', filter);
     server.addEventListener('change', filter);
+    document.querySelectorAll('.tabs').forEach(function (group) {
+      var buttons = group.querySelectorAll('.tab');
+      buttons.forEach(function (t) {
+        t.addEventListener('click', function () {
+          picked[group.dataset.filter] = t.dataset.value;
+          buttons.forEach(function (o) { o.setAttribute('aria-pressed', String(o === t)); });
+          filter();
+        });
+      });
+    });
 
     var logo = document.querySelector('.hero-logo');
     function boing() { logo.classList.add('boing'); }
@@ -278,13 +307,6 @@ const jsonld = {
       l.addEventListener('pointerenter', go);
       l.addEventListener('click', go);
       l.addEventListener('animationend', function (e) { l.classList.add('in'); l.classList.remove('go'); });
-    });
-    tabs.forEach(function (t) {
-      t.addEventListener('click', function () {
-        status = t.dataset.status;
-        tabs.forEach(function (o) { o.setAttribute('aria-pressed', String(o === t)); });
-        filter();
-      });
     });
   })();
 </script>

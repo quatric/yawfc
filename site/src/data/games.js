@@ -1,4 +1,6 @@
 // Games YAWFC serves itself come from the README table; routed games mirror <gameRoutes> in the live config.xml.
+// `regions` are GameTDB's region names and `ids` the game ID prefixes (three characters); tools/gen_site_games.py skips Wiimmfi's
+// entries for those IDs. Wiimmfi's own games are in wiimmfi-games.js, which that script writes.
 // Games whose revival patches the disc to its own servers need no route; their note says so.
 export const servers = {
   yawfc: 'YAWFC',
@@ -30,45 +32,60 @@ export const serverLinks = {
 };
 
 export const games = [
-  { name: 'And-Kensaku', platform: 'Wii', server: 'yawfc', status: 'working', note: 'English quiz update' },
-  { name: 'Animal Crossing: Wild World', platform: 'DS', server: 'yawfc', status: 'working', note: "Nintendo's letters" },
-  { name: 'Boom Blox Bash Party', platform: 'Wii', server: 'yawfc', status: 'untested', note: 'Level sharing' },
-  { name: 'Fishing Resort', platform: 'Wii', server: 'yawfc', status: 'untested', note: 'Bonus fish' },
-  { name: 'Guinness World Records: The Video Game', platform: 'DS', server: 'yawfc', status: 'working', note: 'Online record boards' },
-  { name: 'Guinness World Records: The Video Game', platform: 'Wii', server: 'yawfc', status: 'working', note: 'Online record boards' },
-  { name: 'Jam with the Band', platform: 'DS', server: 'yawfc', status: 'working', note: 'European version, needs a patch' },
-  { name: 'Mario vs. Donkey Kong: March of the Minis', platform: 'DS', server: 'yawfc', status: 'working', note: 'Level sharing' },
-  { name: 'Mario vs. Donkey Kong: Mini-Land Mayhem!', platform: 'DS', server: 'yawfc', status: 'working', note: 'Level sharing' },
-  { name: 'Mario vs. Donkey Kong: Minis March Again!', platform: 'DSiWare', server: 'yawfc', status: 'working', note: 'Level sharing' },
-  { name: 'Metal Torrent', platform: 'DSiWare', server: 'yawfc', status: 'working', note: 'Rankings and replays, needs a NoSSL patch' },
-  { name: 'MotoHeroz', platform: 'WiiWare', server: 'yawfc', status: 'working', note: 'Events, leaderboards and ghosts' },
-  { name: 'Personal Trainer: Walking', platform: 'DS', server: 'yawfc', status: 'working', note: 'Rankings and the journey to Neptune' },
-  { name: 'Petz: Dogz Talent Show, Hamsterz Superstars and Nursery', platform: 'DS', server: 'yawfc', status: 'partial', note: "Connects, but the features tied to the Petz website don't work yet" },
-  { name: 'Pokémon Mystery Dungeon: Adventure Squad', platform: 'WiiWare', server: 'pokewii', status: 'routed', note: 'Radiant, Wildfire and Tempest' },
-  { name: 'Rabbids Channel', platform: 'Wii', server: 'yawfc', status: 'untested' },
-  { name: 'Raving Rabbids: Travel in Time', platform: 'Wii', server: 'yawfc', status: 'untested', note: 'Login only for now' },
-  { name: 'Spectrobes: Origins', platform: 'Wii', server: 'yawfc', status: 'working' },
-  { name: 'Style Savvy', platform: 'DS', server: 'yawfc', status: 'working', note: 'Online shop sharing' },
-  { name: 'TV Show King 2', platform: 'WiiWare', server: 'yawfc', status: 'working', note: 'Custom question packs, needs a patched WAD' },
-  { name: 'WarioWare: D.I.Y.', platform: 'DS', server: 'diyfi', status: 'routed' },
-  { name: 'WarioWare: D.I.Y. Showcase', platform: 'WiiWare', server: 'diyfi', status: 'routed', note: 'Downloads' },
-  { name: 'Grand Theft Auto: Chinatown Wars', platform: 'DS', server: 'altwfc', status: 'routed' },
-  { name: 'Jump Ultimate Stars', platform: 'DS', server: 'altwfc', status: 'routed' },
-  { name: 'Mega Man Star Force', platform: 'DS', server: 'altwfc', status: 'routed', note: 'Pegasus, Leo and Dragon' },
-  { name: 'Mega Man Star Force 2', platform: 'DS', server: 'altwfc', status: 'routed', note: 'Zerker x Ninja and Zerker x Saurian' },
-  { name: 'Ultimate Mortal Kombat', platform: 'DS', server: 'wiilink', status: 'routed' },
-  { name: 'Pokémon Mystery Dungeon: Explorers of Time and Darkness', platform: 'DS', server: 'reeos', status: 'routed' },
-  { name: 'Pokémon Mystery Dungeon: Explorers of Sky', platform: 'DS', server: 'reeos', status: 'routed' },
-  { name: 'Call of Duty: World at War', platform: 'Wii', server: 'codwii', status: 'routed' },
-  { name: 'Call of Duty: Modern Warfare: Reflex Edition', platform: 'Wii', server: 'codwii', status: 'routed' },
-  { name: 'Call of Duty: Black Ops', platform: 'Wii', server: 'codn', status: 'routed', note: "Needs the revival's patch, works with any DNS" },
-  { name: 'Call of Duty: Modern Warfare 3', platform: 'Wii', server: 'codw', status: 'routed', note: "Needs the revival's patch, works with any DNS" },
-  { name: 'GoldenEye 007', platform: 'Wii', server: 'ge007', status: 'routed', note: "Needs the revival's patch, works with any DNS" },
-  { name: 'Monster Hunter Tri', platform: 'Wii', server: 'mh3sp', status: 'routed', note: "Needs the revival's patch, works with any DNS" },
-  { name: 'Medal of Honor Heroes 2', platform: 'Wii', server: 'moh2', status: 'routed' },
-  { name: 'Mario Kart Wii', platform: 'Wii', server: 'wiimmfi', status: 'routed', note: "Needs Wiimmfi's patch" },
-  { name: 'Rock Band 3', platform: 'Wii', server: 'gocentral', status: 'routed' },
-  { name: 'Flipnote Studio', platform: 'DSiWare', server: 'sudomemo', status: 'routed' },
+  { name: 'And-Kensaku', platform: 'Wii', server: 'yawfc', status: 'working', note: 'English quiz update', regions: ['Japan'], ids: ['RK3'] },
+  { name: 'Animal Crossing: Wild World', platform: 'DS', server: 'yawfc', status: 'working', note: "Nintendo's letters", regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: ['ADM'] },
+  { name: 'Blast Works: Build, Trade, Destroy', platform: 'Wii', server: 'yawfc', status: 'unconfirmed', note: 'Edit-data depot', regions: ['Europe', 'USA'], ids: ['RBR'] },
+  { name: 'Boom Blox Bash Party', platform: 'Wii', server: 'yawfc', status: 'unconfirmed', note: 'Level sharing', regions: ['Europe', 'USA'], ids: ['RYB'] },
+  { name: 'Fishing Resort', platform: 'Wii', server: 'yawfc', status: 'unconfirmed', note: 'Bonus fish', regions: ['Japan', 'USA'], ids: ['SFV', 'S22'] },
+  { name: 'Guinness World Records: The Video Game', platform: 'DS', server: 'yawfc', status: 'working', note: 'Online record boards', regions: ['Europe', 'USA'], ids: ['CGN'] },
+  { name: 'Guinness World Records: The Video Game', platform: 'Wii', server: 'yawfc', status: 'working', note: 'Online record boards', regions: ['Europe', 'USA'], ids: ['RG5'] },
+  { name: 'Jam with the Band', platform: 'DS', server: 'yawfc', status: 'working', note: 'European version, needs a patch', regions: ['Europe'], ids: ['UXB'] },
+  { name: 'Mario vs. Donkey Kong: March of the Minis', platform: 'DS', server: 'yawfc', status: 'working', note: 'Level sharing', regions: ['Europe', 'Japan', 'USA'], ids: ['AMQ'] },
+  { name: 'Mario vs. Donkey Kong: Mini-Land Mayhem!', platform: 'DS', server: 'yawfc', status: 'working', note: 'Level sharing', regions: ['Europe', 'Japan', 'USA'], ids: ['V9A', 'V2G'] },
+  { name: 'Mario vs. Donkey Kong: Minis March Again!', platform: 'DSiWare', server: 'yawfc', status: 'working', note: 'Level sharing', regions: ['Europe', 'USA'], ids: ['KDM'] },
+  { name: 'Metal Torrent', platform: 'DSiWare', server: 'yawfc', status: 'working', note: 'Rankings and replays, needs a NoSSL patch', regions: ['Europe', 'USA'], ids: ['K59'] },
+  { name: 'MotoHeroz', platform: 'WiiWare', server: 'yawfc', status: 'working', note: 'Events, leaderboards and ghosts', regions: ['Europe', 'USA'], ids: ['WAJ'] },
+  { name: 'Personal Trainer: Cooking', platform: 'DS', server: 'yawfc', status: 'working', note: 'Popular dish ranking, Japanese version only', regions: ['Japan'], ids: ['CNV'] },
+  { name: 'Personal Trainer: Walking', platform: 'DS', server: 'yawfc', status: 'working', note: 'Rankings and the journey to Neptune', regions: ['Europe', 'Japan', 'USA'], ids: ['IMW'] },
+  { name: 'Petz: Dogz Talent Show, Hamsterz Superstars and Nursery', platform: 'DS', server: 'yawfc', status: 'partial', note: "Connects, but the features tied to the Petz website don't work yet", regions: ['Europe', 'USA'], ids: ['BDZ', 'BHZ', 'BNR'] },
+  { name: 'Pokémon Mystery Dungeon: Adventure Squad', platform: 'WiiWare', server: 'pokewii', status: 'unconfirmed', note: 'Radiant, Wildfire and Tempest', regions: ['Japan'], ids: ['WPA', 'WPF', 'WPH'] },
+  { name: 'Rabbids Channel', platform: 'Wii', server: 'yawfc', status: 'unconfirmed', regions: ['Europe', 'Japan', 'USA'], ids: ['RGW'] },
+  { name: 'Raving Rabbids: Travel in Time', platform: 'Wii', server: 'yawfc', status: 'unconfirmed', note: 'Login only for now', regions: ['Europe', 'Japan', 'USA'], ids: ['SR4'] },
+  { name: 'Spectrobes: Origins', platform: 'Wii', server: 'yawfc', status: 'working', regions: ['Europe', 'Japan', 'USA'], ids: ['RXX'] },
+  { name: 'Style Savvy', platform: 'DS', server: 'yawfc', status: 'working', note: 'Online shop sharing', regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: ['AZL'] },
+  { name: 'TV Show King 2', platform: 'WiiWare', server: 'yawfc', status: 'working', note: 'Custom question packs, needs a patched WAD', regions: ['Europe', 'USA'], ids: ['WTK'] },
+  { name: 'WarioWare: D.I.Y.', platform: 'DS', server: 'diyfi', status: 'unconfirmed', regions: ['Europe', 'Japan', 'USA'], ids: ['UOR'] },
+  { name: 'WarioWare: D.I.Y. Showcase', platform: 'WiiWare', server: 'diyfi', status: 'unconfirmed', note: 'Downloads', regions: ['Europe', 'Japan', 'USA'], ids: ['WA4'] },
+  { name: 'Grand Theft Auto: Chinatown Wars', platform: 'DS', server: 'altwfc', status: 'unconfirmed', regions: ['Europe', 'Japan', 'USA'], ids: ['YGX'] },
+  { name: 'Jump Ultimate Stars', platform: 'DS', server: 'altwfc', status: 'unconfirmed', regions: ['Japan'], ids: ['AJU'] },
+  { name: 'Mega Man Star Force', platform: 'DS', server: 'altwfc', status: 'unconfirmed', note: 'Pegasus, Leo and Dragon', regions: ['Europe', 'Japan', 'USA'], ids: ['A6A', 'A6B', 'A6C'] },
+  { name: 'Mega Man Star Force 2', platform: 'DS', server: 'altwfc', status: 'unconfirmed', note: 'Zerker x Ninja and Zerker x Saurian', regions: ['Europe', 'Japan', 'USA'], ids: ['YRV', 'YRW'] },
+  { name: 'Ultimate Mortal Kombat', platform: 'DS', server: 'wiilink', status: 'unconfirmed', regions: ['Europe', 'USA'], ids: ['YUT'] },
+  { name: 'Pokémon Mystery Dungeon: Explorers of Time and Darkness', platform: 'DS', server: 'reeos', status: 'unconfirmed', regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: ['YFY', 'YFT'] },
+  { name: 'Pokémon Mystery Dungeon: Explorers of Sky', platform: 'DS', server: 'reeos', status: 'unconfirmed', regions: ['Europe', 'Japan', 'USA'], ids: ['C2S'] },
+  { name: 'Call of Duty: World at War', platform: 'Wii', server: 'codwii', status: 'unconfirmed', regions: ['Europe', 'Korea', 'USA'], ids: ['RVY'] },
+  { name: 'Call of Duty: Modern Warfare: Reflex Edition', platform: 'Wii', server: 'codwii', status: 'unconfirmed', regions: ['Europe', 'USA'], ids: ['RJA'] },
+  { name: 'Call of Duty: Black Ops', platform: 'Wii', server: 'codn', status: 'unconfirmed', note: "Needs the revival's patch, works with any DNS", regions: ['Europe', 'USA'], ids: ['SC7'] },
+  { name: 'Call of Duty: Modern Warfare 3', platform: 'Wii', server: 'codw', status: 'unconfirmed', note: "Needs the revival's patch, works with any DNS", regions: ['Europe', 'USA'], ids: ['SM8'] },
+  { name: 'GoldenEye 007', platform: 'Wii', server: 'ge007', status: 'unconfirmed', note: "Needs the revival's patch, works with any DNS", regions: ['Europe', 'Japan', 'USA'], ids: ['SJB'] },
+  { name: 'Monster Hunter Tri', platform: 'Wii', server: 'mh3sp', status: 'unconfirmed', note: "Needs the revival's patch, works with any DNS", regions: ['Europe', 'Japan', 'USA'], ids: ['RMH'] },
+  { name: 'Medal of Honor Heroes 2', platform: 'Wii', server: 'moh2', status: 'unconfirmed', regions: ['Europe', 'Japan', 'USA'], ids: ['RM2'] },
+  { name: 'Mario Kart Wii', platform: 'Wii', server: 'wiimmfi', status: 'unconfirmed', note: "Needs Wiimmfi's patch", regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: ['RMC'] },
+  { name: 'Rock Band 3', platform: 'Wii', server: 'gocentral', status: 'unconfirmed', regions: ['Europe', 'USA'], ids: ['SZB'] },
+  { name: 'Flipnote Studio', platform: 'DSiWare', server: 'sudomemo', status: 'unconfirmed', regions: ['Europe', 'USA'], ids: ['KGU'] },
 ].sort((a, b) => a.name.localeCompare(b.name));
 
-export const statusLabel = { working: 'Working', partial: 'Partial', untested: 'Untested', routed: 'Routed' };
+// green, orange, yellow and red
+export const statusLabel = { working: 'Working', partial: 'Partial', unconfirmed: 'Unconfirmed', broken: 'Not working' };
+
+// The region names GameTDB uses in its game titles, in alphabetical order.
+export const regionNames = ['Europe', 'Japan', 'Korea', 'USA'];
+
+// The platform filter: a WiiWare title counts as Wii and a DSiWare title as DSi; Mix is a game that is on both a DS and a Wii.
+export const platformGroups = [['wii', 'Wii'], ['ds', 'DS'], ['dsi', 'DSi'], ['mix', 'Mix']];
+export function platformGroupOf(platform) {
+  if (platform === 'Mix') return 'mix';
+  if (platform === 'DSiWare' || platform === 'DSi') return 'dsi';
+  if (platform === 'DS') return 'ds';
+  return 'wii';
+}

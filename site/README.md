@@ -2,6 +2,14 @@
 
 The YAWFC website, built with Astro. The compatibility table comes from `src/data/games.js`: games YAWFC serves
 itself (the table in the repository README) and games routed to other revivals (`<gameRoutes>` in the live `config.xml`).
+Each game there lists its GameTDB `regions` (Europe, Japan, Korea, USA) and the `ids` (three-character ID prefixes) it uses.
+
+The Wiimmfi games are in `src/data/wiimmfi-games.js`, which `tools/gen_site_games.py` writes from a saved copy of
+https://wiimmfi.de/game and GameTDB's `wiitdb.xml` and `dstdb.xml` (https://www.gametdb.com/wiitdb.zip and `dstdb.zip`).
+It drops the IDs GameTDB does not have (regions a game never came out in) and the games already in `games.js`, and
+shows Wiimmfi's "Testing" as "Unconfirmed". Run it from the repository root:
+
+    python3 tools/gen_site_games.py --wiimmfi wiimmfi.html --wiitdb wiitdb.xml --dstdb dstdb.xml
 
     npm install
     npm run build      # writes dist/
