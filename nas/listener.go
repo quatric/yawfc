@@ -121,6 +121,15 @@ func (l *tlsListener) acceptLoop() {
 				}
 				return
 			}
+			// A client pinned to another revival (a Wiimmfi-patched game expects Wiimmfi's own certificate) gets its
+			// TLS connection passed through untouched, as its GameSpy connections are.
+			if pin := common.ClientUpstream(common.HostOf(pc.RemoteAddr().String())); pin != "" {
+				if up := common.UpstreamFor(pin, "naswii.nintendowifi.net"); up != "" {
+					logging.Info("NAS-TLS:"+pc.RemoteAddr().String(), "Forwarding TLS to", aurora.Cyan(up))
+					common.PipeTCP(pc, net.JoinHostPort(up, "443"))
+					return
+				}
+			}
 			tlsConn := tlsConnection{
 				Conn: pc,
 			}

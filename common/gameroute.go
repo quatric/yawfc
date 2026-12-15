@@ -118,6 +118,24 @@ func fallbackPin(fallbackDNS string, localGames []string, gamecd string) string 
 	return dnsPin + fallbackDNS
 }
 
+// WiimmfiHostPin is the pin for a client that asks for one of Wiimmfi's own names (a Wiimmfi-patched game: the CA
+// download at ca.nas.wiimmfi.de, then HTTPS and GameSpy hosts under wiimmfi.de), or "" for any other host or when no
+// fallback DNS is configured. Such a client is talking to Wiimmfi, so everything it does follows it there.
+func WiimmfiHostPin(host string) string {
+	return wiimmfiHostPin(GetConfig().FallbackDNS, host)
+}
+
+func wiimmfiHostPin(fallbackDNS, host string) string {
+	host = strings.ToLower(host)
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	if fallbackDNS == "" || (host != "wiimmfi.de" && !strings.HasSuffix(host, ".wiimmfi.de")) {
+		return ""
+	}
+	return dnsPin + fallbackDNS
+}
+
 // SetClientUpstream pins (or with upstream "" unpins) a client IP to an upstream server.
 func SetClientUpstream(ip, upstream string) {
 	routedMu.Lock()
