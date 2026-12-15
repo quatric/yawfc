@@ -97,8 +97,10 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			if errors.Is(err, errNeedsPatcher) {
-				// The game isn't patched for the upstream, so this server answers its NAS login instead. The client stays
-				// pinned to the upstream, so its other connections (GameSpy, SAKE, ...) are still forwarded there.
+				// The game isn't patched for the upstream, so this server answers its NAS login instead. The token it issues
+				// means nothing to the upstream's GameSpy servers (error 61010), so the client is unpinned and all its other
+				// connections (GPCM, matchmaking, SAKE, ...) are served here too.
+				common.SetClientUpstream(ip, "")
 				logging.Notice(getModuleName(r), "Upstream", aurora.Cyan(upstream), "wants the game patched; answering", aurora.Cyan(r.URL.Path), "here")
 				r.Body = io.NopCloser(bytes.NewReader(nasBody))
 				r.ContentLength = int64(len(nasBody))
