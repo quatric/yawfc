@@ -159,6 +159,8 @@
           <route gamecd="RJA" dns="67.222.156.250" />
           <!-- Rock Band 3 (GoCentral) -->
           <route gamecd="SZB" dns="45.33.44.103" />
+          <!-- Medal of Honor Heroes 2 (RM2*) -->
+          <route gamecd="RM2" upstream="51.254.141.170" />
           <!-- Call of Duty: Black Ops (codn.live) and Modern Warfare 3 (codw.online) have their own revivals that need no
                DNS and no route here -->
      </gameRoutes>
