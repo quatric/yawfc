@@ -23,7 +23,7 @@ Currently this covers the online modes of:
 | Metal Torrent | DSiWare | Online ranking, replays | ✅ Tested, working |
 | MotoHeroz | WiiWare | Online events, leaderboards and ghosts | ✅ Tested, working (only the tracks listed in `moto/events.go` are used for events; the others freeze the game) |
 | Petz: Dogz Talent Show, Hamsterz Superstars, Nursery | DS | Sake tables for the `petz09ds` game (pet status, pictures, unlock bitmask) | ⚠️ Connects, but the features that tie into the Petz website don't work yet; not confirmed to be set up right |
-| Personal Trainer: Cooking | DS | Web gamestats (`sekainodokods`), served here once `CNV` is in `<localGames>` | ⚠️ Routed here, not tested on a console |
+| Personal Trainer: Cooking | DS | The Wi-Fi popular dish ranking (web gamestats), built from the dishes players upload | ✅ Tested, working (Japanese version only, "Sekai no Gohan - Shaberu! DS Oryouri Navi"; the game has no online features in other regions) |
 | Personal Trainer: Walking | DS | Online ranking and the everyone's-steps journey to Neptune (web gamestats) | ✅ Tested, working (journey totals not yet tested on a console) |
 | Pokémon Mystery Dungeon: Adventure Squad | WiiWare | Game services served by [`pmdungeon/`](pmdungeon/), a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0) | ✅ Tested, working |
 | Rabbids Channel | Wii | Through Ubisoft's Quazal Rendez-Vous ([`rv/`](rv/)) | ⚠️ Implemented, not tested on a console |
