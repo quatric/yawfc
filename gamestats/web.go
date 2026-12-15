@@ -269,6 +269,11 @@ func handleRanking(game *common.GameInfo, subPath string, query url.Values) ([]b
 		if !ok {
 			return nil, false
 		}
+		// Personal Trainer: Cooking's "Wi-Fi popular dish ranking" is data the original server computed; the
+		// nearby-mode answer would be one empty row of the player's own, which the game rejects.
+		if game.Name == "sekainodokods" && req.category == cookingDishRankingCategory {
+			return packRankingRows(req.mode, 0, nil), true
+		}
 		q := parseGetMode(req.extra)
 		q.Pid, q.Region, q.Category, q.Mode = req.pid, req.region, req.category, req.mode
 		total, rows, err := db.GetRanking(game.Name, q)
