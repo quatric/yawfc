@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"wwfc/common"
@@ -67,6 +68,12 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 			p.SetURL(&url.URL{Scheme: "http", Host: upstream})
 			p.Out.Host = p.In.Host // the upstream serves the same Nintendo hostnames
 		},
+		ModifyResponse: func(resp *http.Response) error {
+			if r.URL.Path == "/ac" || r.URL.Path == "/pr" {
+				logRoutedLogin(r, resp)
+			}
+			return nil
+		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			logging.Error(getModuleName(r), "Upstream", aurora.Cyan(upstream), "error:", err)
 			replyHTTPError(w, http.StatusBadGateway, "502 Bad Gateway")
@@ -74,6 +81,34 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 	}
 	proxy.ServeHTTP(w, r)
 	return true
+}
+
+// logRoutedLogin records what a forwarded NAS login looked like and how the upstream answered, for finding out why an
+// upstream rejects a client. It logs header names and values, the form's field names, and the reply's status and
+// return code, but never the field values (identifiers, tokens).
+func logRoutedLogin(r *http.Request, resp *http.Response) {
+	var hdr []string
+	for k, v := range r.Header {
+		hdr = append(hdr, k+"="+strings.Join(v, ","))
+	}
+	sort.Strings(hdr)
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	resp.Body = io.NopCloser(bytes.NewReader(body))
+	var fields []string
+	if form, err := url.ParseQuery(string(body)); err == nil {
+		for k := range form {
+			fields = append(fields, k)
+		}
+		sort.Strings(fields)
+	}
+	rc := ""
+	if form, err := url.ParseQuery(string(body)); err == nil {
+		if b, err := common.Base64DwcEncoding.DecodeString(form.Get("returncd")); err == nil {
+			rc = string(b)
+		}
+	}
+	logging.Info(getModuleName(r), "Forwarded login:", r.Method, r.Proto, "headers", strings.Join(hdr, " | "),
+		"-> reply", resp.Status, "returncd", rc, "fields", strings.Join(fields, ","), "reply headers", resp.Header)
 }
 
 // proxiedConn reads through r (which may hold bytes peeked past a PROXY header) and reports the
