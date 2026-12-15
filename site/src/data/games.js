@@ -14,6 +14,8 @@ export const servers = {
   gocentral: 'GoCentral',
   mh3sp: 'MH3SP',
   ge007: 'GoldenEye Wii',
+  wiimmfi: 'Wiimmfi',
+  moh2: 'MoH Heroes 2 server',
 };
 
 export const serverLinks = {
@@ -24,7 +26,7 @@ export const serverLinks = {
   wiilink: 'https://wfc.wiilink24.com/',
   pokewii: 'https://rescue.pokewii.net/',
   reeos: 'http://wfc.skytemple.org/', // the site does not answer over HTTPS
-  wiimmfi: 'https://wiimmfi.de/', // no game is routed to Wiimmfi yet; used once its games are listed
+  wiimmfi: 'https://wiimmfi.de/',
 };
 
 export const games = [
@@ -63,6 +65,8 @@ export const games = [
   { name: 'Call of Duty: Modern Warfare 3', platform: 'Wii', server: 'codw', status: 'routed', note: "Needs the revival's patch, works with any DNS" },
   { name: 'GoldenEye 007', platform: 'Wii', server: 'ge007', status: 'routed', note: "Needs the revival's patch, works with any DNS" },
   { name: 'Monster Hunter Tri', platform: 'Wii', server: 'mh3sp', status: 'routed', note: "Needs the revival's patch, works with any DNS" },
+  { name: 'Medal of Honor Heroes 2', platform: 'Wii', server: 'moh2', status: 'routed' },
+  { name: 'Mario Kart Wii', platform: 'Wii', server: 'wiimmfi', status: 'routed', note: "Needs Wiimmfi's patch" },
   { name: 'Rock Band 3', platform: 'Wii', server: 'gocentral', status: 'routed' },
   { name: 'Flipnote Studio', platform: 'DSiWare', server: 'sudomemo', status: 'routed' },
 ].sort((a, b) => a.name.localeCompare(b.name));
