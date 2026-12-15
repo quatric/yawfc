@@ -146,6 +146,16 @@
           </discord>
      </eventReporting>
 
+     <!-- Error and panic reporting to Sentry (https://sentry.io). Off while the DSN is empty. The WWFC_SENTRY_DSN
+          environment variable overrides it, so the DSN need not be kept in this file.
+          Panics in either process are always sent; captureErrors also sends every error-level log line, with
+          IP addresses and profile/session numbers replaced, and the same line at most once every five minutes. -->
+     <sentry>
+          <dsn></dsn>
+          <environment>production</environment>
+          <captureErrors>true</captureErrors>
+     </sentry>
+
      <!-- Games served by another revival. A NAS request whose game code starts with gamecd is
           forwarded to upstream, and that client's other HTTP/GameSpy TCP traffic follows it for
           30 minutes. Example: WarioWare: D.I.Y. (UOR*) to DIY-Fi. -->

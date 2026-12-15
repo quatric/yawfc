@@ -81,6 +81,9 @@ func connectAndLogEvent(eventType string) {
 
 // backendMain starts all the servers and creates an RPC server to communicate with the frontend
 func backendMain(noSignal, noReload bool) {
+	defer config.Sentry.Init("backend")()
+	defer logging.ReportPanic()
+
 	config.RegisterWebhooks()
 
 	err := os.Mkdir("state", 0755)
@@ -121,6 +124,7 @@ func backendMain(noSignal, noReload bool) {
 	for _, action := range actions {
 		go func(ac func(bool)) {
 			defer wg.Done()
+			defer logging.ReportPanic()
 			ac(reload)
 		}(action)
 	}
@@ -236,6 +240,7 @@ func (r *RPCPacket) ClientUpstream(ip string, upstream *string) error {
 
 func (r *RPCPacket) Shutdown(stateUuid string, _ *struct{}) error {
 	if stateUuid == "" {
+		logging.FlushSentry()
 		os.Exit(0)
 		return nil
 	}
@@ -269,6 +274,7 @@ func (r *RPCPacket) Shutdown(stateUuid string, _ *struct{}) error {
 
 	connectAndLogEvent("backend_stopped")
 
+	logging.FlushSentry()
 	os.Exit(0)
 	return nil
 }
@@ -303,6 +309,9 @@ var (
 
 // frontendMain starts the backend process and communicates with it using RPC
 func frontendMain(noSignal, noBackend bool) {
+	defer config.Sentry.Init("frontend")()
+	defer logging.ReportPanic()
+
 	rpcWaiting.Store(false)
 
 	integrated = !noBackend
@@ -550,6 +559,7 @@ func handleConnection(server serverInfo, conn net.Conn, index uint64) {
 		if err != nil {
 			logging.Error("FRONTEND", "Failed to forward packet to backend:", err)
 			if err == rpc.ErrShutdown {
+				logging.FlushSentry()
 				os.Exit(1)
 			}
 			break
@@ -573,6 +583,7 @@ func handleConnection(server serverInfo, conn net.Conn, index uint64) {
 	if err != nil {
 		logging.Error("FRONTEND", "Failed to forward close connection to backend:", err)
 		if err == rpc.ErrShutdown {
+			logging.FlushSentry()
 			os.Exit(1)
 		}
 	}

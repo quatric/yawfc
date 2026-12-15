@@ -113,6 +113,15 @@ You will need:
    what the game does with `token` (it looks like the NAS auth token) are not decoded: the server stores and returns them
    verbatim, and does not check the token.
 
+## Error reporting (Sentry)
+Set `<sentry><dsn>` in `config.xml` (or the `WWFC_SENTRY_DSN` environment variable, which wins) to send panics and errors to
+[Sentry](https://sentry.io). It is off while there is no DSN. The frontend and the backend each report on their own, tagged
+`process`. Every error-level log line is also sent (turn that off with `<captureErrors>false</captureErrors>`), tagged `module`,
+with IP addresses and long numbers (profile and session IDs) replaced by `<ip>` and `<n>` so a line groups into one issue, and the same
+line is sent at most once every five minutes. Client addresses, headers and cookies are never attached (`SendDefaultPII` is off).
+A panic in a backend server goroutine or in either `main` is sent before the process exits; panics inside HTTP handlers are caught by
+`net/http` and only logged. `pmdungeon/` is a separate program with its own `PMD_SENTRY_DSN`.
+
 ## License
 AGPL-3.0, the same as the upstream WiiLink WFC server. See `LICENSE`.
 `pmdungeon/` is GPL-3.0 (by irdkwia); see `pmdungeon/LICENSE`. `boomblox/` is GPL-3.0 (port of geigerowl's bbxserver); see `boomblox/LICENSE`.

@@ -62,7 +62,8 @@ func Notice(module string, arguments ...any) {
 }
 
 func Error(module string, arguments ...any) {
-	if logLevel < 2 {
+	// Sentry hears about an error whatever the log level, which only decides what is printed.
+	if logLevel < 2 && !sentryOn.Load() {
 		return
 	}
 
@@ -70,6 +71,13 @@ func Error(module string, arguments ...any) {
 	for _, argument := range arguments {
 		finalStr += fmt.Sprint(argument)
 		finalStr += " "
+	}
+
+	if module != "SENTRY" {
+		captureError(module, finalStr)
+	}
+	if logLevel < 2 {
+		return
 	}
 
 	log.Printf(aurora.BrightRed("E[%s]").String()+": %s", module, finalStr)

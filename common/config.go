@@ -75,6 +75,8 @@ type Config struct {
 	DNSGames []string `xml:"dnsGames>game"`
 
 	EventReporting EventReportingConfig `xml:"eventReporting"`
+	// Error and panic reporting to Sentry; off unless a DSN is set (or WWFC_SENTRY_DSN is in the environment).
+	Sentry logging.SentryConfig `xml:"sentry"`
 
 	// Quazal Rendez-Vous for Ubisoft's Rabbids Channel; off unless Host is set.
 	Rendezvous RendezvousConfig `xml:"rendezvous"`
