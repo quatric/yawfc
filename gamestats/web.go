@@ -269,10 +269,14 @@ func handleRanking(game *common.GameInfo, subPath string, query url.Values) ([]b
 		if !ok {
 			return nil, false
 		}
-		// Personal Trainer: Cooking's "Wi-Fi popular dish ranking" is data the original server computed; the
-		// nearby-mode answer would be one empty row of the player's own, which the game rejects.
+		// Personal Trainer: Cooking's "Wi-Fi popular dish ranking" is three lists the original server computed (cooking.go).
 		if game.Name == "sekainodokods" && req.category == cookingDishRankingCategory {
-			return packRankingRows(req.mode, 0, nil), true
+			rows, err := cookingRankingRows(req.region)
+			if err != nil {
+				logging.Error("GSTATS", "Failed to compute the dish ranking:", err)
+				return nil, false
+			}
+			return packRankingRows(req.mode, uint32(len(rows)), rows), true
 		}
 		q := parseGetMode(req.extra)
 		q.Pid, q.Region, q.Category, q.Mode = req.pid, req.region, req.category, req.mode
