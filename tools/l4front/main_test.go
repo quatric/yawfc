@@ -93,6 +93,12 @@ func TestHTTPRouting(t *testing.T) {
 	wait(t, nasGot)
 	c.Close()
 
+	// the Mario Kart Channel's revived host (mkc.rc24.xyz, its own server is gone) is one of ours
+	c, _ = net.Dial("tcp", front)
+	io.WriteString(c, "GET / HTTP/1.1\r\nHost: mkc.rc24.xyz\r\n\r\n")
+	wait(t, nasGot)
+	c.Close()
+
 	// duplicate Host with an unknown name is still DWC-style
 	c, _ = net.Dial("tcp", front)
 	io.WriteString(c, "GET / HTTP/1.1\r\nHost: a\r\nHost: a\r\n\r\n")
@@ -114,6 +120,13 @@ func TestHTTPRouting(t *testing.T) {
 	io.WriteString(c, "GET / HTTP/1.1\r\nHost: nintendowifi.net.evil.com\r\n\r\n")
 	if got := wait(t, webGot); !strings.HasPrefix(got, "PROXY ") {
 		t.Errorf("lookalike host leaked to NAS: %q", got)
+	}
+	c.Close()
+
+	c, _ = net.Dial("tcp", front)
+	io.WriteString(c, "GET / HTTP/1.1\r\nHost: evilmkc.rc24.xyz\r\n\r\n")
+	if got := wait(t, webGot); !strings.HasPrefix(got, "PROXY ") {
+		t.Errorf("lookalike mkc host leaked to NAS: %q", got)
 	}
 	c.Close()
 }

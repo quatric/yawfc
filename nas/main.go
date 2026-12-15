@@ -51,6 +51,7 @@ var hostMuxes = map[*regexp.Regexp]http.Handler{
 	regexp.MustCompile(`^gold\.gameloft\.com(:\d+)?$`):            http.HandlerFunc(gameloft.Handler),
 	regexp.MustCompile(`^blastworksdepot\.com(:\d+)?$`):           http.HandlerFunc(blastworks.Handler),
 	regexp.MustCompile(`^onlineconfigservice\.ubi\.com(:\d+)?$`):  http.HandlerFunc(rv.HandleOnlineConfig),
+	regexp.MustCompile(`^mkc\.rc24\.xyz(:\d+)?$`):                 http.HandlerFunc(handleMarioKartChannel),
 	regexp.MustCompile(`(\.|^)gamestats2?\.(gs\.|gamespy\.com$)`): gamestatsMux,
 	regexp.MustCompile(`(\.|^)sake\.(gs\.|gamespy\.com$)`):        sakeMux,
 	regexp.MustCompile(`(\.|^)race\.(gs\.|gamespy\.com$)`):        raceMux,
