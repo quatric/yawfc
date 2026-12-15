@@ -1,11 +1,15 @@
 package nas
 
 import (
+	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"wwfc/common"
 )
@@ -31,24 +35,120 @@ func TestRewriteRMCHost(t *testing.T) {
 	}
 }
 
-// The client's TLS connection follows the host it logged in to; an RMC login must keep recording the Nintendo name
-// (a wiimmfi.de name makes the TLS get piped to Wiimmfi, which refuses a Wii's SSLv3 hello with error 20100).
-func TestRMCLoginNotesOriginalHost(t *testing.T) {
-	// GetConfig reads config.xml from the working directory; give it an empty one (no routes, no fallback DNS).
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "config.xml"), []byte("<config></config>"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	t.Chdir(dir)
-	body := "gamecd=" + common.Base64DwcEncoding.EncodeToString([]byte("RMCJ"))
+var (
+	testUpstream     atomic.Value // http.HandlerFunc answering as the routed-to server
+	testUpstreamAddr string
+	testConfigOnce   sync.Once
+)
+
+// useUpstream routes RMC* and UOR* games to a local test server answering with h. GetConfig reads config.xml from the
+// working directory once per process, so the first caller writes it.
+func useUpstream(t *testing.T, h http.HandlerFunc) string {
+	t.Helper()
+	testUpstream.Store(h)
+	testConfigOnce.Do(func() {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			testUpstream.Load().(http.HandlerFunc)(w, r)
+		}))
+		testUpstreamAddr = srv.Listener.Addr().String() // lives as long as the test binary
+		cfg := fmt.Sprintf(`<config><gameRoutes><route gamecd="RMC" upstream=%q/><route gamecd="UOR" upstream=%q/></gameRoutes></config>`,
+			testUpstreamAddr, testUpstreamAddr)
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "config.xml"), []byte(cfg), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		t.Chdir(dir)
+		common.GetConfig() // load it while the file is there
+	})
+	return testUpstreamAddr
+}
+
+func nasLogin(ip, gamecd string) (*http.Request, string) {
+	body := "gamecd=" + common.Base64DwcEncoding.EncodeToString([]byte(gamecd)) + "&unitcd=MQ**"
 	r := httptest.NewRequest(http.MethodPost, "http://naswii.nintendowifi.net/ac", strings.NewReader(body))
-	r.RemoteAddr = "203.0.113.50:4000"
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	r.RemoteAddr = ip + ":4000"
 	r.Host = "naswii.nintendowifi.net"
-	forwardRoutedGame(httptest.NewRecorder(), r)
+	return r, body
+}
+
+func noLocalNAS(t *testing.T) {
+	t.Helper()
+	old := serveLocalNAS
+	serveLocalNAS = func(w http.ResponseWriter, r *http.Request) { t.Error("login answered locally, want forwarded") }
+	t.Cleanup(func() { serveLocalNAS = old })
+}
+
+// The Host goes upstream as naswii.wiimmfi.de, but the client's TLS connection follows the host it really logged in to:
+// a wiimmfi.de name makes that TLS get piped to Wiimmfi, which refuses a Wii's SSLv3 hello (error 20100).
+func TestRMCLoginForwardedWithRewrittenHost(t *testing.T) {
+	var sawHost string
+	addr := useUpstream(t, func(w http.ResponseWriter, r *http.Request) {
+		sawHost = r.Host
+		_, _ = io.WriteString(w, "upstream says hi")
+	})
+	noLocalNAS(t)
+	r, _ := nasLogin("203.0.113.50", "RMCJ")
+	rec := httptest.NewRecorder()
+	if !forwardRoutedGame(rec, r) {
+		t.Fatal("login not forwarded")
+	}
+	if rec.Code != 200 || rec.Body.String() != "upstream says hi" {
+		t.Errorf("reply = %d %q", rec.Code, rec.Body.String())
+	}
+	if sawHost != "naswii.wiimmfi.de" {
+		t.Errorf("upstream saw Host %q, want naswii.wiimmfi.de", sawHost)
+	}
 	if got := common.ClientHost("203.0.113.50"); got != "naswii.nintendowifi.net" {
 		t.Errorf("recorded login host = %q, want naswii.nintendowifi.net", got)
 	}
-	if r.Host != "naswii.wiimmfi.de" {
-		t.Errorf("request Host = %q, want naswii.wiimmfi.de", r.Host)
+	if got := common.ClientUpstream("203.0.113.50"); got != addr {
+		t.Errorf("client pinned to %q, want %q", got, addr)
+	}
+}
+
+// When the upstream answers 904 (the game isn't patched for it) an RMC login is answered here instead, with the
+// client's own request, and the client stays pinned so its other connections still go to the upstream.
+func TestRMCLoginAnsweredLocallyWhenUpstreamWantsPatcher(t *testing.T) {
+	addr := useUpstream(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(904)
+		_, _ = io.WriteString(w, "You have to update your game with the new patcher.")
+	})
+	old := serveLocalNAS
+	t.Cleanup(func() { serveLocalNAS = old })
+	var localBody, localHost string
+	serveLocalNAS = func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		localBody, localHost = string(b), r.Host
+		_, _ = io.WriteString(w, "local login")
+	}
+	r, body := nasLogin("203.0.113.51", "RMCE")
+	rec := httptest.NewRecorder()
+	if !forwardRoutedGame(rec, r) {
+		t.Fatal("request not handled")
+	}
+	if rec.Code != 200 || rec.Body.String() != "local login" {
+		t.Errorf("reply = %d %q, want the local handler's", rec.Code, rec.Body.String())
+	}
+	if localBody != body {
+		t.Errorf("local handler got body %q, want %q", localBody, body)
+	}
+	if localHost != "naswii.nintendowifi.net" {
+		t.Errorf("local handler got Host %q, want the client's own", localHost)
+	}
+	if got := common.ClientUpstream("203.0.113.51"); got != addr {
+		t.Errorf("client pinned to %q, want %q", got, addr)
+	}
+}
+
+// Only RMC falls back; another routed game's 904 reaches the client as it is.
+func TestOtherGame904NotAnsweredLocally(t *testing.T) {
+	useUpstream(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(904) })
+	noLocalNAS(t)
+	r, _ := nasLogin("203.0.113.52", "UORE")
+	rec := httptest.NewRecorder()
+	forwardRoutedGame(rec, r)
+	if rec.Code != 904 {
+		t.Errorf("status = %d, want 904 passed through", rec.Code)
 	}
 }

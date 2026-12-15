@@ -3,6 +3,7 @@ package nas
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -22,6 +23,9 @@ import (
 func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 	ip := common.HostOf(r.RemoteAddr)
 	var upstream string
+	var nasBody []byte      // a NAS login's body, kept to replay it here if the upstream refuses it
+	origHost := r.Host      // as the client sent it, before rewriteRMCHost
+	localOnRefusal := false // answer the login here when the upstream says the game needs its patcher
 	if r.URL.Path == "/ac" || r.URL.Path == "/pr" {
 		// Every NAS request names its game, so re-decide (and re-pin the client) on each one.
 		body, err := io.ReadAll(io.LimitReader(r.Body, 64<<10))
@@ -29,6 +33,7 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 			return false
 		}
 		r.Body = io.NopCloser(bytes.NewReader(body))
+		nasBody = body
 		form, _ := url.ParseQuery(string(body))
 		gamecd, _ := common.Base64DwcEncoding.DecodeString(form.Get("gamecd"))
 		route := common.RouteForGameCode(string(gamecd))
@@ -40,6 +45,7 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		common.SetClientUpstream(ip, upstream)
 		common.NoteClientLoginHost(ip, r.Host) // the client's TLS follows the host it really asked for, so note it before the rewrite
 		rewriteRMCHost(r, string(gamecd))
+		localOnRefusal = strings.HasPrefix(string(gamecd), "RMC")
 		if route != nil && route.LocalNAS {
 			return false // the login is ours; the client's other connections still follow it to the upstream
 		}
@@ -83,10 +89,23 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		ModifyResponse: func(resp *http.Response) error {
 			if r.URL.Path == "/ac" || r.URL.Path == "/pr" {
 				logRoutedLogin(r, resp)
+				if localOnRefusal && resp.StatusCode == statusNeedsPatcher {
+					return errNeedsPatcher
+				}
 			}
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			if errors.Is(err, errNeedsPatcher) {
+				// The game isn't patched for the upstream, so this server answers its NAS login instead. The client stays
+				// pinned to the upstream, so its other connections (GameSpy, SAKE, ...) are still forwarded there.
+				logging.Notice(getModuleName(r), "Upstream", aurora.Cyan(upstream), "wants the game patched; answering", aurora.Cyan(r.URL.Path), "here")
+				r.Body = io.NopCloser(bytes.NewReader(nasBody))
+				r.ContentLength = int64(len(nasBody))
+				r.Host = origHost
+				serveLocalNAS(w, r)
+				return
+			}
 			logging.Error(getModuleName(r), "Upstream", aurora.Cyan(upstream), "error:", err)
 			replyHTTPError(w, http.StatusBadGateway, "502 Bad Gateway")
 		},
@@ -122,6 +141,15 @@ func logRoutedLogin(r *http.Request, resp *http.Response) {
 	logging.Info(getModuleName(r), "Forwarded login:", r.Method, r.Proto, "headers", strings.Join(hdr, " | "),
 		"-> reply", resp.Status, "returncd", rc, "fields", strings.Join(fields, ","), "reply headers", resp.Header)
 }
+
+// statusNeedsPatcher is the HTTP status Wiimmfi's NAS answers a login with ("You have to update your game with the new
+// patcher") when the game isn't patched for it.
+const statusNeedsPatcher = 904
+
+var errNeedsPatcher = errors.New("upstream refused the login: game not patched")
+
+// serveLocalNAS answers a NAS request here; a variable so tests can stand in for the real handlers.
+var serveLocalNAS = func(w http.ResponseWriter, r *http.Request) { authMux.ServeHTTP(w, r) }
 
 // rewriteRMCHost sets the Host of a Mario Kart Wii (RMC*) request from naswii.nintendowifi.net to
 // naswii.wiimmfi.de, keeping any port. Other games and hosts are left alone.
