@@ -216,14 +216,11 @@ func SetClientHost(ip, host string) {
 	clientHostMu.Unlock()
 }
 
-// NoteClientLoginHost records which host a client just logged in to: a Wiimmfi name for a Wiimmfi-patched game, nothing
-// for a DS or an unpatched game, so that a later login by another console behind the same address does not inherit it.
+// NoteClientLoginHost records the host a client just logged in to (a Wiimmfi-patched game: naswii.wiimmfi.de; a DS:
+// nas.nintendowifi.net), which is where its next TLS connection (it names no host at the TCP level) is going. A later
+// login by another console behind the same address replaces it.
 func NoteClientLoginHost(ip, host string) {
-	if isWiimmfiHost(host) {
-		SetClientHost(ip, host)
-	} else {
-		SetClientHost(ip, "")
-	}
+	SetClientHost(ip, host)
 }
 
 // TLSPassthroughHost returns the host whose server a pinned client's TLS connection is piped to untouched, or "" when

@@ -49,8 +49,16 @@ func TestTLSPassthroughHost(t *testing.T) {
 	if ClientHost("198.51.100.20") != "naswii.wiimmfi.de" {
 		t.Error("a Wiimmfi login did not record its host")
 	}
-	NoteClientLoginHost("198.51.100.20", "nas.nintendowifi.net:80")
-	if ClientHost("198.51.100.20") != "" {
-		t.Error("a login under another name did not clear the recorded host")
+	NoteClientLoginHost("198.51.100.20", "NAS.nintendowifi.net:80")
+	if ClientHost("198.51.100.20") != "nas.nintendowifi.net" {
+		t.Errorf("a DS login recorded %q", ClientHost("198.51.100.20"))
+	}
+	// a DS routed through Kaeru's DNS: its TLS goes to the NAS it logged in to, not the "naswii" default
+	if got := TLSPassthroughHost("dns=178.62.43.212", ClientHost("198.51.100.20"), "95.217.77.181"); got != "nas.nintendowifi.net" {
+		t.Errorf("DS routed by DNS: %q", got)
+	}
+	// ...while one handed to Wiimmfi keeps being terminated here
+	if got := TLSPassthroughHost("dns=95.217.77.181", ClientHost("198.51.100.20"), "95.217.77.181"); got != "" {
+		t.Errorf("DS handed to Wiimmfi: %q", got)
 	}
 }
