@@ -38,6 +38,19 @@ func gameAcceptsCookingBlob(b []byte) bool {
 	return true
 }
 
+// gameDishesOfCookingBlob ports ARM9 0x2002130: the game turns each of the first 313 words into the upload index
+// word-1 (0 becomes 0xFFFF, which is not a dish) and shows the dishes in that order.
+func gameDishesOfCookingBlob(b []byte) (uploadIndexes []int, ok bool) {
+	for i := 0; i < 313; i++ {
+		w := binary.LittleEndian.Uint16(b[6+2*i:])
+		if w == 0 {
+			return nil, false
+		}
+		uploadIndexes = append(uploadIndexes, int(w)-1)
+	}
+	return uploadIndexes, true
+}
+
 func TestCookingRankingBlobAcceptedByGame(t *testing.T) {
 	now := time.Date(2026, 12, 15, 1, 2, 3, 0, time.UTC)
 
@@ -45,8 +58,11 @@ func TestCookingRankingBlobAcceptedByGame(t *testing.T) {
 	if !gameAcceptsCookingBlob(empty) {
 		t.Errorf("empty ranking rejected: %x", empty[:16])
 	}
-	if binary.LittleEndian.Uint16(empty[6+2*5:]) != 5 {
-		t.Error("with no uploads the ranking is the game's default order")
+	if _, ok := gameDishesOfCookingBlob(empty); !ok {
+		t.Error("the game would show a non-dish in the ranking")
+	}
+	if binary.LittleEndian.Uint16(empty[6+2*5:]) != 6 {
+		t.Error("with no uploads the ranking is the upload order, as 1-based values")
 	}
 
 	up := func(dishes ...int) []byte {
@@ -60,8 +76,13 @@ func TestCookingRankingBlobAcceptedByGame(t *testing.T) {
 	if order[0] != 7 || order[1] != 0+3 || order[2] != 0 || order[3] != 313 {
 		t.Errorf("order starts %v, want 7 (3 players), 3 (2), 0 (1), 313 (1)", order[:5])
 	}
-	if b := cookingRankingBlob(order, now); !gameAcceptsCookingBlob(b) || binary.LittleEndian.Uint16(b) != 2026 {
+	b := cookingRankingBlob(order, now)
+	if !gameAcceptsCookingBlob(b) || binary.LittleEndian.Uint16(b) != 2026 {
 		t.Error("ranking from uploads rejected")
+	}
+	dishes, ok := gameDishesOfCookingBlob(b)
+	if !ok || dishes[0] != 7 || dishes[1] != 3 || dishes[2] != 0 || dishes[3] != 313 && dishes[3] != 1 {
+		t.Errorf("the game would show upload indexes %v first, want 7, 3, 0", dishes[:4])
 	}
 
 	bad := cookingRankingBlob(order, now)

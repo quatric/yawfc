@@ -13,8 +13,10 @@ import (
 //     pid is 1, 2 and 3 (the row's pid selects which of three lists it is); a missing or invalid row ends in the
 //     "servers that cannot obtain ranking data" screen.
 //   - Each row's data is a 634-byte record: three 16-bit words (year, month, day; month and day must not be 0), then
-//     314 16-bit words listing the dishes by popularity. The values are dish indexes 0 to 313, each used once (the
-//     game checks they are distinct and at most 314; its default, empty ranking is 0, 1, 2 ... 313).
+//     314 16-bit words listing the dishes by popularity. The game checks they are distinct and at most 314. Each is a
+//     1-based index into the upload's 314 bytes: the game subtracts 1 and looks it up in its dish table (ARM9
+//     0x2002130), and a 0 becomes 0xFFFF, which matches a table entry for an excluded dish. A 0 inside the top five
+//     hung the Top 5 screen, so every value is 1 to 314.
 const (
 	cookingDishRankingCategory = 2
 	cookingUploadCategory      = 1
@@ -23,7 +25,7 @@ const (
 	cookingLists               = 3
 )
 
-// cookingRankingOrder lists the dish indexes, most popular first (the number of players whose upload has the dish's
+// cookingRankingOrder lists the dish indexes (0 to 313, the position of the dish's byte in the upload), most popular first (the number of players whose upload has the dish's
 // byte set), ties in index order.
 func cookingRankingOrder(uploads [][]byte) []uint16 {
 	var count [cookingDishes]int
@@ -48,7 +50,7 @@ func cookingRankingBlob(order []uint16, now time.Time) []byte {
 	b = binary.LittleEndian.AppendUint16(b, uint16(now.Month()))
 	b = binary.LittleEndian.AppendUint16(b, uint16(now.Day()))
 	for _, d := range order {
-		b = binary.LittleEndian.AppendUint16(b, d)
+		b = binary.LittleEndian.AppendUint16(b, d+1)
 	}
 	return b
 }
