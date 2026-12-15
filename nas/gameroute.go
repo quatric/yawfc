@@ -31,6 +31,7 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		r.Body = io.NopCloser(bytes.NewReader(body))
 		form, _ := url.ParseQuery(string(body))
 		gamecd, _ := common.Base64DwcEncoding.DecodeString(form.Get("gamecd"))
+		rewriteRMCHost(r, string(gamecd))
 		route := common.RouteForGameCode(string(gamecd))
 		if route != nil {
 			upstream = route.Pin()
@@ -120,6 +121,25 @@ func logRoutedLogin(r *http.Request, resp *http.Response) {
 	}
 	logging.Info(getModuleName(r), "Forwarded login:", r.Method, r.Proto, "headers", strings.Join(hdr, " | "),
 		"-> reply", resp.Status, "returncd", rc, "fields", strings.Join(fields, ","), "reply headers", resp.Header)
+}
+
+// rewriteRMCHost sets the Host of a Mario Kart Wii (RMC*) request from naswii.nintendowifi.net to
+// naswii.wiimmfi.de, keeping any port. Other games and hosts are left alone.
+func rewriteRMCHost(r *http.Request, gamecd string) {
+	if !strings.HasPrefix(gamecd, "RMC") {
+		return
+	}
+	host, port, err := net.SplitHostPort(r.Host)
+	if err != nil {
+		host, port = r.Host, ""
+	}
+	if !strings.EqualFold(host, "naswii.nintendowifi.net") {
+		return
+	}
+	r.Host = "naswii.wiimmfi.de"
+	if port != "" {
+		r.Host = net.JoinHostPort(r.Host, port)
+	}
 }
 
 // proxiedConn reads through r (which may hold bytes peeked past a PROXY header) and reports the
