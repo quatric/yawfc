@@ -108,6 +108,11 @@ func StartServer(reload bool) {
 				continue
 			}
 
+			// A client logged in on another revival is answered there, not here.
+			if tryRelay(conn, *addr.(*net.UDPAddr), buf[:n]) {
+				continue
+			}
+
 			waitGroup.Add(1)
 
 			go handleConnection(conn, *addr.(*net.UDPAddr), buf, n)
@@ -118,6 +123,7 @@ func StartServer(reload bool) {
 func Shutdown() {
 	inShutdown.Store(true)
 	common.ShouldNotError(masterConn.Close())
+	closeRelays()
 	waitGroup.Wait()
 
 	mutex.Lock()
