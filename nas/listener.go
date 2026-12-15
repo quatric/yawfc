@@ -121,17 +121,14 @@ func (l *tlsListener) acceptLoop() {
 				}
 				return
 			}
-			// A client pinned to another revival (a Wiimmfi-patched game expects Wiimmfi's own certificate) gets its
-			// TLS connection passed through untouched, as its GameSpy connections are.
+			// A client pinned to another revival gets its TLS connection passed through untouched, as its GameSpy
+			// connections are (a Wiimmfi-patched game expects Wiimmfi's own certificate). The connection names no host,
+			// so use the last one the client asked for over HTTP (ca.nas.wiimmfi.de, then main.nas.wiimmfi.de on the same
+			// server). A DS handed to Wiimmfi is terminated here instead, see TLSPassthroughHost.
 			clientIP := common.HostOf(pc.RemoteAddr().String())
 			if pin := common.ClientUpstream(clientIP); pin != "" {
-				// The connection names no host, so use the last one the client asked for over HTTP (a Wiimmfi-patched
-				// game: ca.nas.wiimmfi.de, then main.nas.wiimmfi.de on the same server).
-				host := common.ClientHost(clientIP)
-				if host == "" {
-					host = "naswii.nintendowifi.net"
-				}
-				if up := common.UpstreamFor(pin, host); up != "" {
+				host := common.TLSPassthroughHost(pin, common.ClientHost(clientIP), common.GetConfig().FallbackDNS)
+				if up := common.UpstreamFor(pin, host); host != "" && up != "" {
 					module := "NAS-TLS:" + pc.RemoteAddr().String()
 					logging.Info(module, "Forwarding TLS to", aurora.Cyan(up), "for", aurora.Cyan(host))
 					sent, received, err := common.PipeTCPStats(pc, net.JoinHostPort(up, "443"))

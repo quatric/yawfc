@@ -26,3 +26,31 @@ func TestClientHostAndPipeStats(t *testing.T) {
 		t.Error("host for an unknown client")
 	}
 }
+
+func TestTLSPassthroughHost(t *testing.T) {
+	const wiimmfi = "dns=95.217.77.181"
+	for _, tc := range []struct{ name, pin, host, want string }{
+		{"unpinned", "", "ca.nas.wiimmfi.de", ""},
+		{"patched game on Wiimmfi", wiimmfi, "main.nas.wiimmfi.de", "main.nas.wiimmfi.de"},
+		{"DS handed to Wiimmfi", wiimmfi, "", ""},
+		{"stock Wii game handed to Wiimmfi", wiimmfi, "naswii.nintendowifi.net", ""},
+		{"routed to an upstream IP", "178.62.43.212", "", "naswii.nintendowifi.net"},
+		{"routed by another DNS", "dns=67.222.156.250", "", "naswii.nintendowifi.net"},
+	} {
+		if got := TLSPassthroughHost(tc.pin, tc.host, "95.217.77.181"); got != tc.want {
+			t.Errorf("%s: TLSPassthroughHost(%q, %q) = %q, want %q", tc.name, tc.pin, tc.host, got, tc.want)
+		}
+	}
+	if got := TLSPassthroughHost(wiimmfi, "", ""); got != "naswii.nintendowifi.net" {
+		t.Errorf("no fallback DNS configured: %q", got)
+	}
+
+	NoteClientLoginHost("198.51.100.20", "naswii.wiimmfi.de")
+	if ClientHost("198.51.100.20") != "naswii.wiimmfi.de" {
+		t.Error("a Wiimmfi login did not record its host")
+	}
+	NoteClientLoginHost("198.51.100.20", "nas.nintendowifi.net:80")
+	if ClientHost("198.51.100.20") != "" {
+		t.Error("a login under another name did not clear the recorded host")
+	}
+}

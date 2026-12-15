@@ -38,6 +38,7 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 			upstream = common.FallbackPin(string(gamecd))
 		}
 		common.SetClientUpstream(ip, upstream)
+		common.NoteClientLoginHost(ip, r.Host)
 		if route != nil && route.LocalNAS {
 			return false // the login is ours; the client's other connections still follow it to the upstream
 		}

@@ -126,14 +126,20 @@ func WiimmfiHostPin(host string) string {
 }
 
 func wiimmfiHostPin(fallbackDNS, host string) string {
+	if fallbackDNS == "" || !isWiimmfiHost(host) {
+		return ""
+	}
+	return dnsPin + fallbackDNS
+}
+
+// isWiimmfiHost reports whether host (optionally with a port) is wiimmfi.de or one of its subdomains, the names a
+// Wiimmfi-patched game asks for.
+func isWiimmfiHost(host string) bool {
 	host = strings.ToLower(host)
 	if h, _, err := net.SplitHostPort(host); err == nil {
 		host = h
 	}
-	if fallbackDNS == "" || (host != "wiimmfi.de" && !strings.HasSuffix(host, ".wiimmfi.de")) {
-		return ""
-	}
-	return dnsPin + fallbackDNS
+	return host == "wiimmfi.de" || strings.HasSuffix(host, ".wiimmfi.de")
 }
 
 // SetClientUpstream pins (or with upstream "" unpins) a client IP to an upstream server.
@@ -202,8 +208,40 @@ func SetClientHost(ip, host string) {
 		host = h
 	}
 	clientHostMu.Lock()
-	clientHosts[ip] = strings.ToLower(host)
+	if host == "" {
+		delete(clientHosts, ip)
+	} else {
+		clientHosts[ip] = strings.ToLower(host)
+	}
 	clientHostMu.Unlock()
+}
+
+// NoteClientLoginHost records which host a client just logged in to: a Wiimmfi name for a Wiimmfi-patched game, nothing
+// for a DS or an unpatched game, so that a later login by another console behind the same address does not inherit it.
+func NoteClientLoginHost(ip, host string) {
+	if isWiimmfiHost(host) {
+		SetClientHost(ip, host)
+	} else {
+		SetClientHost(ip, "")
+	}
+}
+
+// TLSPassthroughHost returns the host whose server a pinned client's TLS connection is piped to untouched, or "" when
+// the connection is terminated here instead. The exception is a client handed to Wiimmfi (fallbackDNS) without having
+// asked for a wiimmfi.de name: that is a DS or an unpatched game, whose SSLv3 hello Wiimmfi's servers refuse (error
+// 20100). Our own TLS takes it, and the login is forwarded to Wiimmfi as plain HTTP. A Wiimmfi-patched game expects
+// Wiimmfi's certificate and is piped through, as is a client routed to any other upstream.
+func TLSPassthroughHost(pin, clientHost, fallbackDNS string) string {
+	if pin == "" {
+		return ""
+	}
+	if fallbackDNS != "" && pin == dnsPin+fallbackDNS && !isWiimmfiHost(clientHost) {
+		return ""
+	}
+	if clientHost == "" {
+		return "naswii.nintendowifi.net"
+	}
+	return clientHost
 }
 
 // ClientHost returns the host SetClientHost recorded for ip, or "".
