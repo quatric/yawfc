@@ -323,3 +323,17 @@ func TestMainDLHook(t *testing.T) {
 		t.Error("an empty specialghosts folder must leave maindl alone")
 	}
 }
+
+func TestIsRaceServiceHost(t *testing.T) {
+	for host, want := range map[string]bool{
+		"mariokartwii.race.gs.wiimmfi.de":       true,
+		"MarioKartWii.race.gs.nintendowifi.net": true,
+		"naswii.wiimmfi.de":                     false,
+		"ca.nas.wiimmfi.de":                     false,
+		"race.gs.wiimmfi.de":                    false,
+	} {
+		if got := isRaceServiceHost(host); got != want {
+			t.Errorf("%s: got %v, want %v", host, got, want)
+		}
+	}
+}

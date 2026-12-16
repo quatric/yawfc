@@ -43,8 +43,12 @@ const (
 var mainDLPath = regexp.MustCompile(`^/raceservice/maindl_[a-z]+_[a-z]+\.ashx$`)
 
 func isMarioKartMainDL(host, path string) bool {
-	host = strings.ToLower(host)
-	return strings.HasPrefix(host, "mariokartwii.race.gs.") && mainDLPath.MatchString(strings.ToLower(path))
+	return isRaceServiceHost(host) && mainDLPath.MatchString(strings.ToLower(path))
+}
+
+// isRaceServiceHost reports whether host is Mario Kart Wii's race service, which the console asks for downloads, not for its login.
+func isRaceServiceHost(host string) bool {
+	return strings.HasPrefix(strings.ToLower(host), "mariokartwii.race.gs.")
 }
 
 var errBadRKG = errors.New("invalid RKG")

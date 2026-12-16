@@ -51,7 +51,9 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		}
 	} else {
 		upstream = common.ClientUpstream(ip)
-		if common.WiimmfiHostPin(r.Host) != "" {
+		// The race service's WiiConnect24 downloads are plain HTTP on the side; the client's next HTTPS connection is
+		// still the login's, so they must not move the host its TLS follows.
+		if common.WiimmfiHostPin(r.Host) != "" && !isRaceServiceHost(r.Host) {
 			common.SetClientHost(ip, r.Host)
 		}
 		if upstream == "" {
