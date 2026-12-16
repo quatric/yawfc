@@ -23,7 +23,7 @@ const (
 	maxPeek     = 16 << 10
 )
 
-var nasHost = regexp.MustCompile(`(?i)(nintendowifi\.net|gamespy\.com|nas\.quatricsoftware\.com|nas\.yawfc\.com|naswii\.wiimmfi\.de|(^|\.)onlineconfigservice\.ubi\.com|(^|\.)gs1\.motoheroz\.com|(^|\.)bbxserver\.ea\.com|(^|\.)wf001\.wifi\.square-enix\.com|(^|\.)gold\.gameloft\.com|(^|\.)blastworksdepot\.com|(^|\.)mkc\.rc24\.xyz)$`)
+var nasHost = regexp.MustCompile(`(?i)(nintendowifi\.net|gamespy\.com|nas\.quatricsoftware\.com|nas\.yawfc\.com|naswii\.wiimmfi\.de|(^|\.)onlineconfigservice\.ubi\.com|(^|\.)gs1\.motoheroz\.com|(^|\.)bbxserver\.ea\.com|(^|\.)wf001\.wifi\.square-enix\.com|(^|\.)gold\.gameloft\.com|(^|\.)blastworksdepot\.com|(^|\.)mkc\.rc24\.xyz|(^|\.)mariokartwii\.race\.gs\.wiimmfi\.de)$`)
 var pmdHost = regexp.MustCompile(`(?i)pokewii\.net$`)
 
 // peekHTTP reads until the end of the request headers (or limits) and returns what it read.

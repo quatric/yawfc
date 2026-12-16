@@ -99,6 +99,12 @@ func TestHTTPRouting(t *testing.T) {
 	wait(t, nasGot)
 	c.Close()
 
+	// Mario Kart Wii's WiiConnect24 downloads (maindl) go to Wiimmfi's race host, which the NAS forwards and adds special ghosts to
+	c, _ = net.Dial("tcp", front)
+	io.WriteString(c, "GET /raceservice/maindl_us_en.ashx HTTP/1.1\r\nHost: mariokartwii.race.gs.wiimmfi.de\r\n\r\n")
+	wait(t, nasGot)
+	c.Close()
+
 	// duplicate Host with an unknown name is still DWC-style
 	c, _ = net.Dial("tcp", front)
 	io.WriteString(c, "GET / HTTP/1.1\r\nHost: a\r\nHost: a\r\n\r\n")
@@ -122,6 +128,15 @@ func TestHTTPRouting(t *testing.T) {
 		t.Errorf("lookalike host leaked to NAS: %q", got)
 	}
 	c.Close()
+
+	for _, host := range []string{"evilmariokartwii.race.gs.wiimmfi.de", "mariokartwii.race.gs.wiimmfi.de.evil.com", "race.gs.wiimmfi.de"} {
+		c, _ = net.Dial("tcp", front)
+		io.WriteString(c, "GET / HTTP/1.1\r\nHost: "+host+"\r\n\r\n")
+		if got := wait(t, webGot); !strings.HasPrefix(got, "PROXY ") {
+			t.Errorf("lookalike %s leaked to NAS: %q", host, got)
+		}
+		c.Close()
+	}
 
 	c, _ = net.Dial("tcp", front)
 	io.WriteString(c, "GET / HTTP/1.1\r\nHost: evilmkc.rc24.xyz\r\n\r\n")
