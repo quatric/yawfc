@@ -273,3 +273,62 @@ img { max-width: 100%; height: auto; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* error code lookup (yawfc.com/error) */
+.lookup { padding: clamp(36px, 6vh, 64px) 0 clamp(36px, 6vh, 64px); }
+.lookup h1 { font-size: clamp(2rem, 5vw, 3.4rem); margin-bottom: 16px; }
+.lookup h1::after { content: ""; display: block; width: 56px; height: 6px; border-radius: 3px; background: var(--c); margin-top: 14px; }
+.lookup code, .res code, .chan code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.9em; }
+.code-form { position: relative; display: flex; align-items: center; margin: 24px 0 14px; max-width: 640px; }
+.code-form i { position: absolute; left: 22px; color: var(--muted); pointer-events: none; font-size: 1.2rem; }
+.code-form input {
+  flex: 1; min-width: 0; min-height: 68px; padding: 0 22px 0 58px; border-radius: 999px; color: var(--ink); background: var(--surface);
+  font: 700 clamp(1.4rem, 4vw, 2rem) var(--font); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; border: 2px solid var(--line);
+}
+.code-form input::placeholder { color: var(--muted); opacity: .55; }
+.code-form input:focus { border-color: var(--blue); outline: none; }
+.examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
+.examples span { font-weight: 700; font-size: 0.9rem; color: var(--muted); margin-right: 4px; }
+.examples .tab { font-variant-numeric: tabular-nums; }
+.result { margin-top: 28px; display: grid; gap: 24px; }
+.result .msg { color: var(--muted); font-size: 1.125rem; margin: 0; }
+.res-head h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.res h3 { font-size: 1.3rem; }
+.res .src { color: var(--muted); max-width: 70ch; }
+.res h3 i { color: var(--c-ink); }
+.cards { display: grid; gap: 14px; }
+.card { background: color-mix(in srgb, var(--paper) 55%, var(--surface)); border: 1px solid var(--line); border-left: 5px solid var(--c); border-radius: 12px; padding: 16px 20px; }
+.card.kind-inferred { border-left-color: var(--orange); }
+.card.kind-absent { border-left-color: var(--muted); }
+.card h4 { margin: 8px 0 6px; font-size: 1.1rem; line-height: 1.3; }
+.card p { margin: 0 0 .6em; max-width: 70ch; }
+.card p:last-child { margin-bottom: 0; }
+.badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.badge {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 2px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; text-decoration: none;
+  color: var(--c-ink); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent);
+}
+a.badge:hover { background: color-mix(in srgb, var(--c) 30%, transparent); }
+.badge.kind { color: var(--ink); border-color: var(--line); background: var(--surface); }
+.pattern, .sym { padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.note { margin-top: 18px; padding: 14px 20px; border-radius: 12px; background: color-mix(in srgb, var(--blue) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--blue) 30%, var(--line)); }
+.note h4 { margin: 0 0 6px; }
+.note p { margin: 0 0 .6em; max-width: 70ch; }
+.note p:last-child { margin-bottom: 0; }
+.chain { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.chain li { background: color-mix(in srgb, var(--paper) 55%, var(--surface)); border: 1px solid var(--line); border-left: 5px solid var(--blue); border-radius: 12px; padding: 14px 20px; }
+.chain li p { margin: 8px 0 0; max-width: 70ch; }
+.chain .t-class { border-left-color: var(--blue); }
+.chain .t-section { border-left-color: var(--green); }
+.chain .t-group { border-left-color: var(--orange); }
+.chain .t-error { border-left-color: var(--red); }
+.chain .t-device { border-left-color: var(--purple); }
+.chain .t-solution { border-left-color: var(--green); }
+.chain .t-note, .chain .t-other { border-left-color: var(--muted); }
+.chan { margin: 0; padding-left: 1.2em; }
+.chan li { margin-bottom: 4px; }
+.chan li span { color: var(--muted); }
+.panel a { font-weight: 700; }
+@media (max-width: 600px) {
+  .code-form input { min-height: 60px; }
+}

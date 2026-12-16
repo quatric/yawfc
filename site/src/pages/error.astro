@@ -1,0 +1,141 @@
+---
+import '../styles/site.css';
+import { channels } from '../data/error-channels.js';
+
+const site = 'https://yawfc.com/';
+const url = `${site}error/`;
+const title = 'Error code lookup | YAWFC';
+const heading = 'What does that error code mean?';
+const description = 'Look up a Nintendo Wi-Fi Connection, Wiimmfi or Wii channel error code. Covers more than 300,000 codes from Wiimmfi\'s error list plus the Everybody Votes, Check Mii Out, News, Forecast and Nintendo channels.';
+const examples = ['20110', '51330', '237892', 'NEWS000006', '252301', '262000'];
+
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'YAWFC error code lookup',
+  url,
+  description,
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Any',
+  isPartOf: { '@type': 'WebSite', name: 'YAWFC', url: site },
+};
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content={description}>
+<meta name="keywords" content="Wii error code, Nintendo Wi-Fi Connection error code, Wiimmfi error code, DS error code, 20110, 51330, 237892, Everybody Votes error, Check Mii Out error">
+<link rel="canonical" href={url}>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f5f9" id="theme-color">
+<script is:inline>
+  // Runs before first paint so the page never flashes the wrong theme.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('yawfc-theme'); } catch (e) {}
+    if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+  })();
+</script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/rodin-DB.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/rodin-B.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/error-codes.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="YAWFC">
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<meta property="og:url" content={url}>
+<meta property="og:image" content={`${site}logo.png`}>
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content={title}>
+<meta name="twitter:description" content={description}>
+<meta name="twitter:image" content={`${site}logo.png`}>
+<script type="application/ld+json" set:html={JSON.stringify(jsonld)} />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-inner wrap">
+    <a class="brand" href="/"><img src="/logo.png" alt="" width="36" height="36">YAWFC</a>
+    <nav aria-label="Sections">
+      <a href="/">Home</a>
+      <a href="#sources">Sources</a>
+    </nav>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode">
+      <i class="fa-solid fa-moon to-dark" aria-hidden="true"></i>
+      <i class="fa-solid fa-sun to-light" aria-hidden="true"></i>
+      <span class="toggle-label"><span class="to-dark">Dark</span><span class="to-light">Light</span></span>
+    </button>
+  </div>
+  <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+</header>
+
+<main id="main">
+  <section class="lookup wrap c-blue">
+    <h1>{heading}</h1>
+    <p class="intro">Type the code your Wii or DS shows. It can have five or six digits, with or without leading zeros, and the News and Forecast channels' <code>NEWS</code> and <code>FORE</code> tags work too.</p>
+    <form id="lookup" class="code-form" role="search" autocomplete="off">
+      <label for="code" class="sr-only">Error code</label>
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input id="code" name="code" type="text" inputmode="text" placeholder="20110" maxlength="24" spellcheck="false" autocapitalize="characters" autofocus>
+    </form>
+    <p class="examples"><span>Try</span>{examples.map((e) => <button type="button" class="tab" data-example={e}>{e}</button>)}</p>
+    <div id="result" class="result" aria-live="polite">
+      <noscript><p class="msg">The lookup needs JavaScript. The sources it reads are listed below.</p></noscript>
+    </div>
+  </section>
+
+  <section id="sources" class="sec wrap c-orange">
+    <h2>Where the answers come from</h2>
+    <div class="two">
+      <article class="panel">
+        <h3><i class="fa-solid fa-list-tree" aria-hidden="true"></i>Wiimmfi's error list</h3>
+        <p>Every code from 1 to 400,000 that <a href="https://wiimmfi.de/error" rel="noopener">Wiimmfi</a> lists: what class of error it is, which group it belongs to, and what to do about it. About a third of all codes have an entry.</p>
+        <p>The lookup also reads a table of exact descriptions and a decoder for five-digit codes, which cover the authentication, network connection, save data and GameSpy families.</p>
+      </article>
+      <article class="panel">
+        <h3><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i>The channels</h3>
+        <p>Channels build their own codes, and the reverse-engineering notes for each one list exactly which numbers it can show and why:</p>
+        <ul class="chan">
+          {Object.values(channels).map((c) => <li><a href={c.url} rel="noopener">{c.name}</a>{c.build && <span> ({c.build})</span>}</li>)}
+        </ul>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <p>&copy; 2026 YAWFC</p>
+  <p>YAWFC is brought to you by <a href="https://quatricsoftware.com/">quatric</a></p>
+</footer>
+
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    var toggle = document.getElementById('theme-toggle');
+    var meta = document.getElementById('theme-color');
+    function sync() {
+      var dark = root.dataset.theme === 'dark';
+      toggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+      meta.content = dark ? '#0b0c11' : '#f3f5f9';
+    }
+    sync();
+    toggle.addEventListener('click', function () {
+      if (root.dataset.theme === 'dark') delete root.dataset.theme; else root.dataset.theme = 'dark';
+      try { localStorage.setItem('yawfc-theme', root.dataset.theme === 'dark' ? 'dark' : 'light'); } catch (e) {}
+      sync();
+    });
+  })();
+</script>
+<script>
+  import '../scripts/error-page.js';
+</script>
+</body>
+</html>
