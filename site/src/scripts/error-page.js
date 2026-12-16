@@ -208,7 +208,7 @@ async function start() {
   }
   const params = new URLSearchParams(location.search);
   asJson = params.get('format') === 'json';
-  const first = params.get('code') || '';
+  const first = params.get('code') || input.value;
   input.value = first;
   run(first, false);
   input.addEventListener('input', () => run(input.value));

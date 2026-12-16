@@ -7,3 +7,7 @@
 - Full compatibility list: https://yawfc.com/#compatibility
 - Discord: https://discord.gg/GDsUqK498S
 - Made by quatric software: https://quatricsoftware.com/
+
+## Tools
+
+- Error code lookup (https://yawfc.com/error/): explains Wii and DS Nintendo Wi-Fi Connection error codes from Wiimmfi's error list plus the Everybody Votes, Check Mii Out, News, Forecast and Nintendo channels. Each documented code has its own page at https://yawfc.com/error/<code>/ (for example https://yawfc.com/error/20110/), and https://yawfc.com/error/?code=<code>&format=json shows the answer as JSON.

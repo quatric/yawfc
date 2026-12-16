@@ -1,23 +1,42 @@
 ---
-import '../styles/site.css';
-import { channels } from '../data/error-channels.js';
+import '../../styles/site.css';
+import { readFileSync } from 'node:fs';
+import { channels, channelResults } from '../../data/error-channels.js';
+import { lookupCode, toJson, summary } from '../../data/error-lookup.js';
 
+export function getStaticPaths() {
+  const db = JSON.parse(readFileSync(new URL('../../../public/error-codes.json', import.meta.url), 'utf8'));
+  const codes = new Set(Object.keys(db.known).map(Number).filter((n) => n >= 10000));
+  for (let n = 100; n < 1000000; n++) if (channelResults(n).length) codes.add(n);
+  const all = [...codes].sort((a, b) => a - b);
+  return [{ params: { code: undefined }, props: { db, all } }, ...all.map((n) => ({ params: { code: String(n) }, props: { db, all } }))];
+}
+
+const { code } = Astro.params;
+const { db } = Astro.props;
+const res = code ? lookupCode(db, code) : null;
+const data = res ? toJson(res) : null;
+const brief = res ? summary(res) : '';
 const site = 'https://yawfc.com/';
-const url = `${site}error/`;
-const title = 'Error code lookup | YAWFC';
-const heading = 'What does that error code mean?';
-const description = 'Look up a Nintendo Wi-Fi Connection, Wiimmfi or Wii channel error code. Covers more than 300,000 codes from Wiimmfi\'s error list plus the Everybody Votes, Check Mii Out, News, Forecast and Nintendo channels.';
+const url = code ? `${site}error/${code}/` : `${site}error/`;
+const title = code ? `Error ${code}: what it means and how to fix it | YAWFC` : 'Wii and DS error code lookup | YAWFC';
+const heading = code ? `Error ${code}` : 'What does that error code mean?';
+const baseDescription = 'Look up a Nintendo Wi-Fi Connection, Wiimmfi or Wii channel error code. Covers more than 300,000 codes from Wiimmfi\'s error list plus the Everybody Votes, Check Mii Out, News, Forecast and Nintendo channels.';
+const description = code ? `Error ${code} on the Wii or DS: ${brief}` : baseDescription;
 const examples = ['20110', '51330', '237892', 'NEWS000006', '252301', '262000'];
 
+const faq = code
+  ? [[`What does error code ${code} mean?`, brief], [`How do I fix error ${code}?`, `Check the details below. ${brief} If it persists, ask in the YAWFC Discord.`]]
+  : [['What do Wii and DS error codes mean?', 'Each code names where a connection or download failed. This tool explains codes from Wiimmfi\'s error list, the games\' own tables and the Everybody Votes, Check Mii Out, News, Forecast and Nintendo channels.'],
+     ['Why does the News or Forecast Channel show NEWS000006 or FORE000006?', 'The channel prints its name and a six-digit number. 000006 means the error screen was reached with no server message and no identifiable cause.'],
+     ['What is error 20110?', 'Nintendo Wi-Fi Connection service has ended for the game, or the game was not patched for Wiimmfi.']];
 const jsonld = {
   '@context': 'https://schema.org',
-  '@type': 'WebApplication',
-  name: 'YAWFC error code lookup',
-  url,
-  description,
-  applicationCategory: 'UtilitiesApplication',
-  operatingSystem: 'Any',
-  isPartOf: { '@type': 'WebSite', name: 'YAWFC', url: site },
+  '@graph': [
+    { '@type': 'WebApplication', name: 'YAWFC error code lookup', url: `${site}error/`, description: baseDescription, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', isPartOf: { '@type': 'WebSite', name: 'YAWFC', url: site } },
+    { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'YAWFC', item: site }, { '@type': 'ListItem', position: 2, name: 'Error codes', item: `${site}error/` }, ...(code ? [{ '@type': 'ListItem', position: 3, name: `Error ${code}`, item: url }] : [])] },
+    { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+  ],
 };
 ---
 <!doctype html>
@@ -27,8 +46,9 @@ const jsonld = {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content={description}>
-<meta name="keywords" content="Wii error code, Nintendo Wi-Fi Connection error code, Wiimmfi error code, DS error code, 20110, 51330, 237892, Everybody Votes error, Check Mii Out error">
+<meta name="keywords" content={code ? `error ${code}, Wii error ${code}, DS error ${code}, Wiimmfi error ${code}` : "Wii error code, Nintendo Wi-Fi Connection error code, Wiimmfi error code, DS error code, 20110, 51330, 237892, Everybody Votes error, Check Mii Out error"}>
 <link rel="canonical" href={url}>
+<meta name="robots" content="index, follow, max-snippet:-1">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f3f5f9" id="theme-color">
 <script is:inline>
@@ -78,18 +98,39 @@ const jsonld = {
 
 <main id="main">
   <section class="lookup wrap c-blue">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">YAWFC</a> / {code ? <a href="/error/">Error codes</a> : <span>Error codes</span>}{code && <span> / {code}</span>}</nav>
     <h1>{heading}</h1>
     <p class="intro">Type the code your Wii or DS shows. It can have five or six digits, with or without leading zeros, and the News and Forecast channels' <code>NEWS</code> and <code>FORE</code> tags work too.</p>
     <form id="lookup" class="code-form" role="search" autocomplete="off">
       <label for="code" class="sr-only">Error code</label>
       <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-      <input id="code" name="code" type="text" inputmode="text" placeholder="20110" maxlength="24" spellcheck="false" autocapitalize="characters" autofocus>
+      <input id="code" name="code" type="text" inputmode="text" placeholder="20110" value={code ?? ""} maxlength="24" spellcheck="false" autocapitalize="characters" autofocus>
     </form>
     <p class="examples"><span>Try</span>{examples.map((e) => <button type="button" class="tab" data-example={e}>{e}</button>)}</p>
     <div id="result" class="result" aria-live="polite">
+      {data && (
+        <>
+          <p class="msg">{brief}</p>
+          {data.channels.map((r) => <article class="card"><div class="badges">{r.channels.map((c) => <span class="badge">{c}</span>)}</div><h4>{r.title}</h4><p>{r.text}</p></article>)}
+          {data.known.map((k) => <article class="card"><p>{k.text}</p></article>)}
+          {data.families.map((f) => <article class="card"><p><b>{f.group} ({f.prefix}xx):</b> {f.text}</p></article>)}
+          {data.notes.map((n) => <article class="card"><p>{n}</p></article>)}
+          {data.wiimmfi.length > 0 && <ol class="chain">{data.wiimmfi.map((e) => <li><div class="badges"><span class="badge kind">{e.type}</span><code class="pattern">{e.pattern}</code></div><p>{e.info}</p></li>)}</ol>}
+        </>
+      )}
       <noscript><p class="msg">The lookup needs JavaScript. The sources it reads are listed below.</p></noscript>
     </div>
   </section>
+
+  {!code && (
+    <section id="browse" class="sec wrap c-green">
+      <h2>Browse documented codes</h2>
+      <p class="intro">Every code with its own page, for when you only know roughly what you are looking for.</p>
+      <details><summary>Show all {Astro.props.all.length} codes</summary>
+        <p class="allcodes">{Astro.props.all.map((n) => <a href={`/error/${n}/`}>{n}</a>)}</p>
+      </details>
+    </section>
+  )}
 
   <section id="sources" class="sec wrap c-orange">
     <h2>Where the answers come from</h2>
@@ -135,7 +176,7 @@ const jsonld = {
   })();
 </script>
 <script>
-  import '../scripts/error-page.js';
+  import '../../scripts/error-page.js';
 </script>
 </body>
 </html>

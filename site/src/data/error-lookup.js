@@ -60,3 +60,15 @@ export function toJson(res) {
     wiimmfi: res.wiimmfi.map(([type, pattern, info]) => ({ type, pattern, info: plain(info) })),
   };
 }
+
+/** One or two plain sentences about a result, for meta descriptions and structured data. */
+export function summary(res) {
+  const first = res.channels[0];
+  const parts = [];
+  if (res.known[0]) parts.push(res.known[0].t.split('\n')[0]);
+  if (first) parts.push(`${first.title}. ${first.text}`);
+  const err = res.wiimmfi.find((e) => e[0] === 'Error') ?? res.wiimmfi[res.wiimmfi.length - 1];
+  if (err) parts.push(plain(err[2]));
+  const text = parts.join(' ').replace(/\s+/g, ' ').trim();
+  return text.length > 280 ? `${text.slice(0, 277).replace(/\s+\S*$/, '')}...` : text;
+}

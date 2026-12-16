@@ -335,3 +335,7 @@ a.badge:hover { background: color-mix(in srgb, var(--c) 30%, transparent); }
 .res-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 a.tab { display: inline-flex; align-items: center; text-decoration: none; }
 .json { margin: 0; padding: 18px 20px; overflow: auto; max-height: 70vh; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font: 0.85rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.crumbs { font-size: 0.9rem; color: var(--muted); margin-bottom: 12px; }
+.crumbs a { color: inherit; }
+.allcodes { display: flex; flex-wrap: wrap; gap: 6px 14px; font-variant-numeric: tabular-nums; margin-top: 16px; }
+details summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
