@@ -85,3 +85,10 @@ assert.equal(wiimmfiTypes(none).length, 0);
 assert.ok(wiimmfiTypes(lookupCode(db, '100000')).includes('Class'));
 
 console.log('ok');
+
+import { toJson } from './error-lookup.js';
+const j = toJson(lookupCode(db, '237892'));
+assert.equal(j.code, '237892');
+assert.deepEqual(j.channels[0].channels, ['Everybody Votes Channel', 'Check Mii Out Channel']);
+assert.ok(!JSON.stringify(toJson(lookupCode(db, '20110'))).includes('<a '));
+console.log('json ok');

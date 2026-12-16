@@ -1,11 +1,12 @@
 // The browser side of yawfc.com/error: reads the box, looks the code up, draws the answer.
 import { channels } from '../data/error-channels.js';
-import { lookupCode } from '../data/error-lookup.js';
+import { lookupCode, toJson } from '../data/error-lookup.js';
 
 const input = document.getElementById('code');
 const out = document.getElementById('result');
 const form = document.getElementById('lookup');
 let db = null;
+let asJson = false;
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -85,7 +86,28 @@ function render(res, raw) {
   }
   const head = el('div', 'res-head');
   head.append(el('h2', null, res.digits.length < 5 ? `Codes starting with ${res.digits}` : `Error ${res.prefix ?? ''}${res.digits}`));
+  const tog = el('button', 'tab', asJson ? 'Show as cards' : 'View as JSON');
+  tog.type = 'button';
+  tog.setAttribute('aria-pressed', String(asJson));
+  tog.addEventListener('click', () => { asJson = !asJson; setFormat(); render(res, raw); });
+  head.append(tog);
   out.append(head);
+
+  if (asJson) {
+    const text = JSON.stringify(toJson(res), null, 2);
+    const bar = el('div', 'badges');
+    const copy = el('button', 'tab', 'Copy');
+    copy.type = 'button';
+    copy.addEventListener('click', () => navigator.clipboard.writeText(text).then(() => { copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy'; }, 1600); }));
+    const dl = el('a', 'tab', 'Download');
+    dl.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    dl.download = `error-${res.digits}.json`;
+    bar.append(copy, dl);
+    const pre = el('pre', 'json');
+    pre.textContent = text;
+    out.append(bar, pre);
+    return;
+  }
 
   if (!res.found) {
     const p = el('p', 'msg');
@@ -160,6 +182,12 @@ function render(res, raw) {
   }
 }
 
+function setFormat() {
+  const url = new URL(location.href);
+  if (asJson) url.searchParams.set('format', 'json'); else url.searchParams.delete('format');
+  history.replaceState(null, '', url);
+}
+
 function run(raw, push = true) {
   render(lookupCode(db, raw), raw);
   if (!push) return;
@@ -178,7 +206,9 @@ async function start() {
     out.replaceChildren(el('p', 'msg', 'The error lists could not be loaded. Reload the page to try again.'));
     return;
   }
-  const first = new URLSearchParams(location.search).get('code') || '';
+  const params = new URLSearchParams(location.search);
+  asJson = params.get('format') === 'json';
+  const first = params.get('code') || '';
   input.value = first;
   run(first, false);
   input.addEventListener('input', () => run(input.value));

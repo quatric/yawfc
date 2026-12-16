@@ -1,5 +1,5 @@
 // Looks a typed error code up in everything the error page knows. No DOM in here, so it can be tested on its own.
-import { channelResults, parseCode } from './error-channels.js';
+import { channelResults, channels, parseCode } from './error-channels.js';
 
 /** The chain id for a code: the run in `runs` that starts at or below it. `runs` is [first code, chain id, ...]. */
 export function chainAt(runs, code) {
@@ -42,5 +42,21 @@ export function lookupCode(db, text) {
     notes,
     wiimmfi,
     found: channelHits.length + known.length + families.length + notes.length + wiimmfi.length > 0,
+  };
+}
+
+const plain = (html) => html.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+
+/** The same answer as plain data, for the JSON view: no HTML, channel ids turned into names. */
+export function toJson(res) {
+  return {
+    code: res.digits,
+    prefix: res.prefix,
+    found: res.found,
+    channels: res.channels.map((r) => ({ channels: r.ch.map((id) => channels[id].name), title: r.title, text: r.text, kind: r.kind })),
+    known: res.known.map((k) => ({ text: k.t, group: k.g ?? null, symbol: k.s ?? null })),
+    families: res.families.map(([prefix, group, text, symbol]) => ({ prefix, group, text, symbol: symbol || null })),
+    notes: res.notes,
+    wiimmfi: res.wiimmfi.map(([type, pattern, info]) => ({ type, pattern, info: plain(info) })),
   };
 }
