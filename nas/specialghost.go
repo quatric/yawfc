@@ -24,8 +24,10 @@ import (
 // The game's WiiConnect24 download maindl_<region>_<lang>.ashx (from the race host, e.g.
 // mariokartwii.race.gs.wiimmfi.de) is a distmap.bin: the competition, the Time Trial rankings and, optionally, a list of
 // Special Ghosts. Nintendo's own files carried that list; Wiimmfi's has none. A routed client's maindl is answered by
-// the upstream, so this adds the list on its way through: every .rkg in the specialghosts/ folder next to wwfc, named
-// <id>.rkg (a non-zero number), becomes one list entry, at most ten, in ID order. A raw or Yaz0/Yaz1-compressed RKG both
+// the upstream, so this adds the list on its way through. Every .rkg in the specialghosts/ folder next to wwfc, named
+// <id>.rkg (a non-zero number), is one ghost of the pool; the pool in ID order is cut into rounds of eight, and the
+// round a maindl lists follows the competition it carries (its competition ID, so every region and language agrees and
+// a new competition moves to the next round, wrapping round to the first). A raw or Yaz0/Yaz1-compressed RKG both
 // work. An entry holds the ID, the finish time in milliseconds, the driver's Mii with its CRC-16 and the course; the
 // ghost itself is fetched by the game afterwards (see the Special Ghost sections of rksys.dat and distmap.bin on
 // wiki.tockdom.com). With no folder, or an empty one, maindl passes through untouched.
@@ -33,9 +35,11 @@ const (
 	specialGhostDir = "specialghosts"
 
 	distmapMaxSize   = 0xBC00 // the largest distmap.bin the game accepts
+	distmapCompID    = 0x28   // the competition's ID, a big-endian u32
 	distmapListPtr   = 0x7F0  // offset (from the file start) and size of the Special Ghost list
 	specialEntrySize = 0x80
-	specialMaxCount  = 10
+	specialMaxCount  = 10 // the most the game's list takes
+	specialRoundSize = 8  // ghosts in one round, leaving the list room to spare
 	rkgHeaderSize    = 0x88
 )
 
@@ -268,8 +272,8 @@ func (s *specialGhostSet) files() ([]ghostFile, string) {
 	return files, sig.String()
 }
 
-// Ghosts returns the current special ghosts (nil when there are none), rebuilding them if the folder changed.
-func (s *specialGhostSet) Ghosts(module string) []specialGhost {
+// Pool returns every special ghost in the folder in ID order (nil when there are none), rebuilding them if the folder changed.
+func (s *specialGhostSet) Pool(module string) []specialGhost {
 	files, sig := s.files()
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -278,10 +282,6 @@ func (s *specialGhostSet) Ghosts(module string) []specialGhost {
 	}
 	var ghosts []specialGhost
 	for _, f := range files {
-		if len(ghosts) == specialMaxCount {
-			logging.Warn(module, "More than", aurora.Cyan(specialMaxCount), "special ghosts in", aurora.Cyan(s.dir), "; ignoring", aurora.Cyan(filepath.Base(f.path)), "and later ones")
-			break
-		}
 		data, err := os.ReadFile(f.path)
 		if err == nil {
 			var g specialGhost
@@ -293,8 +293,25 @@ func (s *specialGhostSet) Ghosts(module string) []specialGhost {
 		logging.Error(module, "Skipping special ghost", aurora.Cyan(f.path), "error:", err)
 	}
 	s.sig, s.ghosts = sig, ghosts
-	logging.Info(module, "Loaded", aurora.Cyan(len(ghosts)), "special ghosts from", aurora.Cyan(s.dir))
+	logging.Info(module, "Loaded", aurora.Cyan(len(ghosts)), "special ghosts from", aurora.Cyan(s.dir), "in", aurora.Cyan(specialRounds(len(ghosts))), "rounds")
 	return ghosts
+}
+
+// specialRounds is how many rounds a pool of n ghosts makes.
+func specialRounds(n int) int {
+	return (n + specialRoundSize - 1) / specialRoundSize
+}
+
+// specialRound returns round number competition of the pool: the pool cut into rounds of specialRoundSize ghosts
+// (the last may be shorter), the competition ID picking the round, so each new competition lists the next one.
+func specialRound(pool []specialGhost, competition uint32) (round int, ghosts []specialGhost) {
+	rounds := specialRounds(len(pool))
+	if rounds == 0 {
+		return 0, nil
+	}
+	round = int(competition % uint32(rounds))
+	start := round * specialRoundSize
+	return round, pool[start:min(start+specialRoundSize, len(pool))]
 }
 
 // addSpecialGhostsToMainDL is the reverse proxy's ModifyResponse for Mario Kart Wii's maindl download: it adds the
@@ -304,8 +321,8 @@ func addSpecialGhostsToMainDL(set *specialGhostSet, r *http.Request, resp *http.
 		return nil
 	}
 	module := getModuleName(r)
-	ghosts := set.Ghosts(module)
-	if len(ghosts) == 0 {
+	pool := set.Pool(module)
+	if len(pool) == 0 {
 		return nil
 	}
 	if resp.Header.Get("Content-Encoding") != "" {
@@ -325,11 +342,17 @@ func addSpecialGhostsToMainDL(set *specialGhostSet, r *http.Request, resp *http.
 	}
 	orig.Close()
 	out := body
-	if modified, err := addSpecialGhosts(body, ghosts); err != nil {
-		logging.Warn(module, "maindl passed through unchanged:", err)
+	if len(body) < 0x800 || body[2] != 2 {
+		logging.Warn(module, "maindl passed through unchanged: not a distmap.bin")
 	} else {
-		out = modified
-		logging.Info(module, "maindl now lists", aurora.Cyan(len(ghosts)), "special ghosts")
+		competition := binary.BigEndian.Uint32(body[distmapCompID:])
+		round, ghosts := specialRound(pool, competition)
+		if modified, err := addSpecialGhosts(body, ghosts); err != nil {
+			logging.Warn(module, "maindl passed through unchanged:", err)
+		} else {
+			out = modified
+			logging.Info(module, "maindl for competition", aurora.Cyan(competition), "now lists the", aurora.Cyan(len(ghosts)), "special ghosts of round", aurora.Cyan(round+1), "of", aurora.Cyan(specialRounds(len(pool))))
+		}
 	}
 	resp.Body = io.NopCloser(bytes.NewReader(out))
 	resp.ContentLength = int64(len(out))

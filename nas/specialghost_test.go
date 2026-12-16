@@ -3,6 +3,7 @@ package nas
 import (
 	"bytes"
 	"encoding/binary"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -216,7 +217,7 @@ func writeGhost(t *testing.T, dir, name string, rkg []byte) {
 func TestSpecialGhostSetLoadsFolder(t *testing.T) {
 	dir := t.TempDir()
 	set := &specialGhostSet{dir: filepath.Join(dir, "missing")}
-	if got := set.Ghosts("test"); len(got) != 0 {
+	if got := set.Pool("test"); len(got) != 0 {
 		t.Fatalf("missing folder gave %d entries", len(got))
 	}
 
@@ -227,29 +228,82 @@ func TestSpecialGhostSetLoadsFolder(t *testing.T) {
 	writeGhost(t, dir, "0.rkg", testRKG(9, 9, 9, 9))      // ID 0 is not allowed
 	writeGhost(t, dir, "broken.rkg", testRKG(9, 9, 9, 9)) // not a number
 	writeGhost(t, dir, "1003.rkg", []byte("not a ghost")) // unreadable ghosts are skipped
-	got := set.Ghosts("test")
+	got := set.Pool("test")
 	if len(got) != 2 || got[0].id != 1001 || got[1].id != 1002 {
 		t.Fatalf("entries %d, want IDs 1001 and 1002 in order", len(got))
 	}
 
 	// A changed folder is picked up on the next call.
 	writeGhost(t, dir, "1000.rkg", testRKG(2, 2, 2, 2))
-	if got = set.Ghosts("test"); len(got) != 3 || got[0].id != 1000 {
+	if got = set.Pool("test"); len(got) != 3 || got[0].id != 1000 {
 		t.Fatalf("after adding a ghost: %d entries", len(got))
 	}
 	old := time.Now().Add(-time.Hour)
 	writeGhost(t, dir, "1000.rkg", testRKG(3, 3, 3, 3))
 	_ = os.Chtimes(filepath.Join(dir, "1000.rkg"), old, old)
-	if got = set.Ghosts("test"); binary.BigEndian.Uint32(got[0].entry) != (3*60+3)*1000+3 {
+	if got = set.Pool("test"); binary.BigEndian.Uint32(got[0].entry) != (3*60+3)*1000+3 {
 		t.Fatal("an edited ghost was not reloaded")
 	}
 
-	// Never more than ten.
+	// The whole folder is the pool; rounds are cut from it.
 	for i := 2000; i < 2012; i++ {
 		writeGhost(t, dir, strconv.Itoa(i)+".rkg", testRKG(1, 1, 1, 1))
 	}
-	if got = set.Ghosts("test"); len(got) != specialMaxCount {
-		t.Fatalf("got %d entries, want at most %d", len(got), specialMaxCount)
+	if got = set.Pool("test"); len(got) != 15 {
+		t.Fatalf("got %d entries, want all 15", len(got))
+	}
+}
+
+func TestSpecialRound(t *testing.T) {
+	var pool []specialGhost
+	for i := uint32(1); i <= 20; i++ {
+		pool = append(pool, specialGhost{id: i})
+	}
+	ids := func(g []specialGhost) (out []uint32) {
+		for _, x := range g {
+			out = append(out, x.id)
+		}
+		return
+	}
+	for _, c := range []struct {
+		comp  uint32
+		round int
+		first uint32
+		n     int
+	}{
+		{518, 2, 17, 4}, // 518 % 3 = 2: the short last round
+		{519, 0, 1, 8},
+		{520, 1, 9, 8},
+		{521, 2, 17, 4},
+		{0, 0, 1, 8},
+		{0xFFFFFFFF, 0, 1, 8}, // 0xFFFFFFFF % 3 = 0
+	} {
+		round, got := specialRound(pool, c.comp)
+		if round != c.round || len(got) != c.n || got[0].id != c.first {
+			t.Errorf("competition %d: round %d, ids %v; want round %d, %d ghosts from %d", c.comp, round, ids(got), c.round, c.n, c.first)
+		}
+	}
+	if round, got := specialRound(pool[:8], 12345); round != 0 || len(got) != 8 {
+		t.Errorf("a pool of one round: round %d, %d ghosts", round, len(got))
+	}
+	if _, got := specialRound(nil, 5); got != nil {
+		t.Error("an empty pool gave ghosts")
+	}
+	// 64 ghosts are eight rounds of eight; consecutive competitions walk through all eight and wrap.
+	pool = nil
+	for i := uint32(1001); i < 1065; i++ {
+		pool = append(pool, specialGhost{id: i})
+	}
+	seen := map[int]bool{}
+	for c := uint32(518); c < 526; c++ {
+		r, got := specialRound(pool, c)
+		if len(got) != 8 || seen[r] {
+			t.Fatalf("competition %d: round %d with %d ghosts (seen %v)", c, r, len(got), seen)
+		}
+		seen[r] = true
+	}
+	if r, _ := specialRound(pool, 526); r != 518%8 {
+		t.Errorf("round did not wrap: %d", r)
 	}
 }
 
@@ -321,6 +375,54 @@ func TestMainDLHook(t *testing.T) {
 	}
 	if got, _ := io.ReadAll(resp.Body); !bytes.Equal(got, base) {
 		t.Error("an empty specialghosts folder must leave maindl alone")
+	}
+}
+
+// listedIDs reads the Special Ghost IDs out of a rewritten distmap.
+func listedIDs(t *testing.T, distmap []byte) []uint32 {
+	t.Helper()
+	off := binary.BigEndian.Uint32(distmap[distmapListPtr:])
+	n := binary.BigEndian.Uint32(distmap[off:])
+	var ids []uint32
+	for i := uint32(0); i < n; i++ {
+		ids = append(ids, binary.BigEndian.Uint32(distmap[off+4+4*i:]))
+	}
+	return ids
+}
+
+func TestMainDLRotatesWithCompetition(t *testing.T) {
+	dir := t.TempDir()
+	for i := 1001; i < 1001+20; i++ { // 20 ghosts: rounds of 8, 8 and 4
+		writeGhost(t, dir, strconv.Itoa(i)+".rkg", testRKG(1, 20, uint32(i-1000), 8))
+	}
+	set := &specialGhostSet{dir: dir}
+	listed := func(path string, competition uint32) []uint32 {
+		t.Helper()
+		base := testDistmap(0x881C)
+		binary.BigEndian.PutUint32(base[distmapCompID:], competition)
+		r := httptest.NewRequest("GET", "http://mariokartwii.race.gs.wiimmfi.de"+path, nil)
+		resp := mainDLResponse(base)
+		if err := addSpecialGhostsToMainDL(set, r, resp); err != nil {
+			t.Fatal(err)
+		}
+		out, _ := io.ReadAll(resp.Body)
+		return listedIDs(t, out)
+	}
+	first := func(ids []uint32) uint32 { return ids[0] }
+
+	if got := listed("/raceservice/maindl_us_en.ashx", 519); len(got) != 8 || first(got) != 1001 {
+		t.Errorf("competition 519: %v", got)
+	}
+	if got := listed("/raceservice/maindl_us_en.ashx", 520); len(got) != 8 || first(got) != 1009 {
+		t.Errorf("competition 520: %v", got)
+	}
+	if got := listed("/raceservice/maindl_us_en.ashx", 521); len(got) != 4 || first(got) != 1017 {
+		t.Errorf("competition 521: %v", got)
+	}
+	// Every region and language of one competition lists the same ghosts.
+	a, b := listed("/raceservice/maindl_us_en.ashx", 520), listed("/raceservice/maindl_eu_de.ashx", 520)
+	if fmt.Sprint(a) != fmt.Sprint(b) {
+		t.Errorf("locales disagree: %v vs %v", a, b)
 	}
 }
 

@@ -114,12 +114,22 @@ You will need:
    verbatim, and does not check the token.
 16. Mario Kart Wii Special Ghosts (`nas/specialghost.go`): Mario Kart Wii is served by Wiimmfi, and its WiiConnect24 download
    `/raceservice/maindl_<region>_<lang>.ashx` (a `distmap.bin`) has no Special Ghost list. When that download passes through here
-   for a client routed to the upstream (the race host `mariokartwii.race.gs.wiimmfi.de`, needing `<fallbackDNS>`, resolved to this
-   server), the list is added to it. Put one RKG per ghost in `specialghosts/` next to `wwfc`, named `<id>.rkg` (a non-zero number;
-   raw or Yaz0/Yaz1-compressed, such as staff ghosts). The first ten by ID are used and the folder is re-read when it changes; with no
-   folder maindl passes through untouched. Each entry carries the ghost's ID, finish time, Mii and course. Players see the Special Ghost
-   icon until the ID is in their save's received list (rksys.dat `0x26AE0`). The game then asks Sake for the ghost itself, which is not
-   served here yet. Untested on a console.
+   for a client routed to the upstream (the race host `mariokartwii.race.gs.wiimmfi.de`, whether it arrives by name or, with that
+   `Host` header, at this server's address; needing `<fallbackDNS>`, resolved to this server), the list is added to it, for every
+   region and language alike. Put one RKG per ghost in `specialghosts/` next to `wwfc`, named `<id>.rkg` (a non-zero number; raw or
+   Yaz0/Yaz1-compressed, such as staff ghosts). That folder is the pool: in ID order it is cut into rounds of eight, and a maindl
+   lists the round its competition picks (competition ID, at offset `0x28` of the distmap, modulo the number of rounds), so each
+   new competition (Wiimmfi starts one around the start of the month) moves on to the next round and the last wraps to the first.
+   Wiimmfi's maindl is built per request and has neither `Last-Modified` nor `ETag`, so the competition ID in the file is what says
+   a new competition is out. The folder is re-read when it changes; with no folder maindl passes through untouched. Each entry carries the
+   ghost's ID, finish time, Mii and course. Players see the Special Ghost icon until the ID is in their save's received list
+   (rksys.dat `0x26AE0`). The game then asks Sake for the ghost itself, which is not served here yet. Untested on a console.
+
+   The ghosts in use are the 64 staff ghosts (two per course) of
+   [Custom Staff Ghost Miis](https://gamebanana.com/mods/365244) by SuperstarSam05 on GameBanana, under
+   [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/). They are not part of this repository. They are numbered
+   `1001` to `1064` so that each round of eight is the four courses of one cup with both ghosts of each: `1001` + 8 × (cup − 1)
+   + 2 × (course in the cup − 1) + (0 for the first ghost, 1 for the second).
 
 ## Error reporting (Sentry)
 Set `<sentry><dsn>` in `config.xml` (or the `WWFC_SENTRY_DSN` environment variable, which wins) to send panics and errors to
