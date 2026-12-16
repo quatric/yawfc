@@ -112,6 +112,14 @@ You will need:
    accepted by that; a normal Let's Encrypt certificate is not known to be. This is not tested on a console. The `data` encoding and
    what the game does with `token` (it looks like the NAS auth token) are not decoded: the server stores and returns them
    verbatim, and does not check the token.
+16. Mario Kart Wii Special Ghosts (`nas/specialghost.go`): Mario Kart Wii is served by Wiimmfi, and its WiiConnect24 download
+   `/raceservice/maindl_<region>_<lang>.ashx` (a `distmap.bin`) has no Special Ghost list. When that download passes through here
+   for a client routed to the upstream (the race host `mariokartwii.race.gs.wiimmfi.de`, needing `<fallbackDNS>`, resolved to this
+   server), the list is added to it. Put one RKG per ghost in `specialghosts/` next to `wwfc`, named `<id>.rkg` (a non-zero number;
+   raw or Yaz0/Yaz1-compressed, such as staff ghosts). The first ten by ID are used and the folder is re-read when it changes; with no
+   folder maindl passes through untouched. Each entry carries the ghost's ID, finish time, Mii and course. Players see the Special Ghost
+   icon until the ID is in their save's received list (rksys.dat `0x26AE0`). The game then asks Sake for the ghost itself, which is not
+   served here yet. Untested on a console.
 
 ## Error reporting (Sentry)
 Set `<sentry><dsn>` in `config.xml` (or the `WWFC_SENTRY_DSN` environment variable, which wins) to send panics and errors to

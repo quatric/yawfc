@@ -87,6 +87,9 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 			p.Out.Host = p.In.Host // the upstream serves the same Nintendo hostnames
 		},
 		ModifyResponse: func(resp *http.Response) error {
+			if err := addSpecialGhostsToMainDL(specialGhosts, r, resp); err != nil {
+				return err
+			}
 			if r.URL.Path == "/ac" || r.URL.Path == "/pr" {
 				logRoutedLogin(r, resp)
 				if localOnRefusal && resp.StatusCode == statusNeedsPatcher {
