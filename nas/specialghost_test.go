@@ -88,24 +88,26 @@ func TestYaz0Decode(t *testing.T) {
 func TestSpecialGhostEntry(t *testing.T) {
 	raw := testRKG(1, 20, 57, 23)
 	for name, rkg := range map[string][]byte{"raw": raw, "compressed": compressRKG(raw)} {
-		e, err := specialGhostEntry(1001, rkg)
+		g, err := specialGhostEntry(1001, rkg)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
+		e := g.entry
 		if len(e) != specialEntrySize {
 			t.Fatalf("%s: entry is %d bytes", name, len(e))
 		}
-		if id := binary.BigEndian.Uint32(e); id != 1001 {
-			t.Errorf("%s: id %d", name, id)
+		if g.id != 1001 {
+			t.Errorf("%s: id %d", name, g.id)
 		}
-		if ms := binary.BigEndian.Uint32(e[4:]); ms != 80057 { // 1:20.057
+		// the game's loader reads the time at 0, the Mii (0x4A bytes and its CRC-16) at 4 and the course at 0x53
+		if ms := binary.BigEndian.Uint32(e); ms != 80057 { // 1:20.057
 			t.Errorf("%s: finish time %d ms", name, ms)
 		}
-		if !bytes.Equal(e[8:0x52], raw[0x3C:0x86]) || binary.BigEndian.Uint16(e[0x52:]) != crc16XModem(raw[0x3C:0x86]) {
+		if !bytes.Equal(e[4:0x4E], raw[0x3C:0x86]) || binary.BigEndian.Uint16(e[0x4E:]) != crc16XModem(raw[0x3C:0x86]) {
 			t.Errorf("%s: Mii or its CRC differ", name)
 		}
-		if e[0x57] != 23 {
-			t.Errorf("%s: course %d", name, e[0x57])
+		if e[0x53] != 23 {
+			t.Errorf("%s: course %d", name, e[0x53])
 		}
 	}
 }
@@ -135,9 +137,9 @@ func testDistmap(size int) []byte {
 	return d
 }
 
-func testEntries(t *testing.T, n int) [][]byte {
+func testEntries(t *testing.T, n int) []specialGhost {
 	t.Helper()
-	var entries [][]byte
+	var entries []specialGhost
 	for i := 0; i < n; i++ {
 		e, err := specialGhostEntry(uint32(1001+i), testRKG(1, uint32(i), 0, uint32(i)))
 		if err != nil {
@@ -157,10 +159,13 @@ func TestAddSpecialGhosts(t *testing.T) {
 	}
 	off := binary.BigEndian.Uint32(out[distmapListPtr:])
 	size := binary.BigEndian.Uint32(out[distmapListPtr+4:])
-	if off != 0x8820 || size != 4+10*specialEntrySize || int(off+size) != len(out) {
+	if off != 0x8820 || size != 4+10*4+10*specialEntrySize || int(off+size) != len(out) {
 		t.Fatalf("pointer %#x size %#x len %#x", off, size, len(out))
 	}
-	if binary.BigEndian.Uint32(out[off:]) != 10 || !bytes.Equal(out[off+4+specialEntrySize:off+4+2*specialEntrySize], entries[1]) {
+	// count, then all the IDs, then all the entries
+	ents := off + 4 + 10*4
+	if binary.BigEndian.Uint32(out[off:]) != 10 || binary.BigEndian.Uint32(out[off+4+4:]) != 1002 ||
+		!bytes.Equal(out[ents+specialEntrySize:ents+2*specialEntrySize], entries[1].entry) {
 		t.Error("list contents differ")
 	}
 	if !bytes.Equal(out[:distmapListPtr], base[:distmapListPtr]) || !bytes.Equal(out[distmapListPtr+8:len(base)], base[distmapListPtr+8:]) {
@@ -172,7 +177,7 @@ func TestAddSpecialGhosts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if binary.BigEndian.Uint32(again[distmapListPtr+4:]) != 4+3*specialEntrySize || len(again) != int(off)+4+3*specialEntrySize {
+	if binary.BigEndian.Uint32(again[distmapListPtr+4:]) != 4+3*4+3*specialEntrySize || len(again) != int(off)+4+3*4+3*specialEntrySize {
 		t.Errorf("list was not replaced: len %#x", len(again))
 	}
 }
@@ -186,14 +191,14 @@ func TestAddSpecialGhostsRefuses(t *testing.T) {
 	notDistmap[2] = 1
 	for name, c := range map[string]struct {
 		in      []byte
-		entries [][]byte
+		entries []specialGhost
 	}{
 		"list in the middle":  {middle, entries},
 		"not a distmap":       {notDistmap, entries},
 		"too short":           {make([]byte, 0x100), entries},
 		"no entries":          {testDistmap(0x1000), nil},
 		"too many entries":    {testDistmap(0x1000), testEntries(t, 11)},
-		"over the size limit": {testDistmap(distmapMaxSize - 8), entries},
+		"over the size limit": {testDistmap(distmapMaxSize - 0x100), entries},
 	} {
 		if _, err := addSpecialGhosts(c.in, c.entries); err == nil {
 			t.Errorf("%s: expected an error", name)
@@ -211,7 +216,7 @@ func writeGhost(t *testing.T, dir, name string, rkg []byte) {
 func TestSpecialGhostSetLoadsFolder(t *testing.T) {
 	dir := t.TempDir()
 	set := &specialGhostSet{dir: filepath.Join(dir, "missing")}
-	if got := set.Entries("test"); len(got) != 0 {
+	if got := set.Ghosts("test"); len(got) != 0 {
 		t.Fatalf("missing folder gave %d entries", len(got))
 	}
 
@@ -222,20 +227,20 @@ func TestSpecialGhostSetLoadsFolder(t *testing.T) {
 	writeGhost(t, dir, "0.rkg", testRKG(9, 9, 9, 9))      // ID 0 is not allowed
 	writeGhost(t, dir, "broken.rkg", testRKG(9, 9, 9, 9)) // not a number
 	writeGhost(t, dir, "1003.rkg", []byte("not a ghost")) // unreadable ghosts are skipped
-	got := set.Entries("test")
-	if len(got) != 2 || binary.BigEndian.Uint32(got[0]) != 1001 || binary.BigEndian.Uint32(got[1]) != 1002 {
+	got := set.Ghosts("test")
+	if len(got) != 2 || got[0].id != 1001 || got[1].id != 1002 {
 		t.Fatalf("entries %d, want IDs 1001 and 1002 in order", len(got))
 	}
 
 	// A changed folder is picked up on the next call.
 	writeGhost(t, dir, "1000.rkg", testRKG(2, 2, 2, 2))
-	if got = set.Entries("test"); len(got) != 3 || binary.BigEndian.Uint32(got[0]) != 1000 {
+	if got = set.Ghosts("test"); len(got) != 3 || got[0].id != 1000 {
 		t.Fatalf("after adding a ghost: %d entries", len(got))
 	}
 	old := time.Now().Add(-time.Hour)
 	writeGhost(t, dir, "1000.rkg", testRKG(3, 3, 3, 3))
 	_ = os.Chtimes(filepath.Join(dir, "1000.rkg"), old, old)
-	if got = set.Entries("test"); binary.BigEndian.Uint32(got[0][4:]) != (3*60+3)*1000+3 {
+	if got = set.Ghosts("test"); binary.BigEndian.Uint32(got[0].entry) != (3*60+3)*1000+3 {
 		t.Fatal("an edited ghost was not reloaded")
 	}
 
@@ -243,7 +248,7 @@ func TestSpecialGhostSetLoadsFolder(t *testing.T) {
 	for i := 2000; i < 2012; i++ {
 		writeGhost(t, dir, strconv.Itoa(i)+".rkg", testRKG(1, 1, 1, 1))
 	}
-	if got = set.Entries("test"); len(got) != specialMaxCount {
+	if got = set.Ghosts("test"); len(got) != specialMaxCount {
 		t.Fatalf("got %d entries, want at most %d", len(got), specialMaxCount)
 	}
 }
@@ -271,7 +276,7 @@ func TestMainDLHook(t *testing.T) {
 	for _, host := range []string{"mariokartwii.race.gs.wiimmfi.de", "mariokartwii.race.gs.nintendowifi.net"} {
 		resp := mainDLResponse(base)
 		out := get("GET", host, "/raceservice/maindl_us_en.ashx", resp)
-		if len(out) != 0x881C+4+specialEntrySize || resp.ContentLength != int64(len(out)) || resp.Header.Get("Content-Length") != strconv.Itoa(len(out)) {
+		if len(out) != 0x881C+4+4+specialEntrySize || resp.ContentLength != int64(len(out)) || resp.Header.Get("Content-Length") != strconv.Itoa(len(out)) {
 			t.Errorf("%s: rewritten body %#x, ContentLength %d, header %q", host, len(out), resp.ContentLength, resp.Header.Get("Content-Length"))
 		}
 	}

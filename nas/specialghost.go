@@ -148,39 +148,48 @@ func rkgRaw(rkg []byte) ([]byte, error) {
 	return raw, nil
 }
 
-// specialGhostEntry builds the 0x80-byte list entry for the RKG saved as ID id.
-func specialGhostEntry(id uint32, rkg []byte) ([]byte, error) {
+// specialGhost is one Special Ghost: its ID and its 0x80-byte list entry.
+type specialGhost struct {
+	id    uint32
+	entry []byte
+}
+
+// specialGhostEntry builds the list entry for the RKG saved as ID id. The game's loader (StaticR.rel, the function that
+// reads distmap.bin offsets 0x7F0 and 0x7F4) lays the list out as the count, then count IDs (4 bytes each), then
+// count entries of 0x80 bytes. An entry is the finish time in ms (4), the Mii (0x4A) with its CRC-16 (2), then
+// five bytes at 0x50 to 0x54 of which 0x53 is the course; the rest is unused. (The wiki shows an ID in front of each
+// entry, which is the same bytes only when there is a single ghost.)
+func specialGhostEntry(id uint32, rkg []byte) (specialGhost, error) {
 	raw, err := rkgRaw(rkg)
 	if err != nil {
-		return nil, err
+		return specialGhost{}, err
 	}
 	inLen := int(binary.BigEndian.Uint16(raw[0x0E:]))
 	counts := int(binary.BigEndian.Uint16(raw[rkgHeaderSize:])) + int(binary.BigEndian.Uint16(raw[rkgHeaderSize+2:])) +
 		int(binary.BigEndian.Uint16(raw[rkgHeaderSize+4:]))
 	if 8+2*counts != inLen || len(raw) < rkgHeaderSize+inLen {
-		return nil, fmt.Errorf("%w: input counts do not match its length", errBadRKG)
+		return specialGhost{}, fmt.Errorf("%w: input counts do not match its length", errBadRKG)
 	}
 	mii := raw[0x3C:0x86]
 	miiCRC := binary.BigEndian.Uint16(raw[0x86:])
 	if crc16XModem(mii) != miiCRC {
-		return nil, fmt.Errorf("%w: Mii CRC-16 mismatch", errBadRKG)
+		return specialGhost{}, fmt.Errorf("%w: Mii CRC-16 mismatch", errBadRKG)
 	}
 	timeMS := (bitsAt(raw, 32, 7)*60+bitsAt(raw, 39, 7))*1000 + bitsAt(raw, 46, 10)
 
 	e := make([]byte, specialEntrySize)
-	binary.BigEndian.PutUint32(e[0x00:], id)
-	binary.BigEndian.PutUint32(e[0x04:], timeMS)
-	copy(e[0x08:], mii)
-	binary.BigEndian.PutUint16(e[0x52:], miiCRC)
-	e[0x57] = byte(bitsAt(raw, 56, 6))
-	return e, nil
+	binary.BigEndian.PutUint32(e[0x00:], timeMS)
+	copy(e[0x04:], mii)
+	binary.BigEndian.PutUint16(e[0x4E:], miiCRC)
+	e[0x53] = byte(bitsAt(raw, 56, 6))
+	return specialGhost{id, e}, nil
 }
 
 // addSpecialGhosts appends the Special Ghost list to a distmap.bin and points the header at it, replacing a list that
 // already ends the file. A list anywhere else is left alone (an error), as the sections after it would have to move.
-func addSpecialGhosts(distmap []byte, entries [][]byte) ([]byte, error) {
-	if len(entries) == 0 || len(entries) > specialMaxCount {
-		return nil, fmt.Errorf("need 1 to %d entries, have %d", specialMaxCount, len(entries))
+func addSpecialGhosts(distmap []byte, ghosts []specialGhost) ([]byte, error) {
+	if len(ghosts) == 0 || len(ghosts) > specialMaxCount {
+		return nil, fmt.Errorf("need 1 to %d ghosts, have %d", specialMaxCount, len(ghosts))
 	}
 	if len(distmap) < 0x800 || distmap[2] != 2 {
 		return nil, errors.New("not a distmap.bin")
@@ -196,14 +205,16 @@ func addSpecialGhosts(distmap []byte, entries [][]byte) ([]byte, error) {
 		out = append(out, 0)
 	}
 	off := len(out)
-	list := make([]byte, 4, 4+specialEntrySize*len(entries))
-	binary.BigEndian.PutUint32(list, uint32(len(entries)))
-	for _, e := range entries {
-		list = append(list, e...)
+	list := binary.BigEndian.AppendUint32(nil, uint32(len(ghosts)))
+	for _, g := range ghosts {
+		list = binary.BigEndian.AppendUint32(list, g.id)
+	}
+	for _, g := range ghosts {
+		list = append(list, g.entry...)
 	}
 	out = append(out, list...)
-	if len(out) > distmapMaxSize {
-		return nil, fmt.Errorf("result is %#x bytes, over the %#x limit", len(out), distmapMaxSize)
+	if len(out) >= distmapMaxSize { // the game refuses a list whose end is not below 0xBC00
+		return nil, fmt.Errorf("result is %#x bytes, not under the %#x limit", len(out), distmapMaxSize)
 	}
 	binary.BigEndian.PutUint32(out[distmapListPtr:], uint32(off))
 	binary.BigEndian.PutUint32(out[distmapListPtr+4:], uint32(len(list)))
@@ -214,9 +225,9 @@ func addSpecialGhosts(distmap []byte, entries [][]byte) ([]byte, error) {
 type specialGhostSet struct {
 	dir string
 
-	mu      sync.Mutex
-	sig     string
-	entries [][]byte
+	mu     sync.Mutex
+	sig    string
+	ghosts []specialGhost
 }
 
 var specialGhosts = &specialGhostSet{dir: specialGhostDir}
@@ -253,33 +264,33 @@ func (s *specialGhostSet) files() ([]ghostFile, string) {
 	return files, sig.String()
 }
 
-// Entries returns the current list entries (nil when there are none), rebuilding them if the folder changed.
-func (s *specialGhostSet) Entries(module string) [][]byte {
+// Ghosts returns the current special ghosts (nil when there are none), rebuilding them if the folder changed.
+func (s *specialGhostSet) Ghosts(module string) []specialGhost {
 	files, sig := s.files()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if sig == s.sig {
-		return s.entries
+		return s.ghosts
 	}
-	var entries [][]byte
+	var ghosts []specialGhost
 	for _, f := range files {
-		if len(entries) == specialMaxCount {
+		if len(ghosts) == specialMaxCount {
 			logging.Warn(module, "More than", aurora.Cyan(specialMaxCount), "special ghosts in", aurora.Cyan(s.dir), "; ignoring", aurora.Cyan(filepath.Base(f.path)), "and later ones")
 			break
 		}
 		data, err := os.ReadFile(f.path)
 		if err == nil {
-			var e []byte
-			if e, err = specialGhostEntry(f.id, data); err == nil {
-				entries = append(entries, e)
+			var g specialGhost
+			if g, err = specialGhostEntry(f.id, data); err == nil {
+				ghosts = append(ghosts, g)
 				continue
 			}
 		}
 		logging.Error(module, "Skipping special ghost", aurora.Cyan(f.path), "error:", err)
 	}
-	s.sig, s.entries = sig, entries
-	logging.Info(module, "Loaded", aurora.Cyan(len(entries)), "special ghosts from", aurora.Cyan(s.dir))
-	return entries
+	s.sig, s.ghosts = sig, ghosts
+	logging.Info(module, "Loaded", aurora.Cyan(len(ghosts)), "special ghosts from", aurora.Cyan(s.dir))
+	return ghosts
 }
 
 // addSpecialGhostsToMainDL is the reverse proxy's ModifyResponse for Mario Kart Wii's maindl download: it adds the
@@ -289,8 +300,8 @@ func addSpecialGhostsToMainDL(set *specialGhostSet, r *http.Request, resp *http.
 		return nil
 	}
 	module := getModuleName(r)
-	entries := set.Entries(module)
-	if len(entries) == 0 {
+	ghosts := set.Ghosts(module)
+	if len(ghosts) == 0 {
 		return nil
 	}
 	if resp.Header.Get("Content-Encoding") != "" {
@@ -310,11 +321,11 @@ func addSpecialGhostsToMainDL(set *specialGhostSet, r *http.Request, resp *http.
 	}
 	orig.Close()
 	out := body
-	if modified, err := addSpecialGhosts(body, entries); err != nil {
+	if modified, err := addSpecialGhosts(body, ghosts); err != nil {
 		logging.Warn(module, "maindl passed through unchanged:", err)
 	} else {
 		out = modified
-		logging.Info(module, "maindl now lists", aurora.Cyan(len(entries)), "special ghosts")
+		logging.Info(module, "maindl now lists", aurora.Cyan(len(ghosts)), "special ghosts")
 	}
 	resp.Body = io.NopCloser(bytes.NewReader(out))
 	resp.ContentLength = int64(len(out))
