@@ -242,4 +242,19 @@
           <authPort>21005</authPort>
           <securePort>21006</securePort>
      </rendezvous>
+
+     <!-- Nintendo Video (3DS SpotPass): serves archived episodes to patched consoles, rotating every task to its next
+          episode each week. Off unless dataDir is set. dataDir holds content/, assets/, cache/ and state.json (fetch the
+          episodes with the Python manage.py fetch from quatric/nintendovideo-server); `go run ./tools/nvmanage -dir DIR
+          status` shows what each task serves. The BOSS content key (32 hex digits) is not in the repository: put it in
+          bossKeyFile or the NINTENDOVIDEO_BOSS_KEY environment variable. The hosts it answers are video.mariocube.com,
+          {nppl,npul,npdl}.c.app.nintendowifi.net and npvk.app.nintendo.net, so the front proxy must send them to this
+          server. -->
+     <!--
+     <nintendoVideo>
+          <dataDir>/opt/nintendovideo</dataDir>
+          <bossKeyFile>/opt/nintendovideo/boss.key</bossKeyFile>
+          <publicURL>https://video.mariocube.com</publicURL>
+     </nintendoVideo>
+     -->
 </Config>

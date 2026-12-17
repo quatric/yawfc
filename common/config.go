@@ -87,6 +87,18 @@ type Config struct {
 
 	// Quazal Rendez-Vous for Ubisoft's Rabbids Channel; off unless Host is set.
 	Rendezvous RendezvousConfig `xml:"rendezvous"`
+
+	// The Nintendo Video SpotPass server (package nintendovideo); off unless a data directory is set.
+	NintendoVideo NintendoVideoConfig `xml:"nintendoVideo"`
+}
+
+type NintendoVideoConfig struct {
+	// Directory holding content/, assets/, cache/ and state.json
+	DataDir string `xml:"dataDir"`
+	// File with the 32-hex-digit BOSS content key (or set NINTENDOVIDEO_BOSS_KEY)
+	BossKeyFile string `xml:"bossKeyFile"`
+	// Base URL the policylist gives the console for the task downloads (default https://video.mariocube.com)
+	PublicURL string `xml:"publicURL"`
 }
 
 type RendezvousConfig struct {
