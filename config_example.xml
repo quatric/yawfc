@@ -163,7 +163,8 @@
           <!-- <route gamecd="UOR" upstream="3.22.166.69" /> -->
           <!-- localnas="true": this server answers the NAS login, only the client's other traffic goes upstream -->
           <!-- https="true": the NAS login is forwarded over TLS (TLS 1.0, certificate unchecked), for a revival whose NAS only answers HTTPS -->
-          <!-- <route gamecd="KGU" upstream="104.248.0.110" https="true" /> -->
+          <!-- dnsdirect="true": the console is also listed in <dnsHintsFile> so the DNS sends its next NAS lookup straight to the upstream (Sudomemo needs to see the console itself) -->
+          <!-- <route gamecd="KGU" upstream="104.248.0.110" https="true" dnsdirect="true" /> -->
           <!-- dns="...": that revival's own DNS server says where each host lives (NAS, GameSpy, Demonware) -->
           <!-- Call of Duty: World at War and Modern Warfare: Reflex -->
           <route gamecd="RVY" dns="67.222.156.250" />
@@ -187,6 +188,8 @@
      <!-- Wiimmfi-style fallback: a game with no route above and no prefix in <localGames> is sent to this DNS server's
           idea of the NAS (and GameSpy). Leave it commented out to serve every unrouted game here. -->
      <!-- <fallbackDNS>95.217.77.181</fallbackDNS> -->
+     <!-- Consoles a dnsdirect route listed, "ip expiry-unix-seconds" per line, for the DNS server to read -->
+     <!-- <dnsHintsFile>/opt/wfc/dnshints/direct.txt</dnsHintsFile> -->
      <!-- A DS game handed to the fallback uses this DNS server instead: Wiimmfi's Wii DNS answers a DS's availability check
           with "service ended" (error 20110). Leave it out to send a DS to <fallbackDNS> too. -->
      <!-- <fallbackDNSDS>167.235.229.36</fallbackDNSDS> -->

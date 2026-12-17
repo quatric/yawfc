@@ -19,6 +19,9 @@ type GameRoute struct {
 	// HTTPS forwards the NAS login (/ac, /pr) to Upstream over TLS (1.0 and up, certificate unchecked) instead of plain
 	// HTTP, for a revival whose NAS only answers HTTPS (Sudomemo). The client's TLS is terminated here as usual.
 	HTTPS bool `xml:"https,attr"`
+	// DNSDirect lists the client in <dnsHintsFile> after each login, so the DNS answers its NAS lookup with the game's
+	// own server and the console's retry reaches it directly. For a server that must see the console itself (Sudomemo).
+	DNSDirect bool `xml:"dnsdirect,attr"`
 	// DNS server of a revival that runs its own (Call of Duty, Rock Band 3): instead of a fixed Upstream, each
 	// host the client asks for is sent wherever that server says it lives.
 	DNS string `xml:"dns,attr"`

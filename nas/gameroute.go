@@ -51,6 +51,9 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		rewriteRMCHost(r, string(gamecd))
 		localOnRefusal = strings.HasPrefix(string(gamecd), "RMC")
 		httpsNAS = route != nil && route.HTTPS && !route.LocalNAS
+		if route != nil && route.DNSDirect {
+			common.NoteDirectDNS(ip)
+		}
 		if route != nil && route.LocalNAS {
 			return false // the login is ours; the client's other connections still follow it to the upstream
 		}

@@ -77,6 +77,9 @@ type Config struct {
 	// Wii games (GameSpy game names) allowed to log in over plain DNS with no WWFC signature,
 	// e.g. discs patched for Wiimmfi's hostnames.
 	DNSGames []string `xml:"dnsGames>game"`
+	// File this server lists consoles in whose DNS should send them straight to a game's own server for a minute or two
+	// (a <route> with dnsdirect="true"). The DNS server reads it; empty turns the list off.
+	DNSHintsFile string `xml:"dnsHintsFile"`
 
 	EventReporting EventReportingConfig `xml:"eventReporting"`
 	// Error and panic reporting to Sentry; off unless a DSN is set (or WWFC_SENTRY_DSN is in the environment).
