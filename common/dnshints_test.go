@@ -1,6 +1,7 @@
 package common
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,7 +22,8 @@ func TestWriteDirectDNS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "198.51.100.1 1000090\n198.51.100.2 1000120\n"
+	ttl := int64(DirectDNSTTL / time.Second)
+	want := fmt.Sprintf("198.51.100.1 %d\n198.51.100.2 %d\n", 1_000_000+ttl, 1_000_030+ttl)
 	if string(got) != want {
 		t.Errorf("file = %q, want %q", got, want)
 	}
@@ -29,7 +31,7 @@ func TestWriteDirectDNS(t *testing.T) {
 	// The first console's time is up by now, and a fresh login keeps the second.
 	writeDirectDNS(path, "198.51.100.2", now.Add(100*time.Second))
 	got, _ = os.ReadFile(path)
-	if strings.Contains(string(got), "198.51.100.1") || !strings.Contains(string(got), "198.51.100.2 1000190") {
+	if strings.Contains(string(got), "198.51.100.1") || !strings.Contains(string(got), fmt.Sprintf("198.51.100.2 %d", 1_000_100+ttl)) {
 		t.Errorf("file = %q, want only the second console, renewed", got)
 	}
 	if _, err := os.Stat(filepath.Join(filepath.Dir(path), ".direct.txt.tmp")); err == nil {

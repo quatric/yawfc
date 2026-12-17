@@ -10,8 +10,10 @@ import (
 	"time"
 )
 
-// DirectDNSTTL is how long a console stays on the "talk to the game's own server directly" list after its last login.
-const DirectDNSTTL = 90 * time.Second
+// DirectDNSTTL is how long a console stays on the "talk to the game's own server directly" list after its last login, at
+// most: the DNS server drops it as soon as the console asks for the game's own hosts, which comes right after its NAS
+// steps, so another game started straight away is not sent there.
+const DirectDNSTTL = 45 * time.Second
 
 var (
 	directDNSMu sync.Mutex
