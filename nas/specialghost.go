@@ -325,7 +325,7 @@ func serveSpecialGhostDownload(set *specialGhostSet, w http.ResponseWriter, r *h
 			continue
 		}
 		body := sake.DownloadedGhostFile(g.file)
-		logging.Info(module, "Serving special ghost", aurora.Cyan(id), "(", aurora.Cyan(len(body)), "bytes )")
+		logging.Info(module, "Serving special ghost", aurora.Cyan(id), "(", aurora.Cyan(len(body)), "bytes ) for", aurora.Cyan(r.Method+" "+r.URL.RequestURI()), "headers", aurora.Cyan(fmt.Sprint(r.Header)))
 		w.Header().Set(sake.SakeFileResultHeader, strconv.Itoa(sake.SakeFileResultSuccess))
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.Header().Set("Content-Length", strconv.Itoa(len(body)))
