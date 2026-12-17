@@ -46,12 +46,9 @@ func TestSpecialGhostDownloadServesPool(t *testing.T) {
 			continue
 		}
 		body := rec.Body.Bytes()
-		if len(body) != 0x200+len(tc.want) || !bytes.Equal(body[0x200:], tc.want) {
-			t.Errorf("%s: body is %d bytes, want a 0x200 header and the %d-byte ghost", tc.path, len(body), len(tc.want))
+		if !bytes.Equal(body, tc.want) {
+			t.Errorf("%s: body is %d bytes, want the %d-byte ghost as saved", tc.path, len(body), len(tc.want))
 			continue
-		}
-		if !bytes.Equal(body[:0x200], sake.DownloadedGhostFile(nil)) {
-			t.Errorf("%s: header differs from a downloaded ghost file's", tc.path)
 		}
 		if got := rec.Header().Get(sake.SakeFileResultHeader); got != strconv.Itoa(sake.SakeFileResultSuccess) {
 			t.Errorf("%s: %s = %q, want success", tc.path, sake.SakeFileResultHeader, got)
@@ -129,7 +126,7 @@ func TestRoutedSakeDownloadAnswersSpecialGhostHere(t *testing.T) {
 	if len(upstreamPaths) != 0 {
 		t.Errorf("a special ghost went to the upstream: %v", upstreamPaths)
 	}
-	if body := rec.Body.Bytes(); rec.Code != 200 || len(body) != 0x200+len(raw) || !bytes.Equal(body[0x200:], raw) {
+	if body := rec.Body.Bytes(); rec.Code != 200 || !bytes.Equal(body, raw) {
 		t.Errorf("special ghost reply = %d, %d bytes", rec.Code, len(body))
 	}
 

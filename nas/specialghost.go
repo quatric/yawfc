@@ -304,6 +304,11 @@ func (s *specialGhostSet) Pool(module string) []specialGhost {
 // with the ghost in the format of a downloaded ghost file; any other download still goes to the upstream.
 var sakeDownloadPath = regexp.MustCompile(`^/sakefileserver/download\.as[pm]x$`)
 
+// specialGhostFileHeader puts the 0x200-byte header of a ranking ghost's download in front of a Special Ghost. That header
+// belongs to the Time Trial endpoint (download.aspx?region=...&p0=...); a Special Ghost is fetched by the standard Sake
+// file download (?fileid=...), which serves the stored file as it is, and the game kept answering 10349 with the header.
+const specialGhostFileHeader = false
+
 // isMarioKartSakeHost reports whether host is Mario Kart Wii's Sake host (the one that serves its file downloads).
 func isMarioKartSakeHost(host string) bool {
 	return strings.HasPrefix(strings.ToLower(host), "mariokartwii.sake.gs.")
@@ -324,7 +329,10 @@ func serveSpecialGhostDownload(set *specialGhostSet, w http.ResponseWriter, r *h
 		if g.id != uint32(id) {
 			continue
 		}
-		body := sake.DownloadedGhostFile(g.file)
+		body := g.file
+		if specialGhostFileHeader {
+			body = sake.DownloadedGhostFile(g.file)
+		}
 		logging.Info(module, "Serving special ghost", aurora.Cyan(id), "(", aurora.Cyan(len(body)), "bytes ) for", aurora.Cyan(r.Method+" "+r.URL.RequestURI()), "headers", aurora.Cyan(fmt.Sprint(r.Header)))
 		w.Header().Set(sake.SakeFileResultHeader, strconv.Itoa(sake.SakeFileResultSuccess))
 		w.Header().Set("Content-Type", "application/octet-stream")
