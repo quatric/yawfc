@@ -52,7 +52,10 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		localOnRefusal = strings.HasPrefix(string(gamecd), "RMC")
 		httpsNAS = route != nil && route.HTTPS && !route.LocalNAS
 		if route != nil && route.DNSDirect {
+			// The console's retry goes to the game's server by DNS, not through here, so nothing of its should follow it there
+			// afterwards: another game on the same address would be piped to the wrong server.
 			common.NoteDirectDNS(ip)
+			common.SetClientUpstream(ip, "")
 		}
 		if route != nil && route.LocalNAS {
 			return false // the login is ours; the client's other connections still follow it to the upstream

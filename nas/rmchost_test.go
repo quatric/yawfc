@@ -55,8 +55,8 @@ func useUpstream(t *testing.T, h http.HandlerFunc) string {
 		tlsSrv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			testTLSUpstream.Load().(http.HandlerFunc)(w, r)
 		}))
-		cfg := fmt.Sprintf(`<config><gameRoutes><route gamecd="RMC" upstream=%q/><route gamecd="UOR" upstream=%q/><route gamecd="KGU" upstream=%q https="true"/></gameRoutes></config>`,
-			testUpstreamAddr, testUpstreamAddr, tlsSrv.Listener.Addr().String())
+		cfg := fmt.Sprintf(`<config><gameRoutes><route gamecd="RMC" upstream=%q/><route gamecd="UOR" upstream=%q/><route gamecd="KGU" upstream=%q https="true"/><route gamecd="KGD" upstream=%q https="true" dnsdirect="true"/></gameRoutes></config>`,
+			testUpstreamAddr, testUpstreamAddr, tlsSrv.Listener.Addr().String(), tlsSrv.Listener.Addr().String())
 		dir := t.TempDir()
 		if err := os.WriteFile(filepath.Join(dir, "config.xml"), []byte(cfg), 0o600); err != nil {
 			t.Fatal(err)
@@ -194,6 +194,23 @@ func TestConnTestStaysLocalForIPPinnedClient(t *testing.T) {
 	r.Host = "conntest.nintendowifi.net:80"
 	if forwardRoutedGame(httptest.NewRecorder(), r) {
 		t.Error("connection test with a port was forwarded")
+	}
+}
+
+// A dnsdirect route's console reaches the game's server by DNS on its retry, so it must not stay pinned there: a different
+// game it plays next from the same address would be piped to the wrong server.
+func TestDNSDirectRouteDoesNotPinClient(t *testing.T) {
+	useUpstream(t, func(w http.ResponseWriter, r *http.Request) { t.Error("plain HTTP upstream was used") })
+	testTLSUpstream.Store(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "retry me") }))
+	common.SetClientUpstream("203.0.113.62", "198.51.100.9") // left over from an earlier login
+	noLocalNAS(t)
+	r, _ := nasLogin("203.0.113.62", "KGDE")
+	rec := httptest.NewRecorder()
+	if !forwardRoutedGame(rec, r) {
+		t.Fatal("login not forwarded")
+	}
+	if got := common.ClientUpstream("203.0.113.62"); got != "" {
+		t.Errorf("client pinned to %q after a dnsdirect login, want unpinned", got)
 	}
 }
 
