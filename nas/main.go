@@ -175,6 +175,9 @@ func handleRequest(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && r.URL.Path == "/":
 		handleConnectionTest(w, r) // patched conntest URL
 		return
+	case nintendovideo.Enabled() && nintendovideo.MatchesPath(r):
+		nintendovideo.Handler(w, r) // a console that reached us by address or an unlisted name
+		return
 	}
 
 	http.DefaultServeMux.ServeHTTP(w, r)

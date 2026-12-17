@@ -27,7 +27,7 @@ const defaultPublicURL = "https://video.mariocube.com"
 
 // HostRe matches the hosts the Nintendo Video app and the system's BOSS service ask for.
 var HostRe = regexp.MustCompile(`^(video\.mariocube\.com` +
-	`|pubus-p\.est\.c\.app\.(nintendowifi\.net|pretendo\.cc)` +
+	`|pub(us|eu)-p\.est\.c\.app\.(nintendowifi\.net|pretendo\.cc)` +
 	`|(nppl|npul|npdl)\.c\.app\.nintendowifi\.net` +
 	`|npdl\.cdn\.nintendowifi\.net` +
 	`|npvk\.app\.(nintendo\.net|pretendo\.cc))(:\d+)?$`)
@@ -68,6 +68,14 @@ func Start(config common.Config) {
 
 // Enabled reports whether a library is configured.
 func Enabled() bool { return library.Load() != nil }
+
+// MatchesPath reports whether the request is one only Nintendo Video makes, whatever its Host: a console that reaches
+// this server by its address (or by a name nobody listed) still gets its policylist and episodes.
+func MatchesPath(r *http.Request) bool {
+	path := r.URL.Path
+	return strings.Contains(path, "policylist") || strings.HasPrefix(path, "/p01/") || strings.HasPrefix(path, "/nppl/") ||
+		(r.Method != http.MethodPost && taskRe.MatchString(strings.TrimRight(path, "/")))
+}
 
 func policylist() []byte {
 	type group struct {

@@ -110,9 +110,35 @@ func TestHostRe(t *testing.T) {
 			t.Errorf("%s not routed to Nintendo Video", h)
 		}
 	}
-	for _, h := range []string{"nas.nintendowifi.net", "pubeu-p.est.c.app.pretendo.cc", "mariocube.com", "evil-video.mariocube.com", "npvk.app.nintendo.net.evil.com"} {
+	for _, h := range []string{"pubeu-p.est.c.app.nintendowifi.net", "pubeu-p.est.c.app.pretendo.cc"} {
+		if !HostRe.MatchString(h) {
+			t.Errorf("%s not routed to Nintendo Video", h)
+		}
+	}
+	for _, h := range []string{"nas.nintendowifi.net", "pubsa-p.est.c.app.pretendo.cc", "mariocube.com", "evil-video.mariocube.com", "npvk.app.nintendo.net.evil.com"} {
 		if HostRe.MatchString(h) {
 			t.Errorf("%s wrongly routed to Nintendo Video", h)
+		}
+	}
+}
+
+func TestMatchesPath(t *testing.T) {
+	for _, tc := range []struct {
+		method, path string
+		want         bool
+	}{
+		{"GET", "/p01/nppl/x/policylist.xml", true},
+		{"GET", "/policylist", true},
+		{"GET", "/1/1/1/ESE_MD1", true},
+		{"HEAD", "/1/1/1/ESJ_MD4/", true},
+		{"POST", "/1/1/1/ESE_MD1", false},
+		{"GET", "/ac", false},
+		{"GET", "/SakeStorageServer/StorageServer.asmx", false},
+		{"GET", "/", false},
+	} {
+		r := httptest.NewRequest(tc.method, tc.path, nil)
+		if got := MatchesPath(r); got != tc.want {
+			t.Errorf("MatchesPath(%s %s) = %v, want %v", tc.method, tc.path, got, tc.want)
 		}
 	}
 }
