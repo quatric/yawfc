@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"hash"
 	"io"
+	"io/fs"
 	"net"
 	"os"
 	"strings"
@@ -77,7 +78,10 @@ func setupRealTLS(privKeyPath string, certsPath string, extraSNICerts []common.S
 	var defaultCert *tls.Certificate
 
 	serverKey, err := os.ReadFile(privKeyPath)
-	if err != nil {
+	if errors.Is(err, fs.ErrNotExist) {
+		// Not configured, which is fine: only requests with no matching SNI cert would have used it.
+		logging.Info("NAS-TLS", "No default server key at", privKeyPath+"; serving only the SNI certs")
+	} else if err != nil {
 		logging.Error("NAS-TLS", "Failed to read server key:", err)
 	} else if serverCerts, err := os.ReadFile(certsPath); err != nil {
 		logging.Error("NAS-TLS", "Failed to read server certs:", err)
