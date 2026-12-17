@@ -1,4 +1,5 @@
 """python3 tools/test_andkensaku_dls.py"""
+
 import hashlib
 from andkensaku_dls import lz10, rz
 from wfc_dump import lz_decompress
@@ -6,5 +7,9 @@ from wfc_dump import lz_decompress
 for raw in (b"", b"ABCD" * 300 + bytes(range(256)) * 4, bytes(5000)):
     assert lz_decompress(lz10(raw)) == raw or (raw == b"" and lz10(raw) == b"\x10\0\0\0")
 r = rz(b".tr2" + b"xyz" * 900 + bytes(100), 0x4000)
-assert r[:4] == b"SGRZ" and r[4:24] == hashlib.sha1(r[0x20:]).digest() and lz_decompress(r[0x20:]) == b".tr2" + b"xyz" * 900
+assert (
+    r[:4] == b"SGRZ"
+    and r[4:24] == hashlib.sha1(r[0x20:]).digest()
+    and lz_decompress(r[0x20:]) == b".tr2" + b"xyz" * 900
+)
 print("ok")

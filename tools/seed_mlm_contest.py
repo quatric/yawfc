@@ -16,6 +16,7 @@ What the game does with a tblContestInfo record (reverse engineered, US Rev 2):
 - Nintendo's own challenge levels are the "Show NN" levels; Show 01-08 keep their localized titles at map +0x78.
 
 Usage: seed_mlm_contest.py <save.dsv> <map_name> <submit YYYY-MM-DD> <contest end YYYY-MM-DD> [description]"""
+
 import base64, datetime, json, os, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -36,8 +37,8 @@ def rules(titles, description):
     r = bytearray(RULES)
     for i in range(5):
         title = titles[i] if i < len(titles) and titles[i] else titles[0]
-        r[324 + 42 * i:324 + 42 * (i + 1)] = text(title, 21)
-        r[534 + 122 * i:534 + 122 * (i + 1)] = text(description, 61)
+        r[324 + 42 * i : 324 + 42 * (i + 1)] = text(title, 21)
+        r[534 + 122 * i : 534 + 122 * (i + 1)] = text(description, 61)
     r[1144:1149] = struct.pack("5b", *LANGS)
     return bytes(r)
 
@@ -51,7 +52,7 @@ def main():
     description = sys.argv[5] if len(sys.argv) > 5 else "Build on this level and send in your best take!"
     blob = next((b for b in levels(open(save, "rb").read()) if u16str(b[0x34:0x46]) == name), None)
     assert blob, "no level named %r in the save" % name
-    titles = [u16str(blob[0x78 + 42 * i:0x78 + 42 * (i + 1)]) for i in range(5)]
+    titles = [u16str(blob[0x78 + 42 * i : 0x78 + 42 * (i + 1)]) for i in range(5)]
     if not titles[0]:
         titles = [name]
     assert seconds(submit) <= seconds(end)
@@ -70,8 +71,10 @@ def main():
     # shortcut: one challenge for every region code 1-7, like tblRegionInfo.
     for region in range(1, 8):
         f = dict(fields, region={"type": 0, "value": str(region)})
-        print("INSERT INTO sake_records (game_id, table_id, owner_id, fields) VALUES (2999, 'tblContestInfo', 0, '%s');"
-              % json.dumps(f, ensure_ascii=False).replace("'", "''"))
+        print(
+            "INSERT INTO sake_records (game_id, table_id, owner_id, fields) VALUES (2999, 'tblContestInfo', 0, '%s');"
+            % json.dumps(f, ensure_ascii=False).replace("'", "''")
+        )
     print("COMMIT;")
     print("-- challenge %r: submissions until %s, ends %s" % (titles[0], submit, end), file=sys.stderr)
 

@@ -20,6 +20,7 @@ Output (compact JSON)
   prefixes [[digits, group, text, symbol], ...]  five-digit codes starting with `digits`
   notes    {code or prefix: text}         extra advice for a code or for every code starting with it
 """
+
 import argparse
 import glob
 import json
@@ -106,8 +107,9 @@ def load_known(folder):
     for code, text in ns["error_codes"].items():
         add(code, {"t": text})
 
-    out = subprocess.run(["node", "-e", EXTRACT_JS, os.path.join(folder, "errors.js")],
-                         capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(
+        ["node", "-e", EXTRACT_JS, os.path.join(folder, "errors.js")], capture_output=True, text=True, check=True
+    ).stdout
     js = json.loads(out)
     for e in js["errors"]:
         digits = e["code"].rstrip("-")
@@ -132,7 +134,9 @@ def load_known(folder):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--src", required=True, help="folder with the wiimmfi_errors_*.json files, errors.py and errors.js")
-    ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "..", "site", "public", "error-codes.json"))
+    ap.add_argument(
+        "--out", default=os.path.join(os.path.dirname(__file__), "..", "site", "public", "error-codes.json")
+    )
     args = ap.parse_args()
 
     entries, sets, runs = load_wiimmfi(args.src)
@@ -149,8 +153,10 @@ def main():
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
         f.write("\n")
     covered = sum(1 for i in range(0, len(runs), 2) if runs[i + 1] != 0)
-    print(f"{len(entries)} entries, {len(sets)} sets, {len(runs) // 2} runs, {len(known)} known codes, "
-          f"{len(prefixes)} prefixes, {len(notes)} notes -> {os.path.abspath(args.out)}")
+    print(
+        f"{len(entries)} entries, {len(sets)} sets, {len(runs) // 2} runs, {len(known)} known codes, "
+        f"{len(prefixes)} prefixes, {len(notes)} notes -> {os.path.abspath(args.out)}"
+    )
 
 
 if __name__ == "__main__":

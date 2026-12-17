@@ -37,6 +37,7 @@ class TestTrends(unittest.TestCase):
 class TestHitCounts(unittest.TestCase):
     def test_g16(self):
         from andkensaku_hits import g16, from_g16
+
         for count, value in ((140000, 6284), (917, 3989), (5, 3077), (123456789, 9339)):
             self.assertEqual(g16(count), value)
         self.assertEqual(from_g16(9339), 123000000)
