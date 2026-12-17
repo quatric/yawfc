@@ -180,6 +180,23 @@ func TestHTTPSRouteForwardsLoginOverTLS(t *testing.T) {
 	}
 }
 
+// A client pinned to a game's fixed-IP server still gets the connection test from here, not the game's server (which
+// answers it with a redirect and fails the console's own connection test).
+func TestConnTestStaysLocalForIPPinnedClient(t *testing.T) {
+	addr := useUpstream(t, func(w http.ResponseWriter, r *http.Request) { t.Error("connection test was forwarded") })
+	common.SetClientUpstream("203.0.113.61", addr)
+	r := httptest.NewRequest(http.MethodGet, "http://conntest.nintendowifi.net/", nil)
+	r.RemoteAddr = "203.0.113.61:4000"
+	r.Host = "conntest.nintendowifi.net"
+	if forwardRoutedGame(httptest.NewRecorder(), r) {
+		t.Error("connection test was forwarded to the pinned upstream")
+	}
+	r.Host = "conntest.nintendowifi.net:80"
+	if forwardRoutedGame(httptest.NewRecorder(), r) {
+		t.Error("connection test with a port was forwarded")
+	}
+}
+
 // Only RMC falls back; another routed game's 904 reaches the client as it is.
 func TestOtherGame904NotAnsweredLocally(t *testing.T) {
 	useUpstream(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(904) })

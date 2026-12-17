@@ -56,6 +56,11 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		}
 	} else {
 		upstream = common.ClientUpstream(ip)
+		// A fixed-IP upstream is one game's server (Sudomemo), not a full revival: it answers the console's connection
+		// test with a redirect, failing the system's own test (3DS/DSi error 003-3101). Serve that here.
+		if !strings.HasPrefix(upstream, "dns=") && isConnTestHost(r.Host) {
+			return false
+		}
 		// The race service's WiiConnect24 downloads are plain HTTP on the side; the client's next HTTPS connection is
 		// still the login's, so they must not move the host its TLS follows.
 		if common.WiimmfiHostPin(r.Host) != "" && !isRaceServiceHost(r.Host) {
@@ -158,6 +163,14 @@ var legacyTLSTransport http.RoundTripper = &http.Transport{
 	ForceAttemptHTTP2:     false,
 	TLSHandshakeTimeout:   10 * time.Second,
 	ResponseHeaderTimeout: 30 * time.Second,
+}
+
+// isConnTestHost reports whether host (optionally with a port) is Nintendo's connection test host.
+func isConnTestHost(host string) bool {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	return strings.EqualFold(host, "conntest.nintendowifi.net")
 }
 
 // isDSClient reports whether a request comes from a DS game: its network library is the Nitro WiFi SDK, where a Wii's
