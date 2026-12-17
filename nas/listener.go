@@ -126,6 +126,17 @@ func (l *tlsListener) acceptLoop() {
 			// so use the last one the client asked for over HTTP (ca.nas.wiimmfi.de, then main.nas.wiimmfi.de on the same
 			// server). A DS handed to Wiimmfi is terminated here instead, see TLSPassthroughHost.
 			clientIP := common.HostOf(pc.RemoteAddr().String())
+			if common.ClientUpstream(clientIP) == "" {
+				// The pin is gone (the game ran on past its 30 minutes and retried its login without another CA download),
+				// but the DNS server just saw the console look up a Wiimmfi NAS name: its TLS is Wiimmfi's.
+				if host := common.WiimmfiDNSHost(clientIP); host != "" {
+					if pin := common.WiimmfiHostPin(host); pin != "" {
+						logging.Info("NAS-TLS:"+pc.RemoteAddr().String(), "Pinning to Wiimmfi: its DNS lookup of", aurora.Cyan(host), "just came in")
+						common.SetClientUpstream(clientIP, pin)
+						common.SetClientHost(clientIP, host)
+					}
+				}
+			}
 			if pin := common.ClientUpstream(clientIP); pin != "" {
 				host := common.TLSPassthroughHost(pin, common.ClientHost(clientIP), common.GetConfig().FallbackDNS, common.GetConfig().FallbackDNSDS)
 				if up := common.UpstreamFor(pin, host); host != "" && up != "" {

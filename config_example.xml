@@ -188,7 +188,10 @@
      <!-- Wiimmfi-style fallback: a game with no route above and no prefix in <localGames> is sent to this DNS server's
           idea of the NAS (and GameSpy). Leave it commented out to serve every unrouted game here. -->
      <!-- <fallbackDNS>95.217.77.181</fallbackDNS> -->
-     <!-- Consoles a dnsdirect route listed, "ip expiry-unix-seconds" per line, for the DNS server to read -->
+     <!-- Consoles a dnsdirect route listed, "ip expiry-unix-seconds" per line, for the DNS server to read.
+          The same folder carries wiimmfi.txt the other way round: the DNS server notes "ip expiry host" for a console that
+          looks up *.nas.wiimmfi.de, so its TLS goes to Wiimmfi even once its pin ran out (a game left running that retries
+          its login without another CA download). -->
      <!-- <dnsHintsFile>/opt/wfc/dnshints/direct.txt</dnsHintsFile> -->
      <!-- A DS game handed to the fallback uses this DNS server instead: Wiimmfi's Wii DNS answers a DS's availability check
           with "service ended" (error 20110). Leave it out to send a DS to <fallbackDNS> too. -->

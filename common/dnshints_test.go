@@ -9,6 +9,21 @@ import (
 	"time"
 )
 
+func TestWiimmfiHostIn(t *testing.T) {
+	now := time.Unix(1_000_000, 0)
+	data := "198.51.100.1 1000060 main.nas.wiimmfi.de\n198.51.100.2 999000 main.nas.wiimmfi.de\n198.51.100.3 1000060 nas.nintendowifi.net\nbroken\n"
+	for _, c := range []struct{ ip, want string }{
+		{"198.51.100.1", "main.nas.wiimmfi.de"}, // fresh
+		{"198.51.100.2", ""},                    // run out
+		{"198.51.100.3", ""},                    // not a Wiimmfi name
+		{"198.51.100.4", ""},                    // not listed
+	} {
+		if got := wiimmfiHostIn(data, c.ip, now); got != c.want {
+			t.Errorf("wiimmfiHostIn(%s) = %q, want %q", c.ip, got, c.want)
+		}
+	}
+}
+
 func TestWriteDirectDNS(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "direct.txt")
 	directDNSMu.Lock()
