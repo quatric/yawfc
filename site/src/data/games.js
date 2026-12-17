@@ -71,7 +71,7 @@ export const games = [
   { name: 'GoldenEye 007', platform: 'Wii', server: 'ge007', status: 'unconfirmed', note: "Needs the revival's patch, works with any DNS", regions: ['Europe', 'Japan', 'USA'], ids: ['SJB'] },
   { name: 'Monster Hunter Tri', platform: 'Wii', server: 'mh3sp', status: 'unconfirmed', note: "Needs the revival's patch, works with any DNS", regions: ['Europe', 'Japan', 'USA'], ids: ['RMH'] },
   { name: 'Medal of Honor Heroes 2', platform: 'Wii', server: 'moh2', status: 'unconfirmed', regions: ['Europe', 'Japan', 'USA'], ids: ['RM2'] },
-  { name: 'Mario Kart Wii', platform: 'Wii', server: 'wiimmfi', status: 'unconfirmed', note: "Needs Wiimmfi's patch", regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: ['RMC'] },
+  { name: 'Mario Kart Wii', platform: 'Wii', server: 'wiimmfi', status: 'working', note: "Needs Wiimmfi's patch; YAWFC adds the Special Ghosts", regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: ['RMC'] },
   { name: 'Rock Band 3', platform: 'Wii', server: 'gocentral', status: 'unconfirmed', regions: ['Europe', 'USA'], ids: ['SZB'] },
   { name: 'Flipnote Studio', platform: 'DSiWare', server: 'sudomemo', status: 'working', regions: ['Europe', 'USA'], ids: ['KGU'] },
 ].sort((a, b) => a.name.localeCompare(b.name));

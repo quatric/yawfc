@@ -127,14 +127,16 @@ You will need:
    (rksys.dat `0x26AE0`). The game then downloads the ghost itself from Sake (`mariokartwii.sake.gs.wiimmfi.de/SakeFileServer/download.asmx`
    or `.aspx`, `fileid` = the ghost's ID). Wiimmfi has nothing under those IDs and answers with an error (the game shows error 98020,
    "Error with HTTP GAMESTATS"), so a routed client's download whose `fileid` is in the pool is answered here with the ghost
-   (the 0x200-byte downloaded-ghost header, then the RKG as saved in the folder); any other Sake download is still forwarded.
-   The request is logged when it names no pool ghost, so the real query shows in the log if the game asks differently. Untested on a console.
+   (the RKG exactly as saved in the folder, with `Sake-File-Result: 0`; the 0x200-byte header of a Time Trial ranking ghost is
+   not wanted here, the game answered 10349 with it); any other Sake download is still forwarded. The request is logged when it
+   names no pool ghost, and the served one with its headers. Tested on a console: the ghosts list, download and play.
 
    The ghosts in use are the 64 staff ghosts (two per course) of
    [Custom Staff Ghost Miis](https://gamebanana.com/mods/365244) by SuperstarSam05 on GameBanana, under
    [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/). They are not part of this repository. They are numbered
-   `1001` to `1064` so that each round of eight is the four courses of one cup with both ghosts of each: `1001` + 8 × (cup − 1)
-   + 2 × (course in the cup − 1) + (0 for the first ghost, 1 for the second).
+   `1001` to `1064`. `1001` to `1010` are the ten ghosts first listed to consoles (an ID must keep its ghost: a console that
+   already holds a list downloads by ID, and its save marks received IDs); `1011` to `1064` are the other 54, in cup order.
+   A round of eight is therefore not one cup.
 
 ## Error reporting (Sentry)
 Set `<sentry><dsn>` in `config.xml` (or the `WWFC_SENTRY_DSN` environment variable, which wins) to send panics and errors to
