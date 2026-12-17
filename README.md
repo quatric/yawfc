@@ -22,6 +22,7 @@ Currently this covers the online modes of:
 | Mario vs. Donkey Kong: Minis March Again! | DSiWare | Level sharing | ✅ Tested, working |
 | Metal Torrent | DSiWare | Online ranking, replays | ✅ Tested, working |
 | MotoHeroz | WiiWare | Online events, leaderboards and ghosts | ✅ Tested, working (only the tracks listed in `moto/events.go` are used for events; the others freeze the game) |
+| Nintendo Video | 3DS | Archived episodes over SpotPass, each task rotating to its next episode every week ([`nintendovideo/`](nintendovideo/), a Go port of [quatric/nintendovideo-server](https://github.com/quatric/nintendovideo-server)); needs the Luma patch from that repository that points the app at the server | ✅ Tested, working (USA) |
 | Petz: Dogz Talent Show, Hamsterz Superstars, Nursery | DS | Sake tables for the `petz09ds` game (pet status, pictures, unlock bitmask) | ⚠️ Connects, but the features that tie into the Petz website don't work yet; not confirmed to be set up right |
 | Personal Trainer: Cooking | DS | The Wi-Fi popular dish ranking (web gamestats), built from the dishes players upload | ✅ Tested, working (Japanese version only, "Sekai no Gohan - Shaberu! DS Oryouri Navi"; the game has no online features in other regions) |
 | Personal Trainer: Walking | DS | Online ranking and the everyone's-steps journey to Neptune (web gamestats) | ✅ Tested, working (journey totals not yet tested on a console) |

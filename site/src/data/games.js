@@ -43,6 +43,7 @@ export const games = [
   { name: 'Mario vs. Donkey Kong: March of the Minis', platform: 'DS', server: 'yawfc', status: 'working', note: 'Level sharing', regions: ['Europe', 'Japan', 'USA'], ids: ['AMQ'] },
   { name: 'Mario vs. Donkey Kong: Mini-Land Mayhem!', platform: 'DS', server: 'yawfc', status: 'working', note: 'Level sharing', regions: ['Europe', 'Japan', 'USA'], ids: ['V9A', 'V2G'] },
   { name: 'Mario vs. Donkey Kong: Minis March Again!', platform: 'DSiWare', server: 'yawfc', status: 'working', note: 'Level sharing', regions: ['Europe', 'USA'], ids: ['KDM'] },
+  { name: 'Nintendo Video', platform: '3DS', server: 'yawfc', status: 'working', note: 'Rotating archived episodes, needs a Luma patch', regions: ['Europe', 'Japan', 'USA'], ids: [] },
   { name: 'Metal Torrent', platform: 'DSiWare', server: 'yawfc', status: 'working', note: 'Rankings and replays, needs a NoSSL patch', regions: ['Europe', 'USA'], ids: ['K59'] },
   { name: 'MotoHeroz', platform: 'WiiWare', server: 'yawfc', status: 'working', note: 'Events, leaderboards and ghosts', regions: ['Europe', 'USA'], ids: ['WAJ'] },
   { name: 'Personal Trainer: Cooking', platform: 'DS', server: 'yawfc', status: 'working', note: 'Popular dish ranking, Japanese version only', regions: ['Japan'], ids: ['CNV'] },
@@ -82,9 +83,10 @@ export const statusLabel = { working: 'Working', partial: 'Partial', unconfirmed
 export const regionNames = ['Europe', 'Japan', 'Korea', 'USA'];
 
 // The platform filter: a WiiWare title counts as Wii and a DSiWare title as DSi; Mix is a game that is on both a DS and a Wii.
-export const platformGroups = [['wii', 'Wii'], ['ds', 'DS'], ['dsi', 'DSi'], ['mix', 'Mix']];
+export const platformGroups = [['wii', 'Wii'], ['ds', 'DS'], ['dsi', 'DSi'], ['3ds', '3DS'], ['mix', 'Mix']];
 export function platformGroupOf(platform) {
   if (platform === 'Mix') return 'mix';
+  if (platform === '3DS') return '3ds';
   if (platform === 'DSiWare' || platform === 'DSi') return 'dsi';
   if (platform === 'DS') return 'ds';
   return 'wii';
