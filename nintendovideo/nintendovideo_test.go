@@ -102,6 +102,21 @@ func TestPolicylistMatchesPython(t *testing.T) {
 	}
 }
 
+func TestHostRe(t *testing.T) {
+	for _, h := range []string{"video.mariocube.com", "video.mariocube.com:443", "pubus-p.est.c.app.nintendowifi.net",
+		"pubus-p.est.c.app.pretendo.cc", "nppl.c.app.nintendowifi.net", "npul.c.app.nintendowifi.net",
+		"npdl.c.app.nintendowifi.net", "npdl.cdn.nintendowifi.net", "npvk.app.nintendo.net", "npvk.app.pretendo.cc"} {
+		if !HostRe.MatchString(h) {
+			t.Errorf("%s not routed to Nintendo Video", h)
+		}
+	}
+	for _, h := range []string{"nas.nintendowifi.net", "pubeu-p.est.c.app.pretendo.cc", "mariocube.com", "evil-video.mariocube.com", "npvk.app.nintendo.net.evil.com"} {
+		if HostRe.MatchString(h) {
+			t.Errorf("%s wrongly routed to Nintendo Video", h)
+		}
+	}
+}
+
 func writeFile(t *testing.T, path string, data []byte) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

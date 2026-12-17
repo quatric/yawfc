@@ -25,6 +25,13 @@ import (
 
 const defaultPublicURL = "https://video.mariocube.com"
 
+// HostRe matches the hosts the Nintendo Video app and the system's BOSS service ask for.
+var HostRe = regexp.MustCompile(`^(video\.mariocube\.com` +
+	`|pubus-p\.est\.c\.app\.(nintendowifi\.net|pretendo\.cc)` +
+	`|(nppl|npul|npdl)\.c\.app\.nintendowifi\.net` +
+	`|npdl\.cdn\.nintendowifi\.net` +
+	`|npvk\.app\.(nintendo\.net|pretendo\.cc))(:\d+)?$`)
+
 var (
 	taskRe = regexp.MustCompile(`/([A-Z]{3}_MD[1-9])$`)
 

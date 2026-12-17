@@ -248,8 +248,10 @@
           episodes with the Python manage.py fetch from quatric/nintendovideo-server); `go run ./tools/nvmanage -dir DIR
           status` shows what each task serves. The BOSS content key (32 hex digits) is not in the repository: put it in
           bossKeyFile or the NINTENDOVIDEO_BOSS_KEY environment variable. The hosts it answers are video.mariocube.com,
-          {nppl,npul,npdl}.c.app.nintendowifi.net and npvk.app.nintendo.net, so the front proxy must send them to this
-          server. -->
+          pubus-p.est.c.app.{nintendowifi.net,pretendo.cc}, {nppl,npul,npdl}.c.app.nintendowifi.net,
+          npdl.cdn.nintendowifi.net and npvk.app.{nintendo.net,pretendo.cc} (nintendovideo.HostRe), so the front proxy
+          must send them to this server. -->
+
      <!--
      <nintendoVideo>
           <dataDir>/opt/nintendovideo</dataDir>

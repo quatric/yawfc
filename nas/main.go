@@ -48,7 +48,7 @@ var hostMuxes = map[*regexp.Regexp]http.Handler{
 	regexp.MustCompile(`^wf001\.wifi\.square-enix\.com(:\d+)?$`): dlsMux,         // Dragon Quest IX's own DLS1 host
 	regexp.MustCompile(`^axing\.nintendowifi\.net(:\d+)?$`):      http.HandlerFunc(handleAxing),
 	regexp.MustCompile(`^gs1\.motoheroz\.com(:\d+)?$`):           http.HandlerFunc(moto.Handler),
-	regexp.MustCompile(`^(video\.mariocube\.com|(nppl|npul|npdl)\.c\.app\.nintendowifi\.net|npvk\.app\.(nintendo\.net|pretendo\.cc))(:\d+)?$`): http.HandlerFunc(nintendovideo.Handler), // Nintendo Video (3DS SpotPass)
+	nintendovideo.HostRe: http.HandlerFunc(nintendovideo.Handler), // Nintendo Video (3DS SpotPass)
 	regexp.MustCompile(`^bbxserver\.ea\.com(:\d+)?$`):             http.HandlerFunc(boomblox.Handler),
 	regexp.MustCompile(`^gold\.gameloft\.com(:\d+)?$`):            http.HandlerFunc(gameloft.Handler),
 	regexp.MustCompile(`^blastworksdepot\.com(:\d+)?$`):           http.HandlerFunc(blastworks.Handler),
