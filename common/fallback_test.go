@@ -16,3 +16,47 @@ func TestFallbackPin(t *testing.T) {
 		}
 	}
 }
+
+func TestFallbackPinForDS(t *testing.T) {
+	cmutex.Lock()
+	saved, savedLoaded := config, configLoaded
+	cmutex.Unlock()
+	defer func() {
+		cmutex.Lock()
+		config, configLoaded = saved, savedLoaded
+		cmutex.Unlock()
+	}()
+
+	set := func(dns, dsDNS string) {
+		cmutex.Lock()
+		config, configLoaded = Config{FallbackDNS: dns, FallbackDNSDS: dsDNS, LocalGames: []string{"AMQ"}}, true
+		cmutex.Unlock()
+	}
+
+	set("1.1.1.1", "2.2.2.2")
+	if got := FallbackPinFor("AMCE", true); got != "dns=2.2.2.2" {
+		t.Errorf("DS with a DS fallback = %q", got)
+	}
+	if got := FallbackPinFor("RMCE", false); got != "dns=1.1.1.1" {
+		t.Errorf("Wii with a DS fallback = %q", got)
+	}
+	if got := FallbackPin("RMCE"); got != "dns=1.1.1.1" {
+		t.Errorf("FallbackPin = %q", got)
+	}
+	if got := FallbackPinFor("AMQE", true); got != "" {
+		t.Errorf("a local DS game was forwarded: %q", got)
+	}
+	set("1.1.1.1", "")
+	if got := FallbackPinFor("AMCE", true); got != "dns=1.1.1.1" {
+		t.Errorf("DS without a DS fallback = %q", got)
+	}
+	set("", "2.2.2.2")
+	if got := FallbackPinFor("AMCE", true); got != "" {
+		t.Errorf("DS with no fallback at all = %q", got)
+	}
+
+	// A DS handed to the DS fallback has its TLS terminated here, like one handed to the Wii fallback.
+	if got := TLSPassthroughHost("dns=2.2.2.2", "nas.nintendowifi.net", "1.1.1.1", "2.2.2.2"); got != "" {
+		t.Errorf("DS TLS was piped through: %q", got)
+	}
+}

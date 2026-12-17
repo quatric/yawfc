@@ -186,6 +186,9 @@
      <!-- Wiimmfi-style fallback: a game with no route above and no prefix in <localGames> is sent to this DNS server's
           idea of the NAS (and GameSpy). Leave it commented out to serve every unrouted game here. -->
      <!-- <fallbackDNS>95.217.77.181</fallbackDNS> -->
+     <!-- A DS game handed to the fallback uses this DNS server instead: Wiimmfi's Wii DNS answers a DS's availability check
+          with "service ended" (error 20110). Leave it out to send a DS to <fallbackDNS> too. -->
+     <!-- <fallbackDNSDS>167.235.229.36</fallbackDNSDS> -->
      <!-- Game code prefixes (all regions) this server serves itself: the games in the README table -->
      <localGames>
           <game>ADM</game> <!-- Animal Crossing: Wild World -->

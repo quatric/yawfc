@@ -68,6 +68,10 @@ type Config struct {
 	// DNS server (e.g. Wiimmfi's) that any game with no route and no <localGames> prefix is sent to.
 	// Empty keeps the old behaviour of serving every unrouted game here.
 	FallbackDNS string `xml:"fallbackDNS"`
+	// DNS server used instead of FallbackDNS for a DS game (its NAS login names the Nitro WiFi SDK). Wiimmfi's Wii DNS
+	// puts a DS's availability check on a server that answers "service ended" (error 20110), so a DS needs its own.
+	// Empty sends a DS to FallbackDNS like any other game.
+	FallbackDNSDS string `xml:"fallbackDNSDS"`
 	// Game code prefixes this server serves itself when FallbackDNS is set.
 	LocalGames []string `xml:"localGames>game"`
 	// Wii games (GameSpy game names) allowed to log in over plain DNS with no WWFC signature,

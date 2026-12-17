@@ -102,8 +102,17 @@ func RouteForGameCode(gamecd string) *GameRoute {
 
 // FallbackPin is the DNS pin for a game that has no route and isn't one of <localGames>, or "" to serve it here.
 func FallbackPin(gamecd string) string {
+	return FallbackPinFor(gamecd, false)
+}
+
+// FallbackPinFor is FallbackPin for a client known to be a DS (ds) or not: a DS goes to <fallbackDNSDS> when it is set.
+func FallbackPinFor(gamecd string, ds bool) string {
 	c := GetConfig()
-	return fallbackPin(c.FallbackDNS, c.LocalGames, gamecd)
+	dns := c.FallbackDNS
+	if ds && c.FallbackDNSDS != "" && dns != "" {
+		dns = c.FallbackDNSDS
+	}
+	return fallbackPin(dns, c.LocalGames, gamecd)
 }
 
 func fallbackPin(fallbackDNS string, localGames []string, gamecd string) string {
@@ -228,12 +237,14 @@ func NoteClientLoginHost(ip, host string) {
 // asked for a wiimmfi.de name: that is a DS or an unpatched game, whose SSLv3 hello Wiimmfi's servers refuse (error
 // 20100). Our own TLS takes it, and the login is forwarded to Wiimmfi as plain HTTP. A Wiimmfi-patched game expects
 // Wiimmfi's certificate and is piped through, as is a client routed to any other upstream.
-func TLSPassthroughHost(pin, clientHost, fallbackDNS string) string {
+func TLSPassthroughHost(pin, clientHost string, fallbackDNS ...string) string {
 	if pin == "" {
 		return ""
 	}
-	if fallbackDNS != "" && pin == dnsPin+fallbackDNS && !isWiimmfiHost(clientHost) {
-		return ""
+	for _, dns := range fallbackDNS {
+		if dns != "" && pin == dnsPin+dns && !isWiimmfiHost(clientHost) {
+			return ""
+		}
 	}
 	if clientHost == "" {
 		return "naswii.nintendowifi.net"

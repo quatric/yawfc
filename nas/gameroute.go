@@ -42,7 +42,7 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		if route != nil {
 			upstream = route.Pin()
 		} else {
-			upstream = common.FallbackPin(string(gamecd))
+			upstream = common.FallbackPinFor(string(gamecd), isDSClient(r))
 		}
 		common.SetClientUpstream(ip, upstream)
 		common.NoteClientLoginHost(ip, r.Host) // the client's TLS follows the host it really asked for, so note it before the rewrite
@@ -131,6 +131,12 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 	}
 	proxy.ServeHTTP(w, r)
 	return true
+}
+
+// isDSClient reports whether a request comes from a DS game: its network library is the Nitro WiFi SDK, where a Wii's
+// is the RVL SDK.
+func isDSClient(r *http.Request) bool {
+	return strings.HasPrefix(r.UserAgent(), "Nitro WiFi SDK")
 }
 
 // logRoutedLogin records what a forwarded NAS login looked like and how the upstream answered, for finding out why an

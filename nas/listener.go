@@ -127,7 +127,7 @@ func (l *tlsListener) acceptLoop() {
 			// server). A DS handed to Wiimmfi is terminated here instead, see TLSPassthroughHost.
 			clientIP := common.HostOf(pc.RemoteAddr().String())
 			if pin := common.ClientUpstream(clientIP); pin != "" {
-				host := common.TLSPassthroughHost(pin, common.ClientHost(clientIP), common.GetConfig().FallbackDNS)
+				host := common.TLSPassthroughHost(pin, common.ClientHost(clientIP), common.GetConfig().FallbackDNS, common.GetConfig().FallbackDNSDS)
 				if up := common.UpstreamFor(pin, host); host != "" && up != "" {
 					module := "NAS-TLS:" + pc.RemoteAddr().String()
 					logging.Info(module, "Forwarding TLS to", aurora.Cyan(up), "for", aurora.Cyan(host))
