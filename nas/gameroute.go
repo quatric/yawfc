@@ -3,6 +3,7 @@ package nas
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"net"
@@ -12,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 	"wwfc/common"
 	"wwfc/logging"
 
@@ -86,7 +88,9 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		return true
 	}
 
-	logging.Info(getModuleName(r), "Forwarding", aurora.Cyan(r.Host+r.URL.Path), "to", aurora.Cyan(upstream))
+	logging.Info(getModuleName(r), "Forwarding", aurora.Cyan(r.Host+r.URL.Path), "to", aurora.Cyan(upstream),
+		"("+r.Method, r.Proto, "user-agent", strconv.Quote(r.UserAgent()), "content-length", strconv.FormatInt(r.ContentLength, 10)+")")
+	started := time.Now()
 	proxy := &httputil.ReverseProxy{
 		Rewrite: func(p *httputil.ProxyRequest) {
 			p.SetURL(&url.URL{Scheme: "http", Host: upstream})
@@ -117,7 +121,11 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 				serveLocalNAS(w, r)
 				return
 			}
-			logging.Error(getModuleName(r), "Upstream", aurora.Cyan(upstream), "error:", err)
+			how := ""
+			if errors.Is(err, context.Canceled) {
+				how = " (the client closed its connection first)"
+			}
+			logging.Error(getModuleName(r), "Upstream", aurora.Cyan(upstream), "error after", time.Since(started).Round(time.Millisecond), "on", r.URL.Path+":", err, how)
 			replyHTTPError(w, http.StatusBadGateway, "502 Bad Gateway")
 		},
 	}
