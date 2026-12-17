@@ -23,6 +23,7 @@ Currently this covers the online modes of:
 | Metal Torrent | DSiWare | Online ranking, replays | ✅ Tested, working |
 | MotoHeroz | WiiWare | Online events, leaderboards and ghosts | ✅ Tested, working (only the tracks listed in `moto/events.go` are used for events; the others freeze the game) |
 | Nintendo Video | 3DS | Archived episodes over SpotPass, each task rotating to its next episode every week ([`nintendovideo/`](nintendovideo/), a Go port of [quatric/nintendovideo-server](https://github.com/quatric/nintendovideo-server)); needs the Luma patch from that repository that points the app at the server | ✅ Tested, working (USA) |
+| Nintendo Zone Wireless Distribution Box | DS (retail demo card) | The card's control server `nwdsrvwdbctl.nintendo.co.jp` ([`wdbctl/`](wdbctl/)): it reports its access point, gets its beacon configuration and polls for updates, and is told there are none | ⚠️ Implemented from the card's code and a capture, not tested on a console |
 | Petz: Dogz Talent Show, Hamsterz Superstars, Nursery | DS | Sake tables for the `petz09ds` game (pet status, pictures, unlock bitmask) | ⚠️ Connects, but the features that tie into the Petz website don't work yet; not confirmed to be set up right |
 | Personal Trainer: Cooking | DS | The Wi-Fi popular dish ranking (web gamestats), built from the dishes players upload | ✅ Tested, working (Japanese version only, "Sekai no Gohan - Shaberu! DS Oryouri Navi"; the game has no online features in other regions) |
 | Personal Trainer: Walking | DS | Online ranking and the everyone's-steps journey to Neptune (web gamestats) | ✅ Tested, working (journey totals not yet tested on a console) |
@@ -130,6 +131,16 @@ You will need:
    (the RKG exactly as saved in the folder, with `Sake-File-Result: 0`; the 0x200-byte header of a Time Trial ranking ghost is
    not wanted here, the game answered 10349 with it); any other Sake download is still forwarded. The request is logged when it
    names no pool ghost, and the served one with its headers. Tested on a console: the ghosts list, download and play.
+17. Nintendo Zone Wireless Distribution Box (DS retail demo card, `wdbctl/`): after its connection test the card asks
+   `https://nwdsrvwdbctl.nintendo.co.jp/ds/service/*.cgi` what to do (report its access point, fetch its beacon configuration, status,
+   log, channel, browser and Pokémon-beacon checks). That name still has a DNS record, but nothing answers on it, so the card sits
+   on "NetWork Error". Point `nwdsrvwdbctl.nintendo.co.jp` at this server in DNS and let the NAS TLS port (the DS exploit,
+   `enableHttpsExploitDS`) answer it: the handler is chosen by `Host`. The protocol was read from the card's ARM9 code; only the answers
+   that mean "nothing to change" are known, so the server sends a beacon configuration with no distribution in it (the host name and
+   a 60 minute interval), and the card stays up and keeps polling. The real server's content (Nintendo Zone beacons, DS Browser pages,
+   Pokémon beacons) is not recreated. Untested on a console: whether the certificate of the DS exploit is accepted for this host name
+   (the card carries the same SSL library and Nintendo root list as the DS games) is the first thing to check, and each request is logged
+   as `WDBCTL`.
 
    The ghosts in use are the 64 staff ghosts (two per course) of
    [Custom Staff Ghost Miis](https://gamebanana.com/mods/365244) by SuperstarSam05 on GameBanana, under

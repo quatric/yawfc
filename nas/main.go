@@ -21,6 +21,7 @@ import (
 	"wwfc/race"
 	"wwfc/rv"
 	"wwfc/sake"
+	"wwfc/wdbctl"
 
 	"github.com/logrusorgru/aurora/v3"
 )
@@ -49,6 +50,7 @@ var hostMuxes = map[*regexp.Regexp]http.Handler{
 	regexp.MustCompile(`^axing\.nintendowifi\.net(:\d+)?$`):       http.HandlerFunc(handleAxing),
 	regexp.MustCompile(`^gs1\.motoheroz\.com(:\d+)?$`):            http.HandlerFunc(moto.Handler),
 	nintendovideo.HostRe:                                          http.HandlerFunc(nintendovideo.Handler), // Nintendo Video (3DS SpotPass)
+	wdbctl.HostRe:                                                 http.HandlerFunc(wdbctl.Handler),        // Nintendo Zone Wireless Distribution Box (DS card)
 	regexp.MustCompile(`^bbxserver\.ea\.com(:\d+)?$`):             http.HandlerFunc(boomblox.Handler),
 	regexp.MustCompile(`^gold\.gameloft\.com(:\d+)?$`):            http.HandlerFunc(gameloft.Handler),
 	regexp.MustCompile(`^blastworksdepot\.com(:\d+)?$`):           http.HandlerFunc(blastworks.Handler),
