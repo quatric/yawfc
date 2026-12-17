@@ -123,7 +123,11 @@ You will need:
    Wiimmfi's maindl is built per request and has neither `Last-Modified` nor `ETag`, so the competition ID in the file is what says
    a new competition is out. The folder is re-read when it changes; with no folder maindl passes through untouched. Each entry carries the
    ghost's ID, finish time, Mii and course. Players see the Special Ghost icon until the ID is in their save's received list
-   (rksys.dat `0x26AE0`). The game then asks Sake for the ghost itself, which is not served here yet. Untested on a console.
+   (rksys.dat `0x26AE0`). The game then downloads the ghost itself from Sake (`mariokartwii.sake.gs.wiimmfi.de/SakeFileServer/download.asmx`
+   or `.aspx`, `fileid` = the ghost's ID). Wiimmfi has nothing under those IDs and answers with an error (the game shows error 98020,
+   "Error with HTTP GAMESTATS"), so a routed client's download whose `fileid` is in the pool is answered here with the ghost
+   (the 0x200-byte downloaded-ghost header, then the RKG as saved in the folder); any other Sake download is still forwarded.
+   The request is logged when it names no pool ghost, so the real query shows in the log if the game asks differently. Untested on a console.
 
    The ghosts in use are the 64 staff ghosts (two per course) of
    [Custom Staff Ghost Miis](https://gamebanana.com/mods/365244) by SuperstarSam05 on GameBanana, under

@@ -82,6 +82,10 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		return true
 	}
 
+	if serveSpecialGhostDownload(specialGhosts, w, r) {
+		return true
+	}
+
 	logging.Info(getModuleName(r), "Forwarding", aurora.Cyan(r.Host+r.URL.Path), "to", aurora.Cyan(upstream))
 	proxy := &httputil.ReverseProxy{
 		Rewrite: func(p *httputil.ProxyRequest) {

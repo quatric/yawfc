@@ -416,6 +416,11 @@ func downloadedGhostFileHeader() []byte {
 	return downloadedGhostFileHeader[:]
 }
 
+// DownloadedGhostFile wraps an RKG the way Sake serves a ghost to the game: the 0x200-byte file header, then the RKG.
+func DownloadedGhostFile(rkg []byte) []byte {
+	return append(downloadedGhostFileHeader(), rkg...)
+}
+
 // isPlayerInfoValid checks if the player info (base64.URLEncoding) string is valid, and if so, returns a "fixed" version of it with base64.StdEncoding
 func isPlayerInfoValid(playerInfoString string) (string, bool) {
 	playerInfoByteArray, err := base64.URLEncoding.DecodeString(playerInfoString)

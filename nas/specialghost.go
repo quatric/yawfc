@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"wwfc/logging"
+	"wwfc/sake"
 
 	"github.com/logrusorgru/aurora/v3"
 )
@@ -160,6 +161,7 @@ func rkgRaw(rkg []byte) ([]byte, error) {
 type specialGhost struct {
 	id    uint32
 	entry []byte
+	file  []byte // the RKG as it is saved in the folder, what the game downloads
 }
 
 // specialGhostEntry builds the list entry for the RKG saved as ID id. The game's loader (StaticR.rel, the function that
@@ -190,7 +192,7 @@ func specialGhostEntry(id uint32, rkg []byte) (specialGhost, error) {
 	copy(e[0x04:], mii)
 	binary.BigEndian.PutUint16(e[0x4E:], miiCRC)
 	e[0x53] = byte(bitsAt(raw, 56, 6))
-	return specialGhost{id, e}, nil
+	return specialGhost{id: id, entry: e, file: rkg}, nil
 }
 
 // addSpecialGhosts appends the Special Ghost list to a distmap.bin and points the header at it, replacing a list that
@@ -295,6 +297,44 @@ func (s *specialGhostSet) Pool(module string) []specialGhost {
 	s.sig, s.ghosts = sig, ghosts
 	logging.Info(module, "Loaded", aurora.Cyan(len(ghosts)), "special ghosts from", aurora.Cyan(s.dir), "in", aurora.Cyan(specialRounds(len(ghosts))), "rounds")
 	return ghosts
+}
+
+// Sake's file download, which the game uses to fetch a Special Ghost it found in maindl: Wiimmfi has no ghost under our
+// IDs, so its answer is an error (98020, "Error with HTTP GAMESTATS"). A fileid that is in the pool is answered here,
+// with the ghost in the format of a downloaded ghost file; any other download still goes to the upstream.
+var sakeDownloadPath = regexp.MustCompile(`^/sakefileserver/download\.as[pm]x$`)
+
+// isMarioKartSakeHost reports whether host is Mario Kart Wii's Sake host (the one that serves its file downloads).
+func isMarioKartSakeHost(host string) bool {
+	return strings.HasPrefix(strings.ToLower(host), "mariokartwii.sake.gs.")
+}
+
+// serveSpecialGhostDownload answers a Special Ghost's file download from the pool and reports whether it did.
+func serveSpecialGhostDownload(set *specialGhostSet, w http.ResponseWriter, r *http.Request) bool {
+	if r.Method != http.MethodGet || !isMarioKartSakeHost(r.Host) || !sakeDownloadPath.MatchString(strings.ToLower(r.URL.Path)) {
+		return false
+	}
+	module := getModuleName(r)
+	id, err := strconv.ParseUint(r.URL.Query().Get("fileid"), 10, 32)
+	if err != nil || id == 0 {
+		logging.Info(module, "Sake download", aurora.Cyan(r.URL.RawQuery), "names no special ghost; forwarding it")
+		return false
+	}
+	for _, g := range set.Pool(module) {
+		if g.id != uint32(id) {
+			continue
+		}
+		body := sake.DownloadedGhostFile(g.file)
+		logging.Info(module, "Serving special ghost", aurora.Cyan(id), "(", aurora.Cyan(len(body)), "bytes )")
+		w.Header().Set(sake.SakeFileResultHeader, strconv.Itoa(sake.SakeFileResultSuccess))
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+		w.Header().Set("Server", "Nintendo")
+		_, _ = w.Write(body)
+		return true
+	}
+	logging.Info(module, "Sake download of file", aurora.Cyan(id), "is not a special ghost; forwarding it")
+	return false
 }
 
 // specialRounds is how many rounds a pool of n ghosts makes.
