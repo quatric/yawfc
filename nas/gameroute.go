@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/tls"
 	"errors"
 	"io"
 	"net"
@@ -28,6 +29,7 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 	var nasBody []byte      // a NAS login's body, kept to replay it here if the upstream refuses it
 	origHost := r.Host      // as the client sent it, before rewriteRMCHost
 	localOnRefusal := false // answer the login here when the upstream says the game needs its patcher
+	httpsNAS := false       // forward a NAS login over TLS, for an upstream whose NAS only answers HTTPS
 	if r.URL.Path == "/ac" || r.URL.Path == "/pr" {
 		// Every NAS request names its game, so re-decide (and re-pin the client) on each one.
 		body, err := io.ReadAll(io.LimitReader(r.Body, 64<<10))
@@ -48,6 +50,7 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		common.NoteClientLoginHost(ip, r.Host) // the client's TLS follows the host it really asked for, so note it before the rewrite
 		rewriteRMCHost(r, string(gamecd))
 		localOnRefusal = strings.HasPrefix(string(gamecd), "RMC")
+		httpsNAS = route != nil && route.HTTPS && !route.LocalNAS
 		if route != nil && route.LocalNAS {
 			return false // the login is ours; the client's other connections still follow it to the upstream
 		}
@@ -91,9 +94,15 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 	logging.Info(getModuleName(r), "Forwarding", aurora.Cyan(r.Host+r.URL.Path), "to", aurora.Cyan(upstream),
 		"("+r.Method, r.Proto, "user-agent", strconv.Quote(r.UserAgent()), "content-length", strconv.FormatInt(r.ContentLength, 10)+")")
 	started := time.Now()
+	scheme := "http"
+	var transport http.RoundTripper
+	if httpsNAS {
+		scheme, transport = "https", legacyTLSTransport
+	}
 	proxy := &httputil.ReverseProxy{
+		Transport: transport,
 		Rewrite: func(p *httputil.ProxyRequest) {
-			p.SetURL(&url.URL{Scheme: "http", Host: upstream})
+			p.SetURL(&url.URL{Scheme: scheme, Host: upstream})
 			p.Out.Host = p.In.Host // the upstream serves the same Nintendo hostnames
 		},
 		ModifyResponse: func(resp *http.Response) error {
@@ -132,6 +141,23 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 	}
 	proxy.ServeHTTP(w, r)
 	return true
+}
+
+// legacyTLSTransport reaches an upstream NAS that only speaks what a DS/DSi does: TLS 1.0 with RSA key exchange and a
+// certificate signed by Nintendo's old CA, none of which Go's client accepts by default. The certificate is not checked.
+var legacyTLSTransport http.RoundTripper = &http.Transport{
+	TLSClientConfig: &tls.Config{
+		InsecureSkipVerify: true, // #nosec G402 -- Nintendo's CA is not in any trust store; the connection is to a configured upstream
+		MinVersion:         tls.VersionTLS10,
+		CipherSuites: []uint16{
+			tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+			tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, tls.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
+			tls.TLS_RSA_WITH_AES_128_CBC_SHA, tls.TLS_RSA_WITH_AES_256_CBC_SHA,
+		},
+	},
+	ForceAttemptHTTP2:     false,
+	TLSHandshakeTimeout:   10 * time.Second,
+	ResponseHeaderTimeout: 30 * time.Second,
 }
 
 // isDSClient reports whether a request comes from a DS game: its network library is the Nitro WiFi SDK, where a Wii's

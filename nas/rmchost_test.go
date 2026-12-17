@@ -38,6 +38,7 @@ func TestRewriteRMCHost(t *testing.T) {
 var (
 	testUpstream     atomic.Value // http.HandlerFunc answering as the routed-to server
 	testUpstreamAddr string
+	testTLSUpstream  atomic.Value // http.HandlerFunc answering as an HTTPS-only routed-to server (KGU)
 	testConfigOnce   sync.Once
 )
 
@@ -51,8 +52,11 @@ func useUpstream(t *testing.T, h http.HandlerFunc) string {
 			testUpstream.Load().(http.HandlerFunc)(w, r)
 		}))
 		testUpstreamAddr = srv.Listener.Addr().String() // lives as long as the test binary
-		cfg := fmt.Sprintf(`<config><gameRoutes><route gamecd="RMC" upstream=%q/><route gamecd="UOR" upstream=%q/></gameRoutes></config>`,
-			testUpstreamAddr, testUpstreamAddr)
+		tlsSrv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			testTLSUpstream.Load().(http.HandlerFunc)(w, r)
+		}))
+		cfg := fmt.Sprintf(`<config><gameRoutes><route gamecd="RMC" upstream=%q/><route gamecd="UOR" upstream=%q/><route gamecd="KGU" upstream=%q https="true"/></gameRoutes></config>`,
+			testUpstreamAddr, testUpstreamAddr, tlsSrv.Listener.Addr().String())
 		dir := t.TempDir()
 		if err := os.WriteFile(filepath.Join(dir, "config.xml"), []byte(cfg), 0o600); err != nil {
 			t.Fatal(err)
@@ -139,6 +143,40 @@ func TestRMCLoginAnsweredLocallyWhenUpstreamWantsPatcher(t *testing.T) {
 	// The token our NAS issued is useless to the upstream's GPCM (error 61010), so nothing else may follow it there.
 	if got := common.ClientUpstream("203.0.113.51"); got != "" {
 		t.Errorf("client still pinned to %q after a local login, want unpinned", got)
+	}
+}
+
+// A route with https="true" forwards the NAS login over TLS (the upstream's certificate is not Nintendo's, so it is not
+// checked), and the client is pinned to the upstream like any other routed client.
+func TestHTTPSRouteForwardsLoginOverTLS(t *testing.T) {
+	useUpstream(t, func(w http.ResponseWriter, r *http.Request) { t.Error("plain HTTP upstream was used") })
+	var sawTLS bool
+	var sawHost, sawBody string
+	testTLSUpstream.Store(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sawTLS = r.TLS != nil
+		sawHost = r.Host
+		b, _ := io.ReadAll(r.Body)
+		sawBody = string(b)
+		_, _ = io.WriteString(w, "sudomemo says hi")
+	}))
+	noLocalNAS(t)
+	r, body := nasLogin("203.0.113.60", "KGUE")
+	r.Host = "nas.nintendowifi.net"
+	rec := httptest.NewRecorder()
+	if !forwardRoutedGame(rec, r) {
+		t.Fatal("login not forwarded")
+	}
+	if rec.Code != 200 || rec.Body.String() != "sudomemo says hi" {
+		t.Errorf("reply = %d %q", rec.Code, rec.Body.String())
+	}
+	if !sawTLS {
+		t.Error("login reached the upstream without TLS")
+	}
+	if sawHost != "nas.nintendowifi.net" || sawBody != body {
+		t.Errorf("upstream saw Host %q body %q", sawHost, sawBody)
+	}
+	if common.ClientUpstream("203.0.113.60") == "" {
+		t.Error("client not pinned to the upstream")
 	}
 }
 

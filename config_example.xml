@@ -162,7 +162,8 @@
      <gameRoutes>
           <!-- <route gamecd="UOR" upstream="3.22.166.69" /> -->
           <!-- localnas="true": this server answers the NAS login, only the client's other traffic goes upstream -->
-          <!-- <route gamecd="KGU" upstream="104.248.0.110" localnas="true" /> -->
+          <!-- https="true": the NAS login is forwarded over TLS (TLS 1.0, certificate unchecked), for a revival whose NAS only answers HTTPS -->
+          <!-- <route gamecd="KGU" upstream="104.248.0.110" https="true" /> -->
           <!-- dns="...": that revival's own DNS server says where each host lives (NAS, GameSpy, Demonware) -->
           <!-- Call of Duty: World at War and Modern Warfare: Reflex -->
           <route gamecd="RVY" dns="67.222.156.250" />
