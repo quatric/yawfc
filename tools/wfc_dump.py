@@ -13,6 +13,7 @@ the needed byte ranges are fetched, never whole images. Re-running skips finishe
 
   python3 tools/wfc_dump.py /Volumes/SSD/larsen/wfc-research --common-key common-key.bin
 """
+
 import argparse
 import hashlib
 import io
@@ -82,8 +83,8 @@ class HttpFile(io.RawIOBase):
             except OSError:
                 if attempt == 4:
                     raise
-                time.sleep(2 ** attempt * 5)
-        b[:len(data)] = data
+                time.sleep(2**attempt * 5)
+        b[: len(data)] = data
         self.pos += len(data)
         return len(data)
 
@@ -97,8 +98,9 @@ def serve(remote):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    p = subprocess.Popen(["rclone", "serve", "http", remote + ":", "--addr", f"127.0.0.1:{port}", *RCLONE],
-                         stderr=subprocess.DEVNULL)
+    p = subprocess.Popen(
+        ["rclone", "serve", "http", remote + ":", "--addr", f"127.0.0.1:{port}", *RCLONE], stderr=subprocess.DEVNULL
+    )
     for _ in range(60):
         if p.poll() is not None:
             raise SystemExit(f"rclone serve for {remote} exited")
@@ -114,8 +116,12 @@ def serve(remote):
 def listing(remote, sub, cache):
     """Recursive file list, cached so re-runs cost no Drive API quota."""
     if not os.path.exists(cache):
-        out = subprocess.run(["rclone", "lsf", "-R", "--files-only", "--tpslimit", "4", f"{remote}:{sub}"],
-                             check=True, capture_output=True, text=True).stdout
+        out = subprocess.run(
+            ["rclone", "lsf", "-R", "--files-only", "--tpslimit", "4", f"{remote}:{sub}"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
         with open(cache + ".part", "w") as f:
             f.write(out)
         os.replace(cache + ".part", cache)
@@ -133,6 +139,7 @@ def write_atomic(dest, data):
 
 
 # ---------- DS ----------
+
 
 def lz_decompress(src):
     """Forward LZ77 type 0x10 (LZ10) or 0x11 (LZ11), as some games use for whole overlays
@@ -245,6 +252,7 @@ def dump_ds(f, rel, out):
         if not srl:
             return "no srl"
         with z.open(srl) as n:
+
             def at(off, size):
                 if off < n.tell():
                     n.seek(off)
@@ -281,6 +289,7 @@ def dump_ds(f, rel, out):
 
 
 # ---------- Wii disc (WBFS) ----------
+
 
 class Wbfs:
     def __init__(self, parts):
@@ -350,22 +359,23 @@ def partition_reader(disc, ckey):
             cl, within = divmod(off + len(out), 0x7C00)
             c = disc.read(data_off + cl * 0x8000, 0x8000)
             plain = AES.new(tkey, AES.MODE_CBC, c[0x3D0:0x3E0]).decrypt(c[0x400:])
-            out += plain[within:within + n - len(out)]
+            out += plain[within : within + n - len(out)]
         return bytes(out)
+
     return read
 
 
 def fst_files(read, off, size):
     fst = read(off, size)
     count = struct.unpack_from(">I", fst, 8)[0]
-    names = fst[count * 12:]
+    names = fst[count * 12 :]
     ends, path = [], []
     for i in range(1, count):
         while ends and i >= ends[-1]:
             ends.pop()
             path.pop()
         t_name, f_off, f_size = struct.unpack_from(">III", fst, i * 12)
-        name = names[t_name & 0xFFFFFF:].split(b"\0", 1)[0].decode("latin-1")
+        name = names[t_name & 0xFFFFFF :].split(b"\0", 1)[0].decode("latin-1")
         if t_name >> 24:
             ends.append(f_size)
             path.append(name)
@@ -417,23 +427,25 @@ def is_rel(b):
 
 def arc_files(b):
     """(name, data) for every file in a U8 or RARC archive (Yaz0 already removed)."""
-    if b[:4] == b"\x55\xAA\x38\x2D":  # U8
+    if b[:4] == b"\x55\xaa\x38\x2d":  # U8
         root = struct.unpack_from(">I", b, 4)[0]
         count = struct.unpack_from(">I", b, root + 8)[0]
         names = root + count * 12
         for i in range(1, count):
             t, off, size = struct.unpack_from(">III", b, root + i * 12)
             if not t >> 24:
-                yield b[names + (t & 0xFFFFFF):].split(b"\0", 1)[0].decode("latin-1"), b[off:off + size]
+                yield b[names + (t & 0xFFFFFF) :].split(b"\0", 1)[0].decode("latin-1"), b[off : off + size]
     elif b[:4] == b"RARC":
         data = 0x20 + struct.unpack_from(">I", b, 0x0C)[0]
         _, _, count, ents, _, strs = struct.unpack_from(">6I", b, 0x20)
         for i in range(count):
             _, _, flags, name, off, size = struct.unpack_from(">HHHHII", b, 0x20 + ents + i * 20)
             if not flags >> 8 & 2:  # not a directory
-                blob = b[data + off:data + off + size]
-                yield b[0x20 + strs + name:].split(b"\0", 1)[0].decode("latin-1"), \
-                    yaz0_decompress(blob) if blob[:4] == b"Yaz0" else blob
+                blob = b[data + off : data + off + size]
+                yield (
+                    b[0x20 + strs + name :].split(b"\0", 1)[0].decode("latin-1"),
+                    yaz0_decompress(blob) if blob[:4] == b"Yaz0" else blob,
+                )
 
 
 def dump_wii(parts, rel, out, ckey):
@@ -456,7 +468,7 @@ def dump_wii(parts, rel, out, ckey):
     for path, off, size in files:
         m = WII_CODE.search(path)
         if m:
-            dest = os.path.join(d, safe(path[:m.end(1)]))  # foo.rel.szs is saved as foo.rel
+            dest = os.path.join(d, safe(path[: m.end(1)]))  # foo.rel.szs is saved as foo.rel
             if not os.path.exists(dest):
                 data = read(off, size)
                 data = yaz0_decompress(data) if data[:4] == b"Yaz0" else data
@@ -481,26 +493,28 @@ def dump_wii(parts, rel, out, ckey):
 
 # ---------- WADs (WiiWare, Virtual Console, channels) ----------
 
+
 def wad_contents(data, ckeys):
     """(content index, content id, decrypted content) for every content in a WAD, boot content first."""
     hdr, _, _, cert, _, tik, tmd = struct.unpack_from(">IHHIIII", data, 0)
     up = lambda x: (x + 0x3F) & ~0x3F
     tik_off = up(hdr) + up(cert)
     tmd_off = tik_off + up(tik)
-    t, m = data[tik_off:tik_off + tik], data[tmd_off:tmd_off + tmd]
+    t, m = data[tik_off : tik_off + tik], data[tmd_off : tmd_off + tmd]
     recs = [struct.unpack_from(">IHHQ20s", m, 0x1E4 + i * 36) for i in range(struct.unpack_from(">H", m, 0x1DE)[0])]
     if not recs:
         return
     start = tmd_off + up(tmd)
 
     def dec(tkey, idx, pos, size):
-        enc = data[pos:pos + ((size + 15) & ~15)]
+        enc = data[pos : pos + ((size + 15) & ~15)]
         return AES.new(tkey, AES.MODE_CBC, struct.pack(">H", idx) + bytes(14)).decrypt(enc)[:size]
 
     # some tickets carry a junk common-key index; pick the key whose first content matches its TMD hash
     tkey = None
-    for k in ([None] if t[0x1F1] < len(ckeys) and ckeys[t[0x1F1]] else []) + \
-            [i for i, c in enumerate(ckeys) if c and i != t[0x1F1]]:
+    for k in ([None] if t[0x1F1] < len(ckeys) and ckeys[t[0x1F1]] else []) + [
+        i for i, c in enumerate(ckeys) if c and i != t[0x1F1]
+    ]:
         cand = title_key(t, ckeys, k)
         _, idx, _, size, sha = recs[0]
         if hashlib.sha1(dec(cand, idx, start, size)).digest() == sha:
@@ -546,7 +560,7 @@ def wad_unpack(data, ckeys, d):
             write_atomic(os.path.join(d, app), u if is_code(u) else c)
             n += is_code(u)
             continue
-        if u[:4] != b"\x55\xAA\x38\x2D":
+        if u[:4] != b"\x55\xaa\x38\x2d":
             continue
         keep = False
         for name, blob in arc_files(u):
@@ -583,8 +597,13 @@ def dump_wad(f, rel, out, ckeys):
 def convert_wads(root, ckeys):
     """Turn WADs copied whole by older runs into unpacked folders, then delete the WAD and its banner copy.
     Smallest first, so a nearly full disk gains room as it goes."""
-    wads = [os.path.join(root, k, f) for k in WAD_KINDS if os.path.isdir(os.path.join(root, k))
-            for f in os.listdir(os.path.join(root, k)) if f.endswith(".wad")]
+    wads = [
+        os.path.join(root, k, f)
+        for k in WAD_KINDS
+        if os.path.isdir(os.path.join(root, k))
+        for f in os.listdir(os.path.join(root, k))
+        if f.endswith(".wad")
+    ]
     for wad in sorted(wads, key=os.path.getsize):
         d, tag = wad[:-4], os.path.relpath(wad, root)
         os.makedirs(d, exist_ok=True)
@@ -618,10 +637,12 @@ def main():
     os.makedirs(os.path.join(root, ".lists"), exist_ok=True)
     log = open(os.path.join(root, "dump.log"), "a")
     servers = {}
+
     def on_term(*_):  # `kill` must not orphan the rclone servers; writes are .part + rename, so exit now
         for p, _ in servers.values():
             p.terminate()
         os._exit(143)
+
     signal.signal(signal.SIGTERM, on_term)
     try:
         for kind in a.only or list(SOURCES):
@@ -634,11 +655,17 @@ def main():
             files = listing(remote, sub, os.path.join(root, ".lists", kind + ".txt"))
             # Drive can hold several files with one name; dump each name once so workers don't race
             taken = [SOURCES[k][2] for k in WAD_KINDS - {"wad"}] if kind == "wad" else []
-            todo = list(dict.fromkeys(p for p in files if re.search(suffix, p)
-                                      and not any(re.search(t, p) for t in taken)
-                                      and (not a.match or a.match.lower() in p.lower())))
+            todo = list(
+                dict.fromkeys(
+                    p
+                    for p in files
+                    if re.search(suffix, p)
+                    and not any(re.search(t, p) for t in taken)
+                    and (not a.match or a.match.lower() in p.lower())
+                )
+            )
             if a.limit:
-                todo = todo[:a.limit]
+                todo = todo[: a.limit]
             print(f"{kind}: {len(todo)} files", flush=True)
             have = set(files)
 

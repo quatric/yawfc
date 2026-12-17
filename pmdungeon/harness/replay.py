@@ -6,6 +6,7 @@ Both servers must run with the same PMD_DETERMINISTIC seed on identical copies o
 Requests are built from recorded game payloads (capture/*_in.bin) plus NAS, download, rewire and
 page requests. Every response (status and body) and the final databases must match.
 """
+
 import base64
 import glob
 import hashlib
@@ -40,7 +41,9 @@ def call(port, method, path, body=None, headers=None):
 def both(label, method, path, body=None, headers=None):
     a = call(PY, method, path, body, headers)
     b = call(GO, method, path, body, headers)
-    stats[(label.split(" ")[0] + " " + label.split(" ")[-1], a[0])] = stats.get((label.split(" ")[0] + " " + label.split(" ")[-1], a[0]), 0) + 1
+    stats[(label.split(" ")[0] + " " + label.split(" ")[-1], a[0])] = (
+        stats.get((label.split(" ")[0] + " " + label.split(" ")[-1], a[0]), 0) + 1
+    )
     if a[0] == b[0] == 501:  # Python's built-in error page for unsupported methods
         return a
     if a != b:
@@ -83,7 +86,9 @@ for ep in corpus:
 corpus.setdefault("/team/teamRegist.asp", [R.randbytes(256) for _ in range(20)] + [R.randbytes(40)])
 corpus.setdefault("/team/teamExist.asp", [b""])
 corpus.setdefault("/team/teamEntry.asp", [b""])
-corpus.setdefault("/team/teamList.asp", [R.randrange(30).to_bytes(8, "big") + R.choice([0, 1]).to_bytes(4, "big") for _ in range(20)])
+corpus.setdefault(
+    "/team/teamList.asp", [R.randrange(30).to_bytes(8, "big") + R.choice([0, 1]).to_bytes(4, "big") for _ in range(20)]
+)
 print({k: len(v) for k, v in corpus.items()})
 
 
@@ -180,7 +185,10 @@ def misc(i):
         if R.random() < 0.2:
             code = R.choice(["abc", "1234-5678-90ab", "1234567890123"])
         body = "devname=%s&team=%s&code=%s" % (
-            R.choice(["Wii", "Larry", "%3Cb%3E", "D%C3%A9v"]), R.choice(["TEAM", "Pelipper", "A+%26+B"]), code)
+            R.choice(["Wii", "Larry", "%3Cb%3E", "D%C3%A9v"]),
+            R.choice(["TEAM", "Pelipper", "A+%26+B"]),
+            code,
+        )
         if R.random() < 0.1:
             body = "devname=x"
         both("rewire", "POST", "/rewire", body, FORM)
@@ -200,15 +208,30 @@ def misc(i):
         ep = R.choice(list(corpus))
         web(ep, pid, R.choice(corpus[ep]), select_for(ep), tamper=R.choice(["hash", "checksum"]))
     elif k == 6:
-        both("web-misc", "GET", R.choice([
-            "/pokedngnwii/web/team/teamList.asp", "/pokedngnwii/web/x.asp?pid=1",
-            "/pokedngnwii/web/x.asp?pid=abc", "/pokedngnwii/web/x.asp?pid=%d&hash=zz" % R.choice(q("SELECT pid FROM profile"))]))
+        both(
+            "web-misc",
+            "GET",
+            R.choice(
+                [
+                    "/pokedngnwii/web/team/teamList.asp",
+                    "/pokedngnwii/web/x.asp?pid=1",
+                    "/pokedngnwii/web/x.asp?pid=abc",
+                    "/pokedngnwii/web/x.asp?pid=%d&hash=zz" % R.choice(q("SELECT pid FROM profile")),
+                ]
+            ),
+        )
     elif k == 7:
         pid = R.choice(q("SELECT pid FROM profile"))
         web("/unknown/thing.asp", pid, b"\0" * 16, 0)
     elif k == 8:
         pid = R.choice(q("SELECT pid FROM profile"))
-        web("/team/teamList.asp", pid, R.choice(corpus.get("/team/teamList.asp", [b"\0" * 12])), 0, hack=R.choice(["pokedngnwii", "hack"]))
+        web(
+            "/team/teamList.asp",
+            pid,
+            R.choice(corpus.get("/team/teamList.asp", [b"\0" * 12])),
+            0,
+            hack=R.choice(["pokedngnwii", "hack"]),
+        )
     else:
         both("method", R.choice(["PUT", "HEAD"]), "/")
 

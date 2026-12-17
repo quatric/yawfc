@@ -10,6 +10,7 @@ Known keys found again are counted as a check that the heuristics still work.
 
   python3 tools/wfc_keyscan.py /Volumes/SSD/larsen/wfc-research/wfc_bins --common-key common-key.bin
 """
+
 import argparse
 import collections
 import csv
@@ -45,8 +46,13 @@ def gamename_like(g):
     """Shaped like a DS/Wii gamename: platform suffix, a lowercase run before it, not a (plural) word,
     not camelCase, not OpenSSL's "rsadsi". Rejects 7 of the 730 DS/Wii gamenames in game_list.tsv."""
     pre = GN_SUFFIX.sub("", g)
-    return bool(GN_SHAPE.fullmatch(g) and re.search(r"[a-z]{3}", pre) and not re.search(r"[a-z][A-Z][a-z]", pre)
-                and g.lower() not in WORDS | {"rsadsi"} and not (g.endswith("s") and g.lower()[:-1] in WORDS))
+    return bool(
+        GN_SHAPE.fullmatch(g)
+        and re.search(r"[a-z]{3}", pre)
+        and not re.search(r"[a-z][A-Z][a-z]", pre)
+        and g.lower() not in WORDS | {"rsadsi"}
+        and not (g.endswith("s") and g.lower()[:-1] in WORDS)
+    )
 
 
 def secret_like(t, close=False):
@@ -66,8 +72,11 @@ def name_secret_pairs(strings):
     pairs = set()
     for k, (o, g) in enumerate(strings):
         if gamename_like(g):
-            near = sorted((abs(p - o), t) for p, t in strings[max(0, k - 8):k + 9]
-                          if abs(p - o) <= PAIR_GAP and secret_like(t, abs(p - o) <= 16))
+            near = sorted(
+                (abs(p - o), t)
+                for p, t in strings[max(0, k - 8) : k + 9]
+                if abs(p - o) <= PAIR_GAP and secret_like(t, abs(p - o) <= 16)
+            )
             if near and (len(near) == 1 or near[1][0] >= 2 * near[0][0]):
                 pairs.add((g, near[0][1]))
     by_s = collections.Counter(t for _, t in pairs)
@@ -86,8 +95,11 @@ def scan(blob, games):
             if m.group(3) in games:
                 names.setdefault(m.group(3), set())
         if s in games and s.lower() not in WORDS and len(set(s)) > 2:  # "aaaaa" is a real gamename and filler
-            near = {t for p, t in strings if abs(p - o) <= NEAR and t != s and SECRET.fullmatch(t)
-                    and t.lower() not in WORDS}
+            near = {
+                t
+                for p, t in strings
+                if abs(p - o) <= NEAR and t != s and SECRET.fullmatch(t) and t.lower() not in WORDS
+            }
             names.setdefault(s, set()).update(near)
     # a gamename confirmed by its known secret or a gamestats blob outranks stray string matches
     confirmed = {n for n, c in names.items() if games[n][3] in c or n in gs.values()}
@@ -98,7 +110,10 @@ def scan(blob, games):
     loose = {s for _, s in strings if GSLOOSE.fullmatch(s) and mixed(s) and len(set(s)) >= 10} - set(gs)
     low = blob.lower()
     return {
-        "names": names, "gs": gs, "gs_loose": loose, "sake_names": sake_names([s for _, s in strings]),
+        "names": names,
+        "gs": gs,
+        "gs_loose": loose,
+        "sake_names": sake_names([s for _, s in strings]),
         "pairs": name_secret_pairs(strings) if b"nintendowifi.net" in blob.lower() else set(),
         "sake": b"sakestorageserver" in low or b"sake.gs." in low,
         "gamestats": net_info(blob)["gamestats"] or ("url" if b"gamestats" in low else ""),
@@ -111,13 +126,52 @@ def scan(blob, games):
 TLD = re.compile(rb"\.(?:com|net|org|jp|uk|de|fr|eu|live|online|io|kr|cc|tv|us|biz)(?![A-Za-z0-9-])")
 HOSTCHARS = set(b"abcdefghijklmnopqrstuvwxyz0123456789-.%")
 # certificate authorities, XML namespaces, middleware vendors' sites and Nintendo's own WFC/shop hosts
-NOT_SERVERS = {"nintendowifi.net", "nintendo.com", "nintendo.co.jp", "nintendo.net", "wii.com", "broadon.com",
-               "thawte.com", "entrust.net", "ntrust.net", "verisign.com", "xmlsoap.org", "w3.org", "purl.org",
-               "voicexml.org", "wapforum.org", "collada.org", "gamespy.com", "gamespy.net", "avok.com", "havok.com",
-               "decuma.com", "continuousphysics.com", "macromedia.com", "adobe.com", "lua.org", "ua.org",
-               "nowhere.com", "microsoft.com", "netscape.com", "apple.com", "ibm.com", "winimage.com",
-               "go-mono.com", "mono-project.com", "speex.org", "xiph.org", "openssl.org", "python.org",
-               "freetype.org", "scummvm.org", "cambridge.org", "iph.org", "nintendowifi.com", "%s.com"}
+NOT_SERVERS = {
+    "nintendowifi.net",
+    "nintendo.com",
+    "nintendo.co.jp",
+    "nintendo.net",
+    "wii.com",
+    "broadon.com",
+    "thawte.com",
+    "entrust.net",
+    "ntrust.net",
+    "verisign.com",
+    "xmlsoap.org",
+    "w3.org",
+    "purl.org",
+    "voicexml.org",
+    "wapforum.org",
+    "collada.org",
+    "gamespy.com",
+    "gamespy.net",
+    "avok.com",
+    "havok.com",
+    "decuma.com",
+    "continuousphysics.com",
+    "macromedia.com",
+    "adobe.com",
+    "lua.org",
+    "ua.org",
+    "nowhere.com",
+    "microsoft.com",
+    "netscape.com",
+    "apple.com",
+    "ibm.com",
+    "winimage.com",
+    "go-mono.com",
+    "mono-project.com",
+    "speex.org",
+    "xiph.org",
+    "openssl.org",
+    "python.org",
+    "freetype.org",
+    "scummvm.org",
+    "cambridge.org",
+    "iph.org",
+    "nintendowifi.com",
+    "%s.com",
+}
 GS_TCP = re.compile(rb"\\[gs]etpdr\\")  # replies the TCP gamestats (gstats persist) client parses
 GS_HTTP = re.compile(rb"/web/client/|/pick\.asp")  # the HTTP gamestats client's pages
 DLS1 = b"https://%s/download"  # DWC_Nd (DLS1 download server) URL; the host comes from the SVL token
@@ -149,8 +203,10 @@ def dls1_logins(blob):
             lone.add(s)
         if DLS1_CODE.fullmatch(s) and s != "NONE":
             prev = o
-            for o2, t in ss[i + 1:i + 3]:  # release and debug passwords can follow one code (And-Kensaku)
-                if o2 - prev >= 48 or not (dls1_password(t) and (len(t) == 16 or s.startswith("RVL-")) and s[-4:] not in t):
+            for o2, t in ss[i + 1 : i + 3]:  # release and debug passwords can follow one code (And-Kensaku)
+                if o2 - prev >= 48 or not (
+                    dls1_password(t) and (len(t) == 16 or s.startswith("RVL-")) and s[-4:] not in t
+                ):
                     break
                 pairs.add(f"{s}:{t}")
                 prev = o2
@@ -164,8 +220,8 @@ def hosts(blob):
         i = m.start()
         while i > 0 and blob[i - 1] in HOSTCHARS:
             i -= 1
-        h = blob[i:m.end()].strip(b".-").decode()
-        reg = ".".join(h.split(".")[-3 if h.endswith((".co.uk", ".co.jp", ".ne.jp")) else -2:])
+        h = blob[i : m.end()].strip(b".-").decode()
+        reg = ".".join(h.split(".")[-3 if h.endswith((".co.uk", ".co.jp", ".ne.jp")) else -2 :])
         if "." in h[:-4] and len(h) < 80 and reg not in NOT_SERVERS and len(reg.split(".")[0]) >= 3:
             out.add(h)
     return out
@@ -175,18 +231,36 @@ def net_info(blob):
     """Which servers a game talks to: WFC, gamestats over TCP and/or HTTP, the Message Board letterform
     (Mario Kart Wii's letter_LZ.bin / thumbnail_LZ.bin), the DLS1 download server and every other host name."""
     gs = "+".join(k for k, r in (("tcp", GS_TCP), ("http", GS_HTTP)) if r.search(blob))
-    return {"wfc": b"nintendowifi.net" in blob, "gamestats": gs, "letterform": bool(LETTER.search(blob)),
-            "dls1": DLS1 in blob, "dls1_login": dls1_logins(blob) if DLS1 in blob else [], "hosts": sorted(hosts(blob))}
+    return {
+        "wfc": b"nintendowifi.net" in blob,
+        "gamestats": gs,
+        "letterform": bool(LETTER.search(blob)),
+        "dls1": DLS1 in blob,
+        "dls1_login": dls1_logins(blob) if DLS1 in blob else [],
+        "hosts": sorted(hosts(blob)),
+    }
 
 
 # Sake tables: the game's table and field names sit as plain strings around its Sake field lists and
 # filters; SDK vocabulary (SOAP actions, value types, errors), C++ class names and numbered assets are dropped.
-SAKE_FIELDS = {"recordid", "ownerid", "num_ratings", "average_rating", "my_rating", "fileid", "gameid", "tableid",
-               "filter", "sort"}
+SAKE_FIELDS = {
+    "recordid",
+    "ownerid",
+    "num_ratings",
+    "average_rating",
+    "my_rating",
+    "fileid",
+    "gameid",
+    "tableid",
+    "filter",
+    "sort",
+}
 SAKE_ANCHOR = re.compile(r"\b(ownerid|recordid|num_ratings|average_rating)\b|\b(ASC|DESC)$|^\[SakeStorage\]|^tbl[A-Z]")
-SAKE_SDK = re.compile(r"^(Get|Create|Update|Delete|Rate|Search|Submit|Set)[A-Z]|(Response|Result|Values?|Invalid)$"
-                      r"|^C[A-Z][a-z]|\d$|^(ns1|secretKey|loginTicket|cacheFlag|targetfilter|NotOwned|NotRateable"
-                      r"|numRatings|averageRating|limitPerOwner|numOwned|fields|records|values|queryid|https?|int|responseCode)$")
+SAKE_SDK = re.compile(
+    r"^(Get|Create|Update|Delete|Rate|Search|Submit|Set)[A-Z]|(Response|Result|Values?|Invalid)$"
+    r"|^C[A-Z][a-z]|\d$|^(ns1|secretKey|loginTicket|cacheFlag|targetfilter|NotOwned|NotRateable"
+    r"|numRatings|averageRating|limitPerOwner|numOwned|fields|records|values|queryid|https?|int|responseCode)$"
+)
 IDENT = re.compile(r"[A-Za-z][A-Za-z0-9_]{2,31}")
 SAKE_WINDOW = 6  # strings either side of an anchor; tuned so every table yawfc knows is found
 
@@ -196,7 +270,7 @@ def sake_names(strings):
     out = {}
     for k, s in enumerate(strings):
         if s in SAKE_FIELDS or SAKE_ANCHOR.search(s):
-            for t in strings[max(0, k - SAKE_WINDOW):k + SAKE_WINDOW + 1]:
+            for t in strings[max(0, k - SAKE_WINDOW) : k + SAKE_WINDOW + 1]:
                 if IDENT.fullmatch(t) and t not in SAKE_FIELDS and t.lower() not in WORDS and not SAKE_SDK.search(t):
                     out[t] = None
     return list(out)
@@ -215,8 +289,8 @@ def load_base(b):
     ptrs = [w for w in struct.unpack_from(f"<{len(b) // 4}I", b) if RAM[0] <= w < RAM[1]]
     if not starts or not ptrs:
         return None
-    sample = starts[::max(1, len(starts) // 300)]
-    votes = collections.Counter(w - s for w in ptrs[::max(1, len(ptrs) // 20000)] for s in sample)
+    sample = starts[:: max(1, len(starts) // 300)]
+    votes = collections.Counter(w - s for w in ptrs[:: max(1, len(ptrs) // 20000)] for s in sample)
     starts = set(starts)
     score = {base: sum(w - base in starts for w in ptrs) for base, _ in votes.most_common(10)}
     base = max(score, key=score.get)
@@ -305,8 +379,11 @@ def ds_gameid_hints(files, gamenames, secrets, taken, sake=()):
         for i, v in enumerate(words):
             if not 1000 <= v <= MAX_ID or v in taken:
                 continue
-            near = [abs(j - i) for j in range(max(0, i - 4), min(len(words), i + 5))
-                    if RAM[0] <= words[j] < RAM[1] and anchor(string(words[j]))]
+            near = [
+                abs(j - i)
+                for j in range(max(0, i - 4), min(len(words), i + 5))
+                if RAM[0] <= words[j] < RAM[1] and anchor(string(words[j]))
+            ]
             if near:
                 out[v] = min(min(near), out.get(v, 9))
             elif v not in out and calls_lib(name, i * 4):
@@ -329,8 +406,15 @@ def _sx(v):
 class Dol:
     def __init__(self, b):
         self.b = b
-        self.secs = [(o, a, z) for o, a, z in zip(struct.unpack_from(">18I", b, 0), struct.unpack_from(">18I", b, 0x48),
-                                                  struct.unpack_from(">18I", b, 0x90)) if z]
+        self.secs = [
+            (o, a, z)
+            for o, a, z in zip(
+                struct.unpack_from(">18I", b, 0),
+                struct.unpack_from(">18I", b, 0x48),
+                struct.unpack_from(">18I", b, 0x90),
+            )
+            if z
+        ]
         self.w = struct.unpack_from(f">{len(b) // 4}I", b)
         self.sda = {}  # r2 / r13 small-data bases, set by __init_registers with lis + ori
         for i in range(min(len(self.w) - 1, 0x4000)):
@@ -483,14 +567,17 @@ def wii_gameid_hints(files, gamenames, secrets, taken):
 
 
 def gameid_hints(files, gamenames, secrets, taken, sake=()):
-    return ds_gameid_hints(files, gamenames, secrets, taken, sake) if "arm9.bin" in files \
+    return (
+        ds_gameid_hints(files, gamenames, secrets, taken, sake)
+        if "arm9.bin" in files
         else wii_gameid_hints(files, gamenames, secrets, taken)
+    )
 
 
 def doc_tables(text):
     """{gamename: tables} from the Sake documentation's "NNNN / gamename" sections and "# table, ..." lines."""
     out, cur = collections.defaultdict(set), None
-    for line in text[text.find("Tables:"):].splitlines():
+    for line in text[text.find("Tables:") :].splitlines():
         if m := re.match(r"^(?:\d{4}|\?{4}) / (\S+)\s*$", line):
             cur = m.group(1).lower()
         elif cur and (m := re.match(r"^# (.+)$", line)):
@@ -544,7 +631,9 @@ def main():
     ap.add_argument("-o", "--out", default="keyscan.tsv")
     a = ap.parse_args()
     ckey = [open(k, "rb").read(16) if k else None for k in (a.common_key, a.korean_key)] if a.common_key else None
-    rows = [r for r in csv.reader(open(a.tsv, encoding="utf-8"), delimiter="\t") if len(r) > 1][1:]  # skip header and comment lines
+    rows = [r for r in csv.reader(open(a.tsv, encoding="utf-8"), delimiter="\t") if len(r) > 1][
+        1:
+    ]  # skip header and comment lines
     games = {r[1]: r for r in rows if len(r[1]) >= 4}
     known_gs = {r[5][:20] for r in rows if r[5]}
     all_ids = {int(r[2]) for r in rows if r[2]}
@@ -560,8 +649,17 @@ def main():
     for unit, blob, files in units(a.bins, ckey):
         n = net_info(blob)
         if n["wfc"] or n["gamestats"] or n["letterform"] or n["dls1"] or n["hosts"]:
-            net.append([unit, n["wfc"], n["gamestats"], n["letterform"], n["dls1"], ",".join(n["dls1_login"]),
-                        ",".join(n["hosts"])])
+            net.append(
+                [
+                    unit,
+                    n["wfc"],
+                    n["gamestats"],
+                    n["letterform"],
+                    n["dls1"],
+                    ",".join(n["dls1_login"]),
+                    ",".join(n["hosts"]),
+                ]
+            )
         r = scan(blob, games)
         if not (r["names"] or r["wfc"] or r["gs"]):
             continue
@@ -576,15 +674,47 @@ def main():
                 r["names"].setdefault(g, set()).add(t)  # known gamename without a secret: NEW_SECRET below
                 continue
             hints = gameid_hints(files, set(games) | {g}, secrets | {t}, all_ids, r["sake_names"]) if r["sake"] else []
-            report.append([unit, g, "", r["sake"], r["gamestats"], "", t, "",
-                           ",".join(k for k, n in new_gs.items() if n == g), "", "", hints, sake, "NEW_GAMENAME"])
+            report.append(
+                [
+                    unit,
+                    g,
+                    "",
+                    r["sake"],
+                    r["gamestats"],
+                    "",
+                    t,
+                    "",
+                    ",".join(k for k, n in new_gs.items() if n == g),
+                    "",
+                    "",
+                    hints,
+                    sake,
+                    "NEW_GAMENAME",
+                ]
+            )
         if not r["names"]:
             if any(g not in games for g, _ in r["pairs"]) and not new_gs:
                 continue  # already reported as NEW_GAMENAME
             status = "UNKNOWN_GAMENAME" + (" NEW_GSKEY" if new_gs else "")
             hints = gameid_hints(files, games, secrets, all_ids, r["sake_names"]) if r["sake"] else []
-            report.append([unit, ",".join(sorted(set(new_gs.values()) - {""})), "", r["sake"], r["gamestats"],
-                           "", "", "", ",".join(sorted(new_gs)), ",".join(loose), "", hints, sake, status])
+            report.append(
+                [
+                    unit,
+                    ",".join(sorted(set(new_gs.values()) - {""})),
+                    "",
+                    r["sake"],
+                    r["gamestats"],
+                    "",
+                    "",
+                    "",
+                    ",".join(sorted(new_gs)),
+                    ",".join(loose),
+                    "",
+                    hints,
+                    sake,
+                    status,
+                ]
+            )
             continue
         for name, cands in sorted(r["names"].items()):
             row = games[name]
@@ -612,9 +742,24 @@ def main():
                 chk["table"][0] += t.lower() in found
             if r["sake_names"] and name.lower() not in tables and r["sake"]:
                 status.append("NEW_TABLES")
-            report.append([unit, name, row[0], r["sake"], r["gamestats"], secret, ",".join(sorted(cands)), gskey,
-                           ",".join(mine), ",".join(loose) if not gskey else "", row[2], ids, sake,
-                           " ".join(status)])
+            report.append(
+                [
+                    unit,
+                    name,
+                    row[0],
+                    r["sake"],
+                    r["gamestats"],
+                    secret,
+                    ",".join(sorted(cands)),
+                    gskey,
+                    ",".join(mine),
+                    ",".join(loose) if not gskey else "",
+                    row[2],
+                    ids,
+                    sake,
+                    " ".join(status),
+                ]
+            )
 
     # a value hinted in 3+ different games is an SDK constant next to the same Gdb strings, not an ID
     seen = collections.defaultdict(set)
@@ -632,19 +777,37 @@ def main():
 
     with open(a.out, "w", newline="") as o:
         w = csv.writer(o, delimiter="\t")
-        w.writerow(["unit", "gamename", "title", "sake_url", "gamestats", "tsv_secret", "secret_candidates",
-                    "tsv_gskey", "gskey_candidates", "gskey_loose", "tsv_gameid", "gameid_hints", "sake_names",
-                    "status"])
+        w.writerow(
+            [
+                "unit",
+                "gamename",
+                "title",
+                "sake_url",
+                "gamestats",
+                "tsv_secret",
+                "secret_candidates",
+                "tsv_gskey",
+                "gskey_candidates",
+                "gskey_loose",
+                "tsv_gameid",
+                "gameid_hints",
+                "sake_names",
+                "status",
+            ]
+        )
         w.writerows(report)
     net_out = os.path.splitext(a.out)[0] + ".net.tsv"
     with open(net_out, "w", newline="") as o:
         w = csv.writer(o, delimiter="\t")
         w.writerow(["unit", "wfc", "gamestats", "letterform", "dls1", "dls1_login", "other_hosts"])
         w.writerows(net)
-    print(f"{len(net)} games with network code -> {net_out} "
-          f"({sum(not r[1] and bool(r[6]) for r in net)} with other servers but no WFC host, "
-          f"{sum(r[2] == 'tcp+http' for r in net)} gamestats over both TCP and HTTP, "
-          f"{sum(r[3] for r in net)} letterform, {sum(r[4] for r in net)} DLS1)", file=sys.stderr)
+    print(
+        f"{len(net)} games with network code -> {net_out} "
+        f"({sum(not r[1] and bool(r[6]) for r in net)} with other servers but no WFC host, "
+        f"{sum(r[2] == 'tcp+http' for r in net)} gamestats over both TCP and HTTP, "
+        f"{sum(r[3] for r in net)} letterform, {sum(r[4] for r in net)} DLS1)",
+        file=sys.stderr,
+    )
     new = [r for r in report if "NEW" in r[-1] or "UNKNOWN" in r[-1]]
     for r in new:
         print("\t".join(map(str, [r[-1], r[1], r[0], r[6], r[8], r[11], r[12][:120]])))

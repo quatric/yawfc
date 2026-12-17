@@ -13,6 +13,7 @@ entries at 12 + 12 * count + offset, each one u32 stored length, 01 or 00, DE C0
 flag is 1). The name hash is the game's own (name_hash below). A level starts with 01 03 (version 1, 3), then
 chunks; byte 12 is its world.
 """
+
 import argparse
 import os
 import struct
@@ -43,8 +44,8 @@ def u8_file(b, name):
     for i in range(1, n):
         t, data, size = struct.unpack_from(">III", b, off + 12 * i)
         end = b.index(b"\0", names + (t & 0xFFFFFF))
-        if t >> 24 == 0 and b[names + (t & 0xFFFFFF):end].decode("latin1") == name:
-            return b[data:data + size]
+        if t >> 24 == 0 and b[names + (t & 0xFFFFFF) : end].decode("latin1") == name:
+            return b[data : data + size]
     raise KeyError(name)
 
 
@@ -59,7 +60,7 @@ def files(pack):
         _, off, h = struct.unpack_from(">III", pack, 12 + 12 * i)
         p = base + off
         length = struct.unpack_from(">I", pack, p)[0]
-        data = pack[p + 8:p + 4 + length]
+        data = pack[p + 8 : p + 4 + length]
         out[h] = zlib.decompressobj().decompress(data) if pack[p + 4] == 1 else data
     return out
 
@@ -80,6 +81,7 @@ def content_of(path, common_key):
     if not common_key:
         sys.exit("a WAD needs --common-key")
     from wfc_dump import wad_contents  # needs pycryptodome
+
     for _, _, c in wad_contents(data, [open(common_key, "rb").read()]):
         if c[:4] == b"\x55\xaa\x38\x2d":
             try:

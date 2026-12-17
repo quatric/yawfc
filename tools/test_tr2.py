@@ -1,4 +1,5 @@
 """python3 tools/test_tr2.py"""
+
 import struct
 from tr2 import Tr2
 
@@ -6,7 +7,7 @@ from tr2 import Tr2
 def section(name, typ, cells):
     """A raw section: header, index, values (text NUL-terminated), padded to 0x10."""
     h = bytearray(0x80)
-    h[0:len(name)], h[0x30:0x34], h[0x40:0x40 + len(typ)] = name, b"jajp", typ
+    h[0 : len(name)], h[0x30:0x34], h[0x40 : 0x40 + len(typ)] = name, b"jajp", typ
     h[0x7C:0x80] = struct.pack("<I", len(cells))
     index, pool, start = b"", b"", 0x80 + 12 * len(cells)
     for i, (value, stored) in enumerate(cells, 1):
@@ -17,8 +18,10 @@ def section(name, typ, cells):
 
 
 arr = b"\xff\xff" + struct.pack("<2H", 8, 10) + b"\xff\xff" + b"a\0bc\0"
-secs = [section(b"HITS", b"UINT16", [(b"\x01\x00\x02\x00", b"\x01\x00\x02\x00"), (b"", b"")]),
-        section(b"WORDS", b"UTF-8", [(b"xy", b"xy\0"), (arr[:-1], arr)])]
+secs = [
+    section(b"HITS", b"UINT16", [(b"\x01\x00\x02\x00", b"\x01\x00\x02\x00"), (b"", b"")]),
+    section(b"WORDS", b"UTF-8", [(b"xy", b"xy\0"), (arr[:-1], arr)]),
+]
 head = bytearray(b".tr2\0\0\xdb\x07" + bytes(0x30)) + struct.pack("<II", 0x40, len(secs))
 at, table, body = 0x40 + 0x14 * len(secs), b"", b""
 at += -at % 0x10

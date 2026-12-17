@@ -15,6 +15,7 @@ The source files are the disc's upd/*.tr2 (or edited copies). From the game's ma
 - Misc.tr2 keeps the word serial (record "Serial", UINT32 LE) and Phrase.tr2 the phrase serial (record
   "PHRASE_SERIAL", 10-character string); both are set to the new serial.
 """
+
 import argparse
 import datetime
 import hashlib
@@ -35,9 +36,17 @@ FILES = [
     ("Puzzle.tr2.rz", "Puzzle.tr2", 0x1A0000, 0),
 ]
 # HMAC keys of files 1-6: the words at 0x804a00a0 XORed with 95**5 (wordUpdateCheckSignature)
-SIGN_KEYS = [bytes.fromhex(k) for k in (
-    "364a80662b0ce163a0823662de3c8ed1", "c66eb6aa7bbceacb120c1562800ad087", "0b12eec869fecf48f9bb91c09a663ae3",
-    "4c3302ff5c67cd83e10f1f758dc39f46", "6ac705da746a4072b8f55948d393a93b", "850cfdcbbd41a8befc69b471197a6af3")]
+SIGN_KEYS = [
+    bytes.fromhex(k)
+    for k in (
+        "364a80662b0ce163a0823662de3c8ed1",
+        "c66eb6aa7bbceacb120c1562800ad087",
+        "0b12eec869fecf48f9bb91c09a663ae3",
+        "4c3302ff5c67cd83e10f1f758dc39f46",
+        "6ac705da746a4072b8f55948d393a93b",
+        "850cfdcbbd41a8befc69b471197a6af3",
+    )
+]
 
 
 def lz10(data):
@@ -51,7 +60,7 @@ def lz10(data):
             if i >= n:
                 break
             best_len = best_dist = 0
-            for j in reversed(heads.get(data[i:i + 3], [])[-64:]):
+            for j in reversed(heads.get(data[i : i + 3], [])[-64:]):
                 if i - j > 0x1000:
                     break
                 k = 0
@@ -68,7 +77,7 @@ def lz10(data):
             else:
                 out.append(data[i])
             for p in range(i, i + step):
-                heads.setdefault(data[p:p + 3], []).append(p)
+                heads.setdefault(data[p : p + 3], []).append(p)
             i += step
         out[flag_at] = flags
     return bytes(out)
@@ -139,8 +148,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("src", help="folder with Double00-02.tr2, Misc.tr2, Phrase.tr2 and Puzzle.tr2")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "..", "dlc", "RVL-RK3J"))
-    ap.add_argument("--serial", type=int, default=int(datetime.date.today().strftime("%Y%m%d01")),
-                    help="YYYYMMDDSS, newer than any earlier update (default: today's first)")
+    ap.add_argument(
+        "--serial",
+        type=int,
+        default=int(datetime.date.today().strftime("%Y%m%d01")),
+        help="YYYYMMDDSS, newer than any earlier update (default: today's first)",
+    )
     ap.add_argument("--notes", help="text file with the update notes the game shows after updating")
     a = ap.parse_args()
     assert 2010040601 < a.serial < 1 << 32, "serial must be YYYYMMDDSS and newer than the disc's 2010040601"

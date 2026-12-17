@@ -24,6 +24,7 @@ Only relative values matter, so Google Trends interest (0-100) fits as is. A que
   LOCAL   "trends": subregion CSV, regions taken from "select"        -> scaled to the highest of the four
 Other keys (all text; arrays have 4 entries, MONTH has 12 select/lane): kind, slot, topic, reading, caption, select, select_sub, lane, comment, comment2, robo, robo_hint, gaya, gaya_com.
 """
+
 import csv
 import functools
 import datetime
@@ -38,10 +39,18 @@ from tr2 import Tr2
 
 KINDS = {"YEAR": 4, "SEASON": 12, "MONTH": 12, "WEEK": 4, "LOCAL": 4}
 FIELDS = {  # json key -> section field
-    "topic": "QUESTION_ODAI", "reading": "QUESTION_ODAI_YOMI", "caption": "QUESTION_YEAR",
-    "comment": "COMMENT", "comment2": "COMMENT2", "robo": "ROBO", "robo_hint": "ROBO_HINT",
-    "select": "QUESTION_SELECT", "select_sub": "QUESTION_SELECT_SUB", "lane": "QUESTION_LANE",
-    "gaya": "QUESTION_GAYA_ARRAY", "gaya_com": "QUESTION_GAYA_ARRAY_COM",
+    "topic": "QUESTION_ODAI",
+    "reading": "QUESTION_ODAI_YOMI",
+    "caption": "QUESTION_YEAR",
+    "comment": "COMMENT",
+    "comment2": "COMMENT2",
+    "robo": "ROBO",
+    "robo_hint": "ROBO_HINT",
+    "select": "QUESTION_SELECT",
+    "select_sub": "QUESTION_SELECT_SUB",
+    "lane": "QUESTION_LANE",
+    "gaya": "QUESTION_GAYA_ARRAY",
+    "gaya_com": "QUESTION_GAYA_ARRAY_COM",
 }
 
 
@@ -130,7 +139,7 @@ def apply(phrase, q, base, used):
         sec(field).values[slot] = new
     for key in ("gaya", "gaya_com"):  # the disc's unused chatter lines all have voice 0
         voices = sec(FIELDS[key] + "_V").values[slot]
-        voices[len(q.get(key, [])):] = [0] * (len(voices) - len(q.get(key, [])))
+        voices[len(q.get(key, [])) :] = [0] * (len(voices) - len(q.get(key, [])))
     return hits
 
 
@@ -161,7 +170,7 @@ def apply_dotch(phrase, sets, hits):
                 assert len(lines) <= 4, f"{st['set']!r}: at most 4 chatter lines"
                 sec(field + "_ARRAY")[i] = list(lines) + [""] * (4 - len(lines))
                 voices = sec(field + "_VOICE_ARRAY")[i]
-                voices[len(lines):] = [0] * (4 - len(lines))  # the disc's unused lines all have voice 0
+                voices[len(lines) :] = [0] * (4 - len(lines))  # the disc's unused lines all have voice 0
             h1, h2 = hits[q[0]], hits[q[1]]
             sec("HIT1")[i], sec("HIT2")[i] = [g16(h1)], [g16(h2)]
             if min(h1, h2) < 10 or g16(h1) == g16(h2):
@@ -200,6 +209,7 @@ def main():
         dst = os.path.join(out, name)
         if not os.path.exists(dst):
             os.link(os.path.join(src, name), dst)
+
 
 if __name__ == "__main__":
     main()

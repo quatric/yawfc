@@ -10,6 +10,7 @@ rebuilds byte for byte; a section that grows moves the ones after it (each start
     t = Tr2(open("Puzzle.tr2", "rb").read())
     s = t["109_SHIRITORI_HITS001"]; s.values[1] = 2073; out = t.build()
 """
+
 import struct
 
 TEXT = {"UTF-8": ("utf-8", 1), "UTF-16LE": ("utf-16-le", 2), "FLOAT": ("ascii", 1), "INT": ("ascii", 1)}
@@ -18,7 +19,7 @@ NUM = {"INT8": "b", "UINT8": "B", "INT16": "h", "UINT16": "H", "INT32": "i", "UI
 
 def _end16(b, o):
     """End of a UTF-16LE string starting at o (first aligned NUL pair)."""
-    while b[o:o + 2] != b"\0\0":
+    while b[o : o + 2] != b"\0\0":
         o += 2
     return o
 
@@ -32,7 +33,7 @@ class Section:
         self.values = {}  # id -> str (text types) or list of ints (numeric types; one cell may hold several)
         for k in range(count):
             vid, off, n = struct.unpack_from("<3I", blob, 0x80 + 12 * k)
-            self.values[vid] = self._decode(blob[off:off + n])
+            self.values[vid] = self._decode(blob[off : off + n])
         self.raw = bytes(blob)  # what build() returns while the section is unchanged
 
     def _decode(self, b):
@@ -42,7 +43,7 @@ class Section:
                 n = (struct.unpack_from("<H", b, 2)[0] - 4) // 2
                 offs = struct.unpack_from(f"<{n}H", b, 2)
                 b += bytes(term)  # the stored length leaves out the last terminator
-                return [b[o:b.index(bytes(term), o) if term == 1 else _end16(b, o)].decode(enc) for o in offs]
+                return [b[o : b.index(bytes(term), o) if term == 1 else _end16(b, o)].decode(enc) for o in offs]
             return b.decode(enc)
         fmt = NUM[self.type]
         return list(struct.unpack(f"<{len(b) // struct.calcsize(fmt)}{fmt}", b))
@@ -81,7 +82,7 @@ class Tr2:
         self.data = bytes(data)
         table, count = struct.unpack_from("<II", data, 0x38)
         self.entries = [struct.unpack_from("<5I", data, table + 0x14 * i) for i in range(count)]
-        self.sections = [Section(data[off:off + size]) for _, off, _, size, _ in self.entries]
+        self.sections = [Section(data[off : off + size]) for _, off, _, size, _ in self.entries]
         self._orig = [s.build() == s.raw for s in self.sections]  # sanity: our encoder reproduces each section
 
     def __getitem__(self, name):
@@ -90,7 +91,7 @@ class Tr2:
     def build(self, size=None):
         """The rebuilt file, zero-padded to size (default: the original file's size)."""
         table, count = struct.unpack_from("<II", self.data, 0x38)
-        out = bytearray(self.data[:table + 0x14 * count])
+        out = bytearray(self.data[: table + 0x14 * count])
         moved = False
         for i, (s, (idx, off, hs, _, _)) in enumerate(zip(self.sections, self.entries)):
             blob = s.build()
