@@ -175,6 +175,9 @@
           <route gamecd="SJB" upstream="50.104.71.220" />
           <!-- Medal of Honor Heroes 2 (RM2*) -->
           <route gamecd="RM2" upstream="51.254.141.170" />
+          <!-- Puyo Puyo!! Puyopuyo 20th Anniversary to WiiLink WFC: the DS game (TP4*) and its Wii version (SAU*), which play together -->
+          <route gamecd="TP4" upstream="5.161.56.11" />
+          <route gamecd="SAU" upstream="5.161.56.11" />
           <!-- Optional, not needed for the plaza to log in: Pokemon HeartGold/SoulSilver (IPK, IPG) and Platinum (CPU) through Kaeru WFC, whose DNS puts the NAS on Kaeru
                (a DS's TLS is refused by Wiimmfi's NAS) and every GameSpy server on Wiimmfi. Do not use upstream= here:
                Kaeru's own GameSpy ports answer "GameSpy maintenance" (error 61020). -->
