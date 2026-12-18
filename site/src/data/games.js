@@ -2,6 +2,8 @@
 // `regions` are GameTDB's region names and `ids` the game ID prefixes (three characters); tools/gen_site_games.py skips Wiimmfi's
 // entries for those IDs. Wiimmfi's own games are in wiimmfi-games.js, which that script writes.
 // Games whose revival patches the disc to its own servers need no route; their note says so.
+// An optional `link` (a game's community or info page) shows as an "i" icon next to its name. Wiimmfi games that carry a
+// note or a link are listed here too (with their `ids`), so regenerating wiimmfi-games.js leaves them as they are.
 export const servers = {
   yawfc: 'YAWFC',
   altwfc: 'AltWFC',
@@ -24,6 +26,8 @@ export const serverLinks = {
   codwii: 'https://github.com/primetime43/waw-crossplay-guide',
   gocentral: 'https://rbenhanced.rocks/',
   diyfi: 'https://diy-fi.net/',
+  sudomemo: 'https://sudomemo.net/',
+  sudomemo: 'https://sudomemo.net/',
   altwfc: 'https://github.com/barronwaffles/dwc_network_server_emulator',
   wiilink: 'https://wfc.wiilink24.com/',
   pokewii: 'https://rescue.pokewii.net/',
@@ -33,17 +37,19 @@ export const serverLinks = {
 
 export const games = [
   { name: 'And-Kensaku', platform: 'Wii', server: 'yawfc', status: 'working', note: 'English quiz update', regions: ['Japan'], ids: ['RK3'] },
-  { name: 'Animal Crossing: Wild World', platform: 'DS', server: 'yawfc', status: 'working', note: "Nintendo's letters", regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: ['ADM'] },
+  { name: 'Animal Crossing: Wild World', platform: 'DS', server: 'yawfc', status: 'working', note: "In-game letters from Nintendo", link: 'https://discord.gg/qQsSMwH', regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: ['ADM'] },
+  { name: 'Battalion Wars 2', platform: 'Wii', server: 'wiimmfi', status: 'working', note: 'Check out battalionwars.online', link: 'https://discord.gg/3c2XqSs', regions: ['USA'], ids: ['RBW'] },
   { name: 'Blast Works: Build, Trade, Destroy', platform: 'Wii', server: 'yawfc', status: 'unconfirmed', note: 'Edit-data depot', regions: ['Europe', 'USA'], ids: ['RBR'] },
   { name: 'Boom Blox Bash Party', platform: 'Wii', server: 'yawfc', status: 'unconfirmed', note: 'Level sharing', regions: ['Europe', 'USA'], ids: ['RYB'] },
   { name: 'Fishing Resort', platform: 'Wii', server: 'yawfc', status: 'unconfirmed', note: 'Bonus fish', regions: ['Japan', 'USA'], ids: ['SFV', 'S22'] },
   { name: 'Guinness World Records: The Video Game', platform: 'DS', server: 'yawfc', status: 'working', note: 'Online record boards', regions: ['Europe', 'USA'], ids: ['CGN'] },
   { name: 'Guinness World Records: The Video Game', platform: 'Wii', server: 'yawfc', status: 'working', note: 'Online record boards', regions: ['Europe', 'USA'], ids: ['RG5'] },
-  { name: 'Jam with the Band', platform: 'DS', server: 'yawfc', status: 'working', note: 'European version, needs a patch', regions: ['Europe'], ids: ['UXB'] },
+  { name: 'Jam with the Band', platform: 'DS', server: 'yawfc', status: 'working', note: 'Needs a melonDS cheat: European 0215B6C8 E1A00000, Japanese Rev 0 0214ABAC E1A00000, Japanese Rev 1 0214AC2C E1A00000', regions: ['Europe', 'Japan'], ids: ['UXB', 'AXB'] },
   { name: 'Mario vs. Donkey Kong: March of the Minis', platform: 'DS', server: 'yawfc', status: 'working', note: 'Level sharing', regions: ['Europe', 'Japan', 'USA'], ids: ['AMQ'] },
   { name: 'Mario vs. Donkey Kong: Mini-Land Mayhem!', platform: 'DS', server: 'yawfc', status: 'working', note: 'Level sharing', regions: ['Europe', 'Japan', 'USA'], ids: ['V9A', 'V2G'] },
   { name: 'Mario vs. Donkey Kong: Minis March Again!', platform: 'DSiWare', server: 'yawfc', status: 'working', note: 'Level sharing', regions: ['Europe', 'USA'], ids: ['KDM'] },
-  { name: 'Nintendo Video', platform: '3DS', server: 'yawfc', status: 'working', note: 'Rotating archived episodes, needs a Luma patch', regions: ['Europe', 'Japan', 'USA'], ids: [] },
+  { name: 'Nintendo Video', platform: '3DS', server: 'yawfc', status: 'working', note: 'Rotating archived episodes. Needs a Luma3DS code.ips patch for the USA (000400000004AA00) or Europe (000400000004AB00) app, which points its policylist URL at our server', link: 'https://github.com/quatric/nintendovideo-server/tree/main/luma/titles', regions: ['Europe', 'Japan', 'USA'], ids: [] },
+  { name: 'Mario Kart Channel', platform: 'Wii', server: 'yawfc', status: 'unconfirmed', note: 'Top 10 rankings and friend records, needs the RiiConnect24 patch', regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: [] },
   { name: 'Metal Torrent', platform: 'DSiWare', server: 'yawfc', status: 'working', note: 'Rankings and replays, needs a NoSSL patch', regions: ['Europe', 'USA'], ids: ['K59'] },
   { name: 'MotoHeroz', platform: 'WiiWare', server: 'yawfc', status: 'working', note: 'Events, leaderboards and ghosts', regions: ['Europe', 'USA'], ids: ['WAJ'] },
   { name: 'Personal Trainer: Cooking', platform: 'DS', server: 'yawfc', status: 'working', note: 'Popular dish ranking, Japanese version only', regions: ['Japan'], ids: ['CNV'] },
@@ -54,13 +60,14 @@ export const games = [
   { name: 'Raving Rabbids: Travel in Time', platform: 'Wii', server: 'yawfc', status: 'unconfirmed', note: 'Login only for now', regions: ['Europe', 'Japan', 'USA'], ids: ['SR4'] },
   { name: 'Spectrobes: Origins', platform: 'Wii', server: 'yawfc', status: 'working', regions: ['Europe', 'Japan', 'USA'], ids: ['RXX'] },
   { name: 'Style Savvy', platform: 'DS', server: 'yawfc', status: 'working', note: 'Online shop sharing', regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: ['AZL'] },
-  { name: 'TV Show King 2', platform: 'WiiWare', server: 'yawfc', status: 'working', note: 'Custom question packs, needs a patched WAD', regions: ['Europe', 'USA'], ids: ['WTK'] },
-  { name: 'WarioWare: D.I.Y.', platform: 'DS', server: 'diyfi', status: 'unconfirmed', regions: ['Europe', 'Japan', 'USA'], ids: ['UOR'] },
+  { name: 'TV Show King 2', platform: 'WiiWare', server: 'yawfc', status: 'working', note: 'Custom question packs, needs a patched WAD', link: 'https://forum.wii-homebrew.com/index.php?page=Thread&postID=636534', regions: ['Europe', 'USA'], ids: ['WTK'] },
+  { name: 'WarioWare: D.I.Y.', platform: 'DS', server: 'diyfi', status: 'unconfirmed', link: 'https://diy.tvc-16.science/', regions: ['Europe', 'Japan', 'USA'], ids: ['UOR'] },
   { name: 'WarioWare: D.I.Y. Showcase', platform: 'WiiWare', server: 'diyfi', status: 'unconfirmed', note: 'Downloads', regions: ['Europe', 'Japan', 'USA'], ids: ['WA4'] },
   { name: 'Grand Theft Auto: Chinatown Wars', platform: 'DS', server: 'altwfc', status: 'unconfirmed', regions: ['Europe', 'Japan', 'USA'], ids: ['YGX'] },
   { name: 'Jump Ultimate Stars', platform: 'DS', server: 'altwfc', status: 'unconfirmed', regions: ['Japan'], ids: ['AJU'] },
   { name: 'Mega Man Star Force', platform: 'DS', server: 'altwfc', status: 'unconfirmed', note: 'Pegasus, Leo and Dragon', regions: ['Europe', 'Japan', 'USA'], ids: ['A6A', 'A6B', 'A6C'] },
   { name: 'Mega Man Star Force 2', platform: 'DS', server: 'altwfc', status: 'unconfirmed', note: 'Zerker x Ninja and Zerker x Saurian', regions: ['Europe', 'Japan', 'USA'], ids: ['YRV', 'YRW'] },
+  { name: 'Puyo Puyo!!: Puyopuyo 20th Anniversary', platform: 'Mix', server: 'wiilink', status: 'unconfirmed', regions: ['Japan'], ids: ['TP4', 'SAU'] },
   { name: 'Ultimate Mortal Kombat', platform: 'DS', server: 'wiilink', status: 'unconfirmed', regions: ['Europe', 'USA'], ids: ['YUT'] },
   { name: 'Pokémon Mystery Dungeon: Explorers of Time and Darkness', platform: 'DS', server: 'reeos', status: 'unconfirmed', regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: ['YFY', 'YFT'] },
   { name: 'Pokémon Mystery Dungeon: Explorers of Sky', platform: 'DS', server: 'reeos', status: 'unconfirmed', regions: ['Europe', 'Japan', 'USA'], ids: ['C2S'] },
@@ -71,7 +78,7 @@ export const games = [
   { name: 'GoldenEye 007', platform: 'Wii', server: 'ge007', status: 'unconfirmed', note: "Needs the revival's patch, works with any DNS", regions: ['Europe', 'Japan', 'USA'], ids: ['SJB'] },
   { name: 'Monster Hunter Tri', platform: 'Wii', server: 'mh3sp', status: 'unconfirmed', note: "Needs the revival's patch, works with any DNS", regions: ['Europe', 'Japan', 'USA'], ids: ['RMH'] },
   { name: 'Medal of Honor Heroes 2', platform: 'Wii', server: 'moh2', status: 'unconfirmed', regions: ['Europe', 'Japan', 'USA'], ids: ['RM2'] },
-  { name: 'Mario Kart Wii', platform: 'Wii', server: 'wiimmfi', status: 'working', note: "Needs Wiimmfi's patch; YAWFC adds the Special Ghosts", regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: ['RMC'] },
+  { name: 'Mario Kart Wii', platform: 'Wii', server: 'wiimmfi', status: 'working', note: "Needs Wiimmfi's patch; YAWFC adds the Special Ghosts", link: 'https://competitions.wiimmfi.de/', regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: ['RMC'] },
   { name: 'Rock Band 3', platform: 'Wii', server: 'gocentral', status: 'unconfirmed', regions: ['Europe', 'USA'], ids: ['SZB'] },
   { name: 'Flipnote Studio', platform: 'DSiWare', server: 'sudomemo', status: 'working', regions: ['Europe', 'USA'], ids: ['KGU'] },
 ].sort((a, b) => a.name.localeCompare(b.name));

@@ -34,6 +34,10 @@ STATUS = {
     'gmode-1': ('unconfirmed', None),
 }
 
+# Wiimmfi's own remarks that do not belong on our list: a request for feedback, and advice to change the DNS to RiiConnect24's
+# (our players use YAWFC's DNS)
+NOTE_SKIP = re.compile(r'^Needs feedback\.?$|\bDNS \(\d+\.\d+\.\d+\.\d+\)')
+
 
 def load_gametdb(path, kinds_skip=('GameCube', 'Homebrew', 'CUSTOM')):
     by_id = collections.defaultdict(list)
@@ -60,11 +64,18 @@ def parse_wiimmfi(path):
             continue
         img = re.search(r'/images/([A-Za-z]+)-34x16', tds[1])
         mode = re.search(r'class="(gmode-\d+)"', tds[2])
+        # the "i" icon in front of a name links the game's community or info page
+        href = re.search(r'<a href="([^"]+)"', tds[1]) if 'game-info' in tds[1] else None
+        # whatever Wiimmfi writes under the status (everything after the status link)
+        extra = re.sub(r'<a [^>]*>.*?</a>', '', tds[2], count=1, flags=re.S)
+        extra = html.unescape(re.sub(r'\s+', ' ', re.sub('<[^>]+>', ' ', extra))).strip()
         rows.append({
             'id': re.sub('<[^>]+>', '', tds[0]).strip(),
             'platform': img.group(1) if img else '',
             'name': html.unescape(re.sub('<[^>]+>', '', tds[1])).strip(),
             'mode': mode.group(1) if mode else '',
+            'link': html.unescape(href.group(1)) if href else None,
+            'text': extra,
         })
     return rows
 
@@ -105,7 +116,10 @@ def main():
             stats['not in GameTDB (a region the game never had)'] += 1
             continue
         status, note = STATUS[r['mode']]
-        key = (r['platform'], r['id'][:3], status, note)
+        text = '' if NOTE_SKIP.search(r['text']) else r['text']
+        if text:
+            note = f'{note.rstrip(".")}. {text}' if note else text
+        key = (r['platform'], r['id'][:3], status, note, r['link'])
         g = games.setdefault(key, {'regions': set(), 'titles': {}})
         for e in entries:
             g['regions'].add(e['region'])
@@ -113,9 +127,9 @@ def main():
         stats['kept ID'] += 1
 
     out = []
-    for (platform, _id3, status, note), g in games.items():
+    for (platform, _id3, status, note, link), g in games.items():
         title = next(g['titles'][reg] for reg in REGION_ORDER if reg in g['titles'])
-        out.append({'name': title, 'platform': PLATFORM[platform], 'status': status, 'note': note,
+        out.append({'name': title, 'platform': PLATFORM[platform], 'status': status, 'note': note, 'link': link,
                     'regions': sorted(g['regions'])})
     out.sort(key=lambda x: (x['name'].lower(), x['platform']))
 
@@ -125,6 +139,8 @@ def main():
         parts = ['name: ' + js_str(g['name']), 'platform: ' + js_str(g['platform']), "server: 'wiimmfi'", 'status: ' + js_str(g['status'])]
         if g['note']:
             parts.append('note: ' + js_str(g['note']))
+        if g['link']:
+            parts.append('link: ' + js_str(g['link']))
         parts.append('regions: [' + ', '.join(js_str(x) for x in g['regions']) + ']')
         lines.append('  { ' + ', '.join(parts) + ' },')
     lines.append('];')
