@@ -1,6 +1,7 @@
 ---
 import '../../styles/site.css';
 import { readFileSync } from 'node:fs';
+import { launchAt } from '../../data/launch.js';
 import { channels, channelResults } from '../../data/error-channels.js';
 import { lookupCode, toJson, summary } from '../../data/error-lookup.js';
 
@@ -40,9 +41,10 @@ const jsonld = {
 };
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-launch-at={launchAt}>
 <head>
 <meta charset="utf-8">
+<script is:inline src="/launch.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content={description}>

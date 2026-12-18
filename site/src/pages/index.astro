@@ -2,6 +2,7 @@
 import '../styles/site.css';
 import { games as ourGames, servers, serverLinks, statusLabel, regionNames, platformGroups, platformGroupOf } from '../data/games.js';
 import { wiimmfiGames } from '../data/wiimmfi-games.js';
+import { launchAt, launchLabel } from '../data/launch.js';
 
 const site = 'https://yawfc.com/';
 const title = 'YAWFC: Yet Another Wi-Fi Connection Revival';
@@ -10,6 +11,10 @@ const description = 'YAWFC is one DNS for Nintendo Wi-Fi Connection on Wii and D
 const dns = '95.217.72.119';
 const discord = 'https://discord.gg/GDsUqK498S';
 const games = [...ourGames, ...wiimmfiGames].sort((a, b) => a.name.localeCompare(b.name) || a.platform.localeCompare(b.platform));
+// games YAWFC hosts itself (not routed to another revival), each listed once; the two with their own sites link to them
+const ownSites = { 'Mario vs. Donkey Kong': 'https://mvdk.yawfc.com/', 'Jam with the Band': 'https://jwtb.yawfc.com/' };
+const hosted = [...new Set(ourGames.filter((g) => g.server === 'yawfc').map((g) => g.name))].sort((a, b) => a.localeCompare(b));
+const hostedSite = (name) => Object.entries(ownSites).find(([k]) => name === k || name.startsWith(`${k}:`))?.[1];
 const countBy = (pick, value) => games.filter((g) => pick(g) === value).length;
 const counts = { all: games.length };
 
@@ -45,7 +50,7 @@ const jsonld = {
 };
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-launch-at={launchAt}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -63,6 +68,7 @@ const jsonld = {
     if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
   })();
 </script>
+<script is:inline src="/launch.js"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -82,6 +88,22 @@ const jsonld = {
 <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />
 </head>
 <body>
+<section class="launch" id="launch" aria-label="Launch countdown">
+  <img src="/logo.png" alt="" width="150" height="150">
+  <h1>YAWFC opens soon</h1>
+  <p class="launch-when"><time datetime={launchAt}>{launchLabel}</time></p>
+  <div class="clock" role="timer" aria-live="off">
+    <div><b data-u="d">--</b><span>days</span></div>
+    <div><b data-u="h">--</b><span>hours</span></div>
+    <div><b data-u="m">--</b><span>minutes</span></div>
+    <div><b data-u="s">--</b><span>seconds</span></div>
+  </div>
+  <p id="launch-local"></p>
+  <p>The Mario vs. Donkey Kong and Jam with the Band sites open at the same moment.</p>
+  <ul>
+    <li>yawfc.com</li><li>mvdk.yawfc.com</li><li>jwtb.yawfc.com</li>
+  </ul>
+</section>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-inner wrap">
@@ -145,6 +167,18 @@ const jsonld = {
         <code class="dns-ip">1.1.1.1</code>
         <button class="copy" type="button" data-copy="1.1.1.1"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span></button>
       </div>
+    </div>
+    <ol class="steps">
+      <li>On a Wii: open Wii Options, then Wii Settings, Internet, Connection Settings, pick your connection and choose Change Settings. On a DS or DSi: open the game's Wi-Fi settings (or Nintendo Wi-Fi Connection settings), pick a connection and choose Advanced Setup.</li>
+      <li>Set <strong>Auto-obtain DNS</strong> to No, then enter <code>{dns}</code> as the primary DNS and <code>1.1.1.1</code> as the secondary DNS.</li>
+      <li>Save, run the connection test and start your game. YAWFC works out where each game should go.</li>
+    </ol>
+    <div class="panel connect-games">
+      <h3><i class="fa-solid fa-gamepad" aria-hidden="true"></i>Games YAWFC hosts itself</h3>
+      <p>These games are not routed to another revival: with the DNS above, YAWFC runs them. Games routed to another revival are in the compatibility list below.</p>
+      <ul>
+        {hosted.map((n) => <li>{hostedSite(n) ? <a href={hostedSite(n)}>{n}</a> : n}</li>)}
+      </ul>
     </div>
     <div class="later">
       <p>If there is demand, we might run our own secondary DNS, so you could swap Wiimmfi connections for WiiLink WFC just by changing it. For DS games that don't support modern Wi-Fi security, we are considering an easy app to set up connections.</p>
@@ -217,7 +251,9 @@ const jsonld = {
               <td><span class="game-name">{g.name}</span>{g.note && <span class="game-note">{g.note}</span>}</td>
               <td>{g.platform}</td>
               <td>{g.regions.join(', ')}</td>
-              <td>{serverLinks[g.server]
+              <td>{g.server === 'yawfc'
+                ? <a class="server server-link hosted" href="#connect" title="Set your DNS to connect to YAWFC">{servers[g.server]}<i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
+                : serverLinks[g.server]
                 ? <a class="server server-link" href={serverLinks[g.server]} rel="noopener">{servers[g.server]}<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
                 : <span class="server">{servers[g.server]}</span>}</td>
               <td><span class={`status st-${g.status}`}>{statusLabel[g.status]}</span></td>

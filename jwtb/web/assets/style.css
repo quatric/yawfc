@@ -81,3 +81,13 @@ code { background: var(--wash); padding: 1px 6px; border-radius: 4px; }
 .foot { background: var(--ink); color: oklch(85% 0.02 95); padding-top: 24px; }
 .foot a { text-decoration: underline; }
 .foot .copy { font-weight: 800; }
+
+/* Launch countdown and the connect panel */
+.clock { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 16px; }
+.clock > div { min-width: 84px; padding: 14px 10px 10px; border-radius: 16px; background: oklch(30% 0.03 30); text-align: center; }
+.clock b { display: block; font-size: clamp(2rem, 7vw, 3.2rem); line-height: 1; font-variant-numeric: tabular-nums; color: var(--amber); }
+.clock span { display: block; margin-top: 6px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: .08em; }
+.hero a.yawfc { color: var(--amber); font-weight: 700; }
+.connect ol { padding-left: 1.4rem; max-width: 48rem; }
+.connect li { margin-bottom: 8px; }
+.connect code { background: var(--wash); padding: 2px 8px; border-radius: 8px; font-weight: 700; }

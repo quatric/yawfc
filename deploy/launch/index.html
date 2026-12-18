@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-launch-at="2026-12-19T11:00:00-06:00">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="launch-gate" content="1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>YAWFC opens soon</title>
+<link rel="icon" href="/launch-logo.png" type="image/png">
+<style>
+  :root { --paper: #f3f5f9; --surface: #fbfcfe; --ink: #12141b; --muted: #4b5365; --line: #dde1ea; --blue: #035f83; }
+  @media (prefers-color-scheme: dark) { :root { --paper: #0b0c11; --surface: #15171f; --ink: #eceef4; --muted: #a3a9b8; --line: #272b37; --blue: #4cc8f0; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 40px 20px;
+    text-align: center; background: var(--paper); color: var(--ink); font: 1.0625rem/1.6 "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+  img { width: clamp(96px, 18vw, 150px); height: auto; }
+  h1 { font-size: clamp(2rem, 6vw, 3.6rem); line-height: 1.1; margin: 0; }
+  p { max-width: 56ch; margin: 0; color: var(--muted); }
+  .when { color: var(--ink); font-weight: 700; font-size: 1.2rem; }
+  .clock { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 10px 0; }
+  .clock > div { min-width: clamp(76px, 18vw, 120px); padding: 16px 10px 12px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
+  .clock b { display: block; font-size: clamp(2.2rem, 8vw, 3.8rem); line-height: 1; font-variant-numeric: tabular-nums; color: var(--blue); }
+  .clock span { display: block; margin-top: 8px; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; font-weight: 700; }
+</style>
+</head>
+<body>
+<img src="/launch-logo.png" alt="" width="150" height="150">
+<h1>YAWFC opens soon</h1>
+<p class="when"><time datetime="2026-12-19T11:00:00-06:00">Saturday, December 19 at 11:00 AM CST</time></p>
+<div class="clock" role="timer" aria-live="off">
+  <div><b data-u="d">--</b><span>days</span></div>
+  <div><b data-u="h">--</b><span>hours</span></div>
+  <div><b data-u="m">--</b><span>minutes</span></div>
+  <div><b data-u="s">--</b><span>seconds</span></div>
+</div>
+<p id="local"></p>
+<p>The Mario vs. Donkey Kong and Jam with the Band sites open at the same moment.</p>
+<ul><li>yawfc.com</li><li>mvdk.yawfc.com</li><li>jwtb.yawfc.com</li></ul>
+<noscript><p>Turn on JavaScript to watch the countdown, or come back at the time above.</p></noscript>
+<script>
+// Served by Caddy for yawfc.com, mvdk.yawfc.com and jwtb.yawfc.com until the launch time (deploy/launch/README.md). The server
+// drops the countdown at that instant by itself; this page counts down, then asks for the page again until the real one comes.
+(function () {
+  var at = Date.parse(document.documentElement.getAttribute('data-launch-at'));
+  var p = {}; ['d', 'h', 'm', 's'].forEach(function (u) { p[u] = document.querySelector('[data-u="' + u + '"]'); });
+  try {
+    document.getElementById('local').textContent = 'That is ' + new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(at)) + ' where you are.';
+  } catch (e) {}
+  function pad(n) { return n < 10 ? '0' + n : String(n); }
+  var timer, polling = false;
+  function poll() {
+    fetch(location.href, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      if (t.indexOf('name="launch-gate"') === -1) location.reload(); else setTimeout(poll, 1000);
+    }, function () { setTimeout(poll, 2000); });
+  }
+  function tick() {
+    var left = Math.max(0, at - Date.now()), s = Math.floor(left / 1000);
+    p.d.textContent = Math.floor(s / 86400); p.h.textContent = pad(Math.floor(s % 86400 / 3600));
+    p.m.textContent = pad(Math.floor(s % 3600 / 60)); p.s.textContent = pad(s % 60);
+    if (left === 0 && !polling) { polling = true; clearInterval(timer); poll(); }
+  }
+  tick(); timer = setInterval(tick, 250);
+})();
+</script>
+</body>
+</html>

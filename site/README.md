@@ -23,4 +23,7 @@ Fonts are not committed (FOT-Rodin NTLG Pro is licensed). Make the subsets from 
     pyftsubset ~/Library/Fonts.old/FOT-RodinNTLGPro-EB.otf --text=YAWFC --flavor=woff2 \
       --layout-features='kern,palt' --output-file=public/fonts/rodin-EB.woff2
 
-Deploy: copy `dist/` to `/var/www/yawfc` on the web server; Caddy serves it at yawfc.com behind basic auth.
+Deploy: copy `dist/` over `/var/www/yawfc` on the web server (do not delete what is there, the fonts live only on the server); Caddy
+serves it at yawfc.com. Until the launch time (11:00 AM CST on Saturday 19 December 2026) Caddy shows a countdown instead, for this
+site and for mvdk.yawfc.com and jwtb.yawfc.com: see `deploy/launch/README.md` and `docs/launch-and-backlinks.md`. The page has a countdown
+of its own too (`src/data/launch.js`, `public/launch.js`), which only matters where Caddy's gate is not in front of it.
