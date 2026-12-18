@@ -53,7 +53,7 @@ var (
 var faq = [][2]string{
 	{"Which songs are on this site?", "Every song the revived online service for Jam with the Band offers: the songs Nintendo made available for the game, and the songs players have uploaded since."},
 	{"Is this Nintendo's site?", "No. This is a fan-run site. The songs come from YAWFC (yawfc.com), a fan-run replacement for Nintendo Wi-Fi Connection, which Nintendo shut down on 20 May 2014. YAWFC revives this game's online song sharing."},
-	{"Which version of the game works?", "The European version of Jam with the Band for the Nintendo DS (also called Daigasso! Band Brothers DX in Japan) is supported. The American and Japanese versions are not served yet."},
+	{"Which version of the game works?", "The European and American versions of Jam with the Band for the Nintendo DS (also called Daigasso! Band Brothers DX in Japan) are supported. The Japanese version has not been confirmed yet."},
 	{"How do I get a song into my game?", "Connect your game to YAWFC, then open the game's online song list and download it from there. The game lists the same songs as this site."},
 	{"Can I upload my own song?", "Yes. Songs you upload from the game appear here after the game sends them, with the name and creator you gave them."},
 }
