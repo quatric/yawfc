@@ -43,7 +43,7 @@ export const games = [
   { name: 'Fishing Resort', platform: 'Wii', server: 'yawfc', status: 'unconfirmed', note: 'Bonus fish', regions: ['Japan', 'USA'], ids: ['SFV', 'S22'] },
   { name: 'Guinness World Records: The Video Game', platform: 'DS', server: 'yawfc', status: 'working', note: 'Online record boards', regions: ['Europe', 'USA'], ids: ['CGN'] },
   { name: 'Guinness World Records: The Video Game', platform: 'Wii', server: 'yawfc', status: 'working', note: 'Online record boards', regions: ['Europe', 'USA'], ids: ['RG5'] },
-  { name: 'Jam with the Band', platform: 'DS', server: 'yawfc', status: 'working', note: 'Needs a melonDS cheat: European 0215B6C8 E1A00000, Japanese Rev 0 0214ABAC E1A00000, Japanese Rev 1 0214AC2C E1A00000', regions: ['Europe', 'Japan'], ids: ['UXB', 'AXB'] },
+  { name: 'Jam with the Band', platform: 'DS', server: 'yawfc', status: 'working', note: 'Needs a cheat code: European 0215B6C8 E1A00000, Japanese Rev 0 0214ABAC E1A00000, Japanese Rev 1 0214AC2C E1A00000', regions: ['Europe', 'Japan'], ids: ['UXB', 'AXB'] },
   { name: 'Mario vs. Donkey Kong: March of the Minis', platform: 'DS', server: 'yawfc', status: 'working', note: 'Level sharing', regions: ['Europe', 'Japan', 'USA'], ids: ['AMQ'] },
   { name: 'Mario vs. Donkey Kong: Mini-Land Mayhem!', platform: 'DS', server: 'yawfc', status: 'working', note: 'Level sharing', regions: ['Europe', 'Japan', 'USA'], ids: ['V9A', 'V2G'] },
   { name: 'Mario vs. Donkey Kong: Minis March Again!', platform: 'DSiWare', server: 'yawfc', status: 'working', note: 'Level sharing', regions: ['Europe', 'USA'], ids: ['KDM'] },
