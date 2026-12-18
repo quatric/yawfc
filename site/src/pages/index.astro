@@ -4,6 +4,7 @@ import '../styles/site.css';
 import { games as ourGames, servers, serverLinks, statusLabel, regionNames, platformGroups, platformGroupOf } from '../data/games.js';
 import { wiimmfiGames } from '../data/wiimmfi-games.js';
 import { oursTdb } from '../data/gametdb-ids.js';
+import { hostedSite, pageByName } from '../data/hosted-games.js';
 import { launchAt, launchLabel } from '../data/launch.js';
 
 const site = 'https://yawfc.com/';
@@ -14,7 +15,6 @@ const dns = '95.217.72.119';
 const discord = 'https://discord.gg/GDsUqK498S';
 const games = [...ourGames, ...wiimmfiGames].sort((a, b) => a.name.localeCompare(b.name) || a.platform.localeCompare(b.platform));
 // games YAWFC hosts itself (not routed to another revival), each listed once; the two with their own sites link to them
-const ownSites = { 'Mario vs. Donkey Kong': 'https://mvdk.yawfc.com/', 'Jam with the Band': 'https://jwtb.yawfc.com/' };
 // a game that does not work yet is not in the list; Mario Kart Wii stays on Wiimmfi, with YAWFC adding to it
 const hostedNotes = {
   'Animal Crossing: Wild World': 'In-game letters',
@@ -22,9 +22,8 @@ const hostedNotes = {
   'Mario Kart Wii': 'Special Ghosts, added on top of Wiimmfi',
 };
 const hosted = [...new Set([...ourGames.filter((g) => g.server === 'yawfc' && g.status !== 'broken').map((g) => g.name), 'Mario Kart Wii'])].sort((a, b) => a.localeCompare(b));
-const hostedSite = (name) => Object.entries(ownSites).find(([k]) => name === k || name.startsWith(`${k}:`))?.[1];
 // a game's GameTDB pages by region ('Wii/R7EE8P'); the title links to one, picked in the browser by region filter or locale
-const tdbOf = (g) => g.tdb ?? oursTdb[g.name];
+const tdbOf = (g) => g.tdb ?? oursTdb[`${g.platform}|${g.name}`];
 const tdbOrder = ['USA', 'Europe', 'Japan', 'Korea'];
 const tdbHref = (t) => `https://www.gametdb.com/${t[tdbOrder.find((r) => t[r])]}`;
 const countBy = (pick, value) => games.filter((g) => pick(g) === value).length;
@@ -173,7 +172,7 @@ const jsonld = {
       <h3><i class="fa-solid fa-gamepad" aria-hidden="true"></i>Games YAWFC hosts itself</h3>
       <p>These games are not routed to another revival: with the DNS above, YAWFC runs them. Games routed to another revival are in the compatibility list below.</p>
       <ul>
-        {hosted.map((n) => <li>{hostedSite(n) ? <a href={hostedSite(n)}>{n}</a> : n}{hostedNotes[n] && <span class="hosted-note"> ({hostedNotes[n]})</span>}</li>)}
+        {hosted.map((n) => <li>{pageByName[n] ? <a href={pageByName[n]}>{n}</a> : n}{hostedSite(n) && <span class="hosted-note"> (<a href={hostedSite(n)} rel="noopener">{hostedSite(n).replace('https://', '').replace(/\/$/, '')}</a>)</span>}{hostedNotes[n] && <span class="hosted-note"> ({hostedNotes[n]})</span>}</li>)}
       </ul>
     </div>
     <div class="later">

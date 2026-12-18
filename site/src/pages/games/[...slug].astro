@@ -1,0 +1,260 @@
+---
+import Header from '../../components/Header.astro';
+import '../../styles/site.css';
+import { launchAt } from '../../data/launch.js';
+import { statusLabel } from '../../data/games.js';
+import { oursTdb } from '../../data/gametdb-ids.js';
+import { hostedGames, slugOf, pageOf, ownSites, hostedSite, platformLabel, consoleOf } from '../../data/hosted-games.js';
+
+// /games/ lists the games YAWFC hosts; /games/<slug>/ has one page for each
+export function getStaticPaths() {
+  return [{ params: { slug: undefined } }, ...hostedGames.map((g) => ({ params: { slug: slugOf(g) }, props: { g } }))];
+}
+
+const { slug } = Astro.params;
+const g = Astro.props.g;
+const site = 'https://yawfc.com/';
+const dns = '95.217.72.119';
+const url = g ? `${site}games/${slugOf(g)}/` : `${site}games/`;
+const console_ = g ? consoleOf(g) : null;
+const where = g ? platformLabel[g.platform] ?? g.platform : '';
+const own = g ? hostedSite(g.name) : null;
+const tdb = g ? oursTdb[`${g.platform}|${g.name}`] ?? {} : {};
+const sameName = g ? hostedGames.filter((o) => o.name === g.name && o !== g) : [];
+const note = g?.note ? (g.note.endsWith('.') ? g.note : `${g.note}.`) : '';
+const statusText = g
+  ? {
+      working: `Working: YAWFC runs the online service for ${g.name} and it works.`,
+      partial: `Partly working: ${g.name} connects to YAWFC, but not everything works yet.`,
+      unconfirmed: `Unconfirmed: YAWFC runs the online service for ${g.name}, but it has not been confirmed to work yet.`,
+    }[g.status]
+  : '';
+
+const title = g ? `${g.name} online on ${g.platform === 'WiiWare' || g.platform === 'Wii' ? 'Wii' : g.platform === 'DSiWare' ? 'DSi' : g.platform}: how to play it again | YAWFC` : 'Games YAWFC hosts: Wii, DS and 3DS online again | YAWFC';
+const description = g
+  ? `Play ${g.name} online again on ${where}. YAWFC hosts its Nintendo Wi-Fi Connection service: set your DNS to ${dns} and start the game.${note ? ' ' + note : ''}`
+  : `The ${hostedGames.length} Wii, DS and 3DS games that YAWFC hosts itself, with the steps to connect each one. Set your DNS to ${dns}.`;
+
+const steps = {
+  wii: [
+    'Open Wii Options, then Wii Settings, Internet, Connection Settings, pick your connection and choose Change Settings.',
+    `Set Auto-obtain DNS to No, then enter ${dns} as the primary DNS and 1.1.1.1 as the secondary DNS.`,
+    'Save, run the connection test and start the game.',
+  ],
+  ds: [
+    "Open the game's Wi-Fi settings (or Nintendo Wi-Fi Connection settings), pick a connection and choose Advanced Setup.",
+    `Set Auto-obtain DNS to No, then enter ${dns} as the primary DNS and 1.1.1.1 as the secondary DNS.`,
+    'Save, run the connection test and start the game.',
+  ],
+  '3ds': [
+    'Open System Settings, then Internet Settings, Connection Settings, pick your connection and choose Change Settings.',
+    `Turn off Auto-obtain DNS, then enter ${dns} as the primary DNS and 1.1.1.1 as the secondary DNS.`,
+    'Save, run the connection test and start the game.',
+  ],
+};
+
+const faq = g
+  ? [
+      [`Can I still play ${g.name} online?`, `${statusText} ${g.name} is hosted by YAWFC itself, so no other revival is needed.`],
+      [`How do I connect ${g.name} to YAWFC?`, `Set the primary DNS of your ${console_ === 'wii' ? 'Wii' : console_ === '3ds' ? '3DS' : 'DS or DSi'} connection to ${dns} and the secondary DNS to 1.1.1.1, then run the connection test and start the game.`],
+      ...(note ? [[`What should I know about ${g.name} on YAWFC?`, note]] : []),
+    ]
+  : [];
+const jsonld = g
+  ? {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'VideoGame', name: g.name, url, gamePlatform: where, description,
+          isPartOf: { '@type': 'WebSite', name: 'YAWFC', url: site },
+          sameAs: Object.values(tdb).map((v) => `https://www.gametdb.com/${v}`),
+        },
+        { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'YAWFC', item: site }, { '@type': 'ListItem', position: 2, name: 'Games', item: `${site}games/` }, { '@type': 'ListItem', position: 3, name: g.name, item: url }] },
+        { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+      ],
+    }
+  : {
+      '@context': 'https://schema.org',
+      '@graph': [
+        { '@type': 'CollectionPage', name: 'Games YAWFC hosts', url, description, isPartOf: { '@type': 'WebSite', name: 'YAWFC', url: site } },
+        { '@type': 'ItemList', itemListElement: hostedGames.map((h, i) => ({ '@type': 'ListItem', position: i + 1, name: h.name, url: `${site.slice(0, -1)}${pageOf(h)}` })) },
+        { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'YAWFC', item: site }, { '@type': 'ListItem', position: 2, name: 'Games', item: url }] },
+      ],
+    };
+
+// the hub groups the games by platform, in this order
+const groups = ['Wii', 'WiiWare', 'DS', 'DSiWare', '3DS'].map((p) => [p, hostedGames.filter((h) => h.platform === p)]).filter(([, list]) => list.length);
+---
+<!doctype html>
+<html lang="en" data-launch-at={launchAt}>
+<head>
+<meta charset="utf-8">
+<script is:inline src="/launch.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content={description}>
+<meta name="keywords" content={g ? `${g.name} online, ${g.name} Wi-Fi Connection, ${g.name} ${g.platform} server, ${g.name} revival, YAWFC` : 'YAWFC games, Wii online games, DS online games, Nintendo Wi-Fi Connection revival'}>
+<link rel="canonical" href={url}>
+<meta name="robots" content="index, follow, max-snippet:-1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f5f9" id="theme-color">
+<script is:inline>
+  // Runs before first paint so the page never flashes the wrong theme.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('yawfc-theme'); } catch (e) {}
+    if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+  })();
+</script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/rodin-DB.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/rodin-B.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="YAWFC">
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<meta property="og:url" content={url}>
+<meta property="og:image" content={`${site}logo.png`}>
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content={title}>
+<meta name="twitter:description" content={description}>
+<meta name="twitter:image" content={`${site}logo.png`}>
+<script type="application/ld+json" set:html={JSON.stringify(jsonld)} />
+</head>
+<body>
+<Header />
+
+<main id="main">
+  {g ? (
+    <>
+      <section class="lookup wrap c-blue">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">YAWFC</a> / <a href="/games/">Games</a> / <span>{g.name}</span></nav>
+        <h1>{g.name}</h1>
+        <p class="intro">Play {g.name} online again on {where}. YAWFC hosts its Nintendo Wi-Fi Connection service itself, so you only need to change your DNS.</p>
+        <dl class="facts">
+          <dt>Platform</dt><dd>{where}</dd>
+          <dt>Regions</dt><dd>{g.regions.join(', ')}</dd>
+          <dt>Status</dt><dd>{statusLabel[g.status]}</dd>
+          <dt>Service</dt><dd>Hosted by YAWFC</dd>
+        </dl>
+        <p>{statusText}</p>
+        {note && <p><strong>Good to know:</strong> {note}</p>}
+        {own && <p><a class="btn btn-blue" href={own} rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>{own.replace('https://', '').replace(/\/$/, '')}</a></p>}
+      </section>
+
+      <section id="connect" class="sec wrap c-green">
+        <h2>Connect {g.name} to YAWFC</h2>
+        <div class="dns-grid">
+          <div class="dns dns-primary">
+            <span class="dns-label">Primary DNS</span>
+            <code class="dns-ip">{dns}</code>
+            <button class="copy" type="button" data-copy={dns}><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+          </div>
+          <div class="dns">
+            <span class="dns-label">Secondary DNS</span>
+            <code class="dns-ip">1.1.1.1</code>
+            <button class="copy" type="button" data-copy="1.1.1.1"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+          </div>
+        </div>
+        <ol class="steps">
+          {steps[console_].map((s) => <li>{s}</li>)}
+        </ol>
+        {console_ === 'wii' && <p class="usb-loader">Using a USB Loader? Make sure the "Private Server" setting is set to NoSSL.</p>}
+        {console_ === 'ds' && <p class="usb-loader">DS games only support WEP or no Wi-Fi security. A Wii with a wired adapter can help: try <a href="https://github.com/quatric/DS-WiFi-Assistant/releases/latest/" rel="noopener">DS WiFi Assistant</a>.</p>}
+        <p>The same DNS works for every game. The full guide, with the other games YAWFC hosts and the ones it routes to other revivals, is on <a href="/#connect">yawfc.com</a>.</p>
+      </section>
+
+      <section class="sec wrap c-orange">
+        <h2>More about {g.name}</h2>
+        <div class="two">
+          {Object.keys(tdb).length > 0 && (
+            <article class="panel">
+              <h3><i class="fa-solid fa-circle-info" aria-hidden="true"></i>On GameTDB</h3>
+              <ul>
+                {Object.entries(tdb).map(([region, id]) => <li><a href={`https://www.gametdb.com/${id}`} rel="noopener">{region} version</a></li>)}
+              </ul>
+            </article>
+          )}
+          <article class="panel">
+            <h3><i class="fa-solid fa-gamepad" aria-hidden="true"></i>Other games YAWFC hosts</h3>
+            <ul>
+              {sameName.map((o) => <li><a href={pageOf(o)}>{g.name} on {platformLabel[o.platform] ?? o.platform}</a></li>)}
+              <li><a href="/games/">All {hostedGames.length} hosted games</a></li>
+              <li><a href="/#compatibility">The full compatibility list</a></li>
+              <li><a href="/error/">Error code lookup</a></li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="sec wrap c-blue">
+        <h2>Questions</h2>
+        {faq.map(([q, a]) => <article class="card"><h4>{q}</h4><p>{a}</p></article>)}
+      </section>
+    </>
+  ) : (
+    <>
+      <section class="lookup wrap c-blue">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">YAWFC</a> / <span>Games</span></nav>
+        <h1>Games YAWFC hosts</h1>
+        <p class="intro">These {hostedGames.length} Wii, DS and 3DS games run on YAWFC itself, not on another revival. Set your DNS to <code>{dns}</code> (secondary <code>1.1.1.1</code>) and open the game; each page has the steps for its console.</p>
+      </section>
+      {groups.map(([platform, list]) => (
+        <section class="sec wrap c-green">
+          <h2>{platformLabel[platform] ?? platform}</h2>
+          <ul class="gamelist">
+            {list.map((h) => (
+              <li>
+                <a href={pageOf(h)}>{h.name}</a>
+                <small>{statusLabel[h.status]}{h.note ? `: ${h.note}` : ''}</small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <section class="sec wrap c-orange">
+        <h2>Looking for another game?</h2>
+        <p class="intro">Games that run on another revival, like Wiimmfi or WiiLink WFC, are in the <a href="/#compatibility">compatibility list</a>, with a link to each one's GameTDB page.</p>
+      </section>
+    </>
+  )}
+</main>
+
+<footer class="foot">
+  <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <p>&copy; 2026 YAWFC</p>
+  <p>YAWFC is brought to you by <a href="https://quatricsoftware.com/">quatric</a></p>
+</footer>
+
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    var toggle = document.getElementById('theme-toggle');
+    var meta = document.getElementById('theme-color');
+    function sync() {
+      var dark = root.dataset.theme === 'dark';
+      toggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+      meta.content = dark ? '#0b0c11' : '#f3f5f9';
+    }
+    sync();
+    toggle.addEventListener('click', function () {
+      if (root.dataset.theme === 'dark') delete root.dataset.theme; else root.dataset.theme = 'dark';
+      try { localStorage.setItem('yawfc-theme', root.dataset.theme === 'dark' ? 'dark' : 'light'); } catch (e) {}
+      sync();
+    });
+    document.querySelectorAll('[data-copy]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var label = b.querySelector('span');
+        navigator.clipboard.writeText(b.dataset.copy).then(function () {
+          label.textContent = 'Copied';
+          setTimeout(function () { label.textContent = 'Copy'; }, 1600);
+        }, function () { label.textContent = 'Press and hold to copy'; });
+      });
+    });
+  })();
+</script>
+</body>
+</html>
