@@ -27,7 +27,6 @@ export const serverLinks = {
   gocentral: 'https://rbenhanced.rocks/',
   diyfi: 'https://diy-fi.net/',
   sudomemo: 'https://sudomemo.net/',
-  sudomemo: 'https://sudomemo.net/',
   altwfc: 'https://github.com/barronwaffles/dwc_network_server_emulator',
   wiilink: 'https://wfc.wiilink24.com/',
   pokewii: 'https://rescue.pokewii.net/',
