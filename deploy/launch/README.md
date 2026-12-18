@@ -5,7 +5,8 @@ yawfc.com, mvdk.yawfc.com and jwtb.yawfc.com open together at 11:00 AM on Saturd
 (a countdown). At that instant Caddy stops matching and the real sites show, with no deploy and no reload: the gate is the time
 comparison in the `(prelaunch)` snippet, which reads Caddy's clock for each request.
 
-Put this folder at `/var/www/launch` on the web server (`index.html` and `launch-logo.png`) and add the snippet to the Caddyfile:
+Put this folder at `/var/www/launch` on the web server (`index.html` and `launch-logo.png`), copy the FOT-Rodin subsets there as
+`/var/www/launch/fonts/` (`cp -a /var/www/yawfc/fonts /var/www/launch/fonts`; they are licensed, so not in the repository) and add the snippet to the Caddyfile:
 
 ```caddyfile
 (prelaunch) {
