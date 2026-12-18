@@ -172,7 +172,6 @@ const jsonld = {
       </ul>
     </div>
     <div class="later">
-      <p><br />If there is demand, we might run our own secondary DNS, so you could swap Wiimmfi connections for WiiLink WFC just by changing it. For DS games that don't support modern Wi-Fi security, we are considering an easy app to set up connections.</p>
       <p>You can also play on Dolphin, melonDS, Delta or another emulator.</p>
     </div>
   </section>
@@ -242,7 +241,7 @@ const jsonld = {
               <td>{g.platform}</td>
               <td>{g.regions.join(', ')}</td>
               <td>{g.server === 'yawfc'
-                ? <a class="server server-link hosted" href="#connect" title="Set your DNS to connect to YAWFC">{servers[g.server]}<i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
+                ? <a class="server server-link hosted" href="#connect" title="Set your DNS to connect to YAWFC">{servers[g.server]}<i class="fa-solid fa-arrow-up" aria-hidden="true"></i></a>
                 : serverLinks[g.server]
                 ? <a class="server server-link" href={serverLinks[g.server]} rel="noopener">{servers[g.server]}<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
                 : <span class="server">{servers[g.server]}</span>}</td>
