@@ -133,6 +133,7 @@ img { max-width: 100%; height: auto; }
 .sec h2::after { content: ""; display: block; width: 56px; height: 6px; border-radius: 3px; background: var(--c); margin-top: 14px; }
 .intro { max-width: 60ch; color: var(--muted); font-size: 1.125rem; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: clamp(24px, 3vw, 36px); }
 .panel h3 { font-size: 1.45rem; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; }
 .panel h3 i { color: var(--c-ink); }
@@ -148,7 +149,9 @@ img { max-width: 100%; height: auto; }
 .dns-primary { background: linear-gradient(135deg, #12141b 0%, #1c1830 60%, #2b1535 100%); color: #eceef4; border-color: transparent; box-shadow: 0 20px 40px -24px rgb(106 30 116 / .7); }
 .dns-label { grid-column: 1 / -1; font-size: 0.95rem; color: var(--muted); }
 .dns-primary .dns-label { color: #a3a9b8; }
-.dns-ip { font-family: var(--font); font-weight: 700; font-variant-numeric: tabular-nums; font-size: clamp(2rem, 4.4vw, 3.2rem); line-height: 1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+/* The address is sized from the box it sits in (minus the Copy button), so all of it shows at any width */
+.dns { container-type: inline-size; }
+.dns-ip { font-family: var(--font); font-weight: 700; font-variant-numeric: tabular-nums; font-size: clamp(1.2rem, calc((100cqi - 8rem) / 7.6), 3.2rem); line-height: 1; letter-spacing: -0.01em; white-space: nowrap; min-width: 0; }
 .copy {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer;
   font: 700 0.95rem var(--font); background: transparent; color: inherit; border: 2px solid currentColor; transition: transform .2s var(--ease);
@@ -210,6 +213,9 @@ img { max-width: 100%; height: auto; }
 .games tbody tr:last-child td { border-bottom: 0; }
 .games tbody tr:hover { background: color-mix(in srgb, var(--paper) 60%, var(--surface)); }
 .game-name { display: block; font-weight: 700; }
+.hosted-note { color: var(--muted); }
+.game-info { margin-left: 8px; font-size: 0.85em; color: var(--blue); text-decoration: none; }
+.game-info:hover { opacity: .75; }
 .game-note { display: block; font-size: 0.9rem; color: var(--muted); }
 .server-link { text-decoration: none; transition: background-color .2s var(--ease); }
 .server-link:hover { background: color-mix(in srgb, var(--blue) 28%, transparent); }
@@ -239,7 +245,7 @@ img { max-width: 100%; height: auto; }
   .hero-logo { grid-row: 1; width: 160px; justify-self: center; }
   .tagline, .lede { margin-inline: auto; }
   .actions { justify-content: center; }
-  .two, .dns-grid { grid-template-columns: 1fr; }
+  .two, .three, .dns-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   .top-inner { flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; }
@@ -364,6 +370,7 @@ details summary { cursor: pointer; font-weight: 700; min-height: 44px; display: 
 .launch ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; font-weight: 700; }
 .steps { margin: 0 0 20px; padding-left: 1.4rem; max-width: 70ch; }
 .steps li { margin-bottom: 8px; }
+.usb-loader { max-width: 70ch; margin: 0 0 24px; font-weight: 700; }
 .connect-games { margin-top: 24px; }
 .connect-games ul { columns: 2 22rem; padding-left: 1.2rem; margin: 8px 0 0; }
 .server-link.hosted i { font-size: 0.8em; }

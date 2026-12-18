@@ -1,4 +1,5 @@
 ---
+import Header from '../components/Header.astro';
 import '../styles/site.css';
 import { games as ourGames, servers, serverLinks, statusLabel, regionNames, platformGroups, platformGroupOf } from '../data/games.js';
 import { wiimmfiGames } from '../data/wiimmfi-games.js';
@@ -13,7 +14,13 @@ const discord = 'https://discord.gg/GDsUqK498S';
 const games = [...ourGames, ...wiimmfiGames].sort((a, b) => a.name.localeCompare(b.name) || a.platform.localeCompare(b.platform));
 // games YAWFC hosts itself (not routed to another revival), each listed once; the two with their own sites link to them
 const ownSites = { 'Mario vs. Donkey Kong': 'https://mvdk.yawfc.com/', 'Jam with the Band': 'https://jwtb.yawfc.com/' };
-const hosted = [...new Set(ourGames.filter((g) => g.server === 'yawfc').map((g) => g.name))].sort((a, b) => a.localeCompare(b));
+// a game that does not work yet is not in the list; Mario Kart Wii stays on Wiimmfi, with YAWFC adding to it
+const hostedNotes = {
+  'Animal Crossing: Wild World': 'In-game letters',
+  'Mario Kart Channel': 'Standalone channel',
+  'Mario Kart Wii': 'Special Ghosts, added on top of Wiimmfi',
+};
+const hosted = [...new Set([...ourGames.filter((g) => g.server === 'yawfc' && g.status !== 'broken').map((g) => g.name), 'Mario Kart Wii'])].sort((a, b) => a.localeCompare(b));
 const hostedSite = (name) => Object.entries(ownSites).find(([k]) => name === k || name.startsWith(`${k}:`))?.[1];
 const countBy = (pick, value) => games.filter((g) => pick(g) === value).length;
 const counts = { all: games.length };
@@ -104,25 +111,7 @@ const jsonld = {
     <li>yawfc.com</li><li>mvdk.yawfc.com</li><li>jwtb.yawfc.com</li>
   </ul>
 </section>
-<a class="skip" href="#main">Skip to content</a>
-<header class="top">
-  <div class="top-inner wrap">
-    <a class="brand" href="#main"><img src="/logo.png" alt="" width="36" height="36">YAWFC</a>
-    <nav aria-label="Sections">
-      <a href="#why">Why YAWFC?</a>
-      <a href="#connect">Connect</a>
-      <a href="#featured">Featured</a>
-      <a href="#compatibility">Compatibility</a>
-      <a href="/error/">Error codes</a>
-    </nav>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode">
-      <i class="fa-solid fa-moon to-dark" aria-hidden="true"></i>
-      <i class="fa-solid fa-sun to-light" aria-hidden="true"></i>
-      <span class="toggle-label"><span class="to-dark">Dark</span><span class="to-light">Light</span></span>
-    </button>
-  </div>
-  <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-</header>
+<Header />
 
 <main id="main">
   <section class="hero wrap">
@@ -169,19 +158,21 @@ const jsonld = {
       </div>
     </div>
     <ol class="steps">
-      <li>On a Wii: open Wii Options, then Wii Settings, Internet, Connection Settings, pick your connection and choose Change Settings. On a DS or DSi: open the game's Wi-Fi settings (or Nintendo Wi-Fi Connection settings), pick a connection and choose Advanced Setup.</li>
+      <li><strong>On a Wii:</strong> open Wii Options, then Wii Settings, Internet, Connection Settings, pick your connection and choose Change Settings.<br><strong>On a DS or DSi:</strong> open the game's Wi-Fi settings (or Nintendo Wi-Fi Connection settings), pick a connection and choose Advanced Setup.</li>
       <li>Set <strong>Auto-obtain DNS</strong> to No, then enter <code>{dns}</code> as the primary DNS and <code>1.1.1.1</code> as the secondary DNS.</li>
       <li>Save, run the connection test and start your game. YAWFC works out where each game should go.</li>
     </ol>
+    <p class="usb-loader">Using a USB Loader on a Wii? Make sure the "Private Server" setting is set to NoSSL.</p>
+    <p class="usb-loader">DS games only support WEP or no Wi-Fi security, which is why a Wii comes in handy. Do you have a Wii with a wired adapter? Try <a href="https://github.com/quatric/DS-WiFi-Assistant/releases/latest/" rel="noopener">DS WiFi Assistant</a> to connect your DS online.</p>
     <div class="panel connect-games">
       <h3><i class="fa-solid fa-gamepad" aria-hidden="true"></i>Games YAWFC hosts itself</h3>
       <p>These games are not routed to another revival: with the DNS above, YAWFC runs them. Games routed to another revival are in the compatibility list below.</p>
       <ul>
-        {hosted.map((n) => <li>{hostedSite(n) ? <a href={hostedSite(n)}>{n}</a> : n}</li>)}
+        {hosted.map((n) => <li>{hostedSite(n) ? <a href={hostedSite(n)}>{n}</a> : n}{hostedNotes[n] && <span class="hosted-note"> ({hostedNotes[n]})</span>}</li>)}
       </ul>
     </div>
     <div class="later">
-      <p>If there is demand, we might run our own secondary DNS, so you could swap Wiimmfi connections for WiiLink WFC just by changing it. For DS games that don't support modern Wi-Fi security, we are considering an easy app to set up connections.</p>
+      <p><br />If there is demand, we might run our own secondary DNS, so you could swap Wiimmfi connections for WiiLink WFC just by changing it. For DS games that don't support modern Wi-Fi security, we are considering an easy app to set up connections.</p>
       <p>You can also play on Dolphin, melonDS, Delta or another emulator.</p>
     </div>
   </section>
@@ -210,8 +201,7 @@ const jsonld = {
 
   <section id="compatibility" class="sec wrap c-blue">
     <h2>Compatibility</h2>
-    <p class="intro">Every game YAWFC knows about and where your console goes when you play it. For games that run on another service, the status is the one that service reports. Game names and regions are the ones GameTDB uses.</p>
-    <p class="intro"><strong>Playing Battalion Wars?</strong> We recommend using YAWFC for it. More about the game at <a href="https://battalionwars.online/" rel="noopener">battalionwars.online</a>.</p>
+    <p class="intro">Every game YAWFC knows about and where your console goes when you play it. For games that run on another service, the status is the one that service reports.</p>
     <div class="filters">
       {filterGroups.map((f) => (
         <div class="filter-row">
@@ -248,7 +238,7 @@ const jsonld = {
         <tbody>
           {games.map((g) => (
             <tr data-status={g.status} data-platform={platformGroupOf(g.platform)} data-regions={`|${g.regions.join('|')}|`} data-server={serverGroup(g)} data-search={`${g.name} ${g.note ?? ''} ${g.platform} ${g.regions.join(' ')} ${servers[g.server]}`.toLowerCase()}>
-              <td><span class="game-name">{g.name}</span>{g.note && <span class="game-note">{g.note}</span>}</td>
+              <td><span class="game-name">{g.name}{g.link && <a class="game-info" href={g.link} rel="noopener" title={`More about ${g.name}`} aria-label={`More about ${g.name}`}><i class="fa-solid fa-circle-info" aria-hidden="true"></i></a>}</span>{g.note && <span class="game-note">{g.note}</span>}</td>
               <td>{g.platform}</td>
               <td>{g.regions.join(', ')}</td>
               <td>{g.server === 'yawfc'

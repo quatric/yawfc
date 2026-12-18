@@ -24,7 +24,7 @@ const newsForecast = {
   2: 'The catch-all of the channel\'s WiiConnect24 error mapper: a WiiConnect24 error that no other rule recognised.',
   3: 'A WiiConnect24 virtual-file read, open, close or unmount failed.',
   5: 'The download task could not be read back: NWC24GetDlTask() returned -13, the stored task URL did not match the expected one, or mounting the virtual file failed.',
-  6: 'The error screen was reached with no server message and no identifiable cause.',
+  6: 'The error screen was reached with no server message and no identifiable cause. In practice this often means "Invalid data", or that your Wii\'s date and time are incorrect.',
   99: 'The downloaded data was truncated or corrupt: LZ decompression never finished.',
 };
 

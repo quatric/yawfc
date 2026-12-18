@@ -1,4 +1,5 @@
 ---
+import Header from '../../components/Header.astro';
 import '../../styles/site.css';
 import { readFileSync } from 'node:fs';
 import { launchAt } from '../../data/launch.js';
@@ -29,7 +30,7 @@ const examples = ['20110', '51330', '237892', 'NEWS000006', '252301', '262000'];
 const faq = code
   ? [[`What does error code ${code} mean?`, brief], [`How do I fix error ${code}?`, `Check the details below. ${brief} If it persists, ask in the YAWFC Discord.`]]
   : [['What do Wii and DS error codes mean?', 'Each code names where a connection or download failed. This tool explains codes from Wiimmfi\'s error list, the games\' own tables and the Everybody Votes, Check Mii Out, News, Forecast and Nintendo channels.'],
-     ['Why does the News or Forecast Channel show NEWS000006 or FORE000006?', 'The channel prints its name and a six-digit number. 000006 means the error screen was reached with no server message and no identifiable cause.'],
+     ['Why does the News or Forecast Channel show NEWS000006 or FORE000006?', 'The channel prints its name and a six-digit number. 000006 means the error screen was reached with no server message and no identifiable cause. In practice this often means "Invalid data", or that your Wii\'s date and time are incorrect.'],
      ['What is error 20110?', 'Nintendo Wi-Fi Connection service has ended for the game, or the game was not patched for Wiimmfi.']];
 const jsonld = {
   '@context': 'https://schema.org',
@@ -81,22 +82,7 @@ const jsonld = {
 <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="top">
-  <div class="top-inner wrap">
-    <a class="brand" href="/"><img src="/logo.png" alt="" width="36" height="36">YAWFC</a>
-    <nav aria-label="Sections">
-      <a href="/">Home</a>
-      <a href="#sources">Sources</a>
-    </nav>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode">
-      <i class="fa-solid fa-moon to-dark" aria-hidden="true"></i>
-      <i class="fa-solid fa-sun to-light" aria-hidden="true"></i>
-      <span class="toggle-label"><span class="to-dark">Dark</span><span class="to-light">Light</span></span>
-    </button>
-  </div>
-  <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-</header>
+<Header />
 
 <main id="main">
   <section class="lookup wrap c-blue">
@@ -136,15 +122,19 @@ const jsonld = {
 
   <section id="sources" class="sec wrap c-orange">
     <h2>Where the answers come from</h2>
-    <div class="two">
+    <p class="intro">The answers come from three places: Wiimmfi, DIY-Fi and our own reverse-engineering notes.</p>
+    <div class="three">
       <article class="panel">
-        <h3><i class="fa-solid fa-list-tree" aria-hidden="true"></i>Wiimmfi's error list</h3>
-        <p>Every code from 1 to 400,000 that <a href="https://wiimmfi.de/error" rel="noopener">Wiimmfi</a> lists: what class of error it is, which group it belongs to, and what to do about it. About a third of all codes have an entry.</p>
-        <p>The lookup also reads a table of exact descriptions and a decoder for five-digit codes, which cover the authentication, network connection, save data and GameSpy families.</p>
+        <h3><i class="fa-solid fa-list-tree" aria-hidden="true"></i>Wiimmfi</h3>
+        <p>Every code from 1 to 400,000 that <a href="https://wiimmfi.de/error" rel="noopener">Wiimmfi's error list</a> covers: what class of error it is, which group it belongs to, and what to do about it. About a third of all codes have an entry.</p>
       </article>
       <article class="panel">
-        <h3><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i>The channels</h3>
-        <p>Channels build their own codes, and the reverse-engineering notes for each one list exactly which numbers it can show and why:</p>
+        <h3><i class="fa-solid fa-circle-info" aria-hidden="true"></i>DIY-Fi</h3>
+        <p>Exact descriptions and a decoder for five-digit codes from <a href="https://diy-fi.net/" rel="noopener">DIY-Fi</a>, covering the authentication, network connection, save data and GameSpy families, plus its advice for fixing them.</p>
+      </article>
+      <article class="panel">
+        <h3><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i>Our reverse-engineering notes</h3>
+        <p>Channels build their own codes. Our notes for each one list exactly which numbers it can show and why:</p>
         <ul class="chan">
           {Object.values(channels).map((c) => <li><a href={c.url} rel="noopener">{c.name}</a>{c.build && <span> ({c.build})</span>}</li>)}
         </ul>
