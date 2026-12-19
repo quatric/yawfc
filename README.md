@@ -18,7 +18,7 @@ Currently this covers the online modes of:
 | Guinness World Records: The Video Game | DS, Wii | Online record boards over Sake | ✅ Tested, working (DS and Wii) |
 | Jam with the Band (EU) | DS | Song sharing, search and rating (plain-HTTP Sake, a patch is needed) | ✅ Tested, working |
 | Mario vs. Donkey Kong: March of the Minis | DS | Level sharing | ✅ Tested, working |
-| Mario vs. Donkey Kong: Mini-Land Mayhem! | DS | Level sharing | ✅ Tested, working |
+| Mario vs. Donkey Kong: Mini-Land Mayhem! | DS | Level sharing (needs a WfcPatcher or WfcReplay patch) | ✅ Tested, working |
 | Mario vs. Donkey Kong: Minis March Again! | DSiWare | Level sharing | ✅ Tested, working |
 | Metal Torrent | DSiWare | Online ranking, replays | ✅ Tested, working |
 | MotoHeroz | WiiWare | Online events, leaderboards and ghosts | ✅ Tested, working (only the tracks listed in `moto/events.go` are used for events; the others freeze the game) |
