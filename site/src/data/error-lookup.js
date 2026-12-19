@@ -23,12 +23,13 @@ export function lookupCode(db, text) {
   if (!p) return null;
   const { n, digits } = p;
 
-  // Five-digit codes come in families ("513--"), so a short entry is read as the start of one, and a
-  // zero-padded six-digit one ("051330") as the five-digit code it is.
-  const family = digits.length < 5 ? digits : n < 100000 ? String(n).padStart(5, '0') : null;
+  // Leading zeros do not change a code, so everything below works on the number: "00521", "521" and "0521"
+  // are the same. Five-digit codes come in families ("513--"), so a number shorter than five digits is
+  // read as the start of one, and a six-digit one with a zero in front ("051330") as the five-digit code it is.
+  const family = n < 100000 ? String(n) : null;
 
   const channelHits = channelResults(n, p.only);
-  const known = n >= 10000 && !p.only ? db.known[n] ?? [] : [];
+  const known = !p.only ? db.known[n] ?? [] : [];
   const families = family && !p.only ? db.prefixes.filter((f) => family.startsWith(f[0])) : [];
   const notes = family && !p.only ? Object.entries(db.notes).filter(([k]) => family.startsWith(k)).map(([, v]) => v) : [];
   const wiimmfi = p.only ? [] : db.sets[chainAt(db.runs, n)].map((i) => db.entries[i]);

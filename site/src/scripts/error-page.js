@@ -85,7 +85,8 @@ function render(res, raw) {
     return;
   }
   const head = el('div', 'res-head');
-  head.append(el('h2', null, res.digits.length < 5 ? `Codes starting with ${res.digits}` : `Error ${res.prefix ?? ''}${res.digits}`));
+  const isFamily = !res.known.length && !res.prefix && res.family !== null && res.family.length < 5;
+  head.append(el('h2', null, isFamily ? `Codes starting with ${res.family}` : `Error ${res.prefix ?? ''}${res.digits}`));
   const tog = el('button', 'tab', asJson ? 'Show as cards' : 'View as JSON');
   tog.type = 'button';
   tog.setAttribute('aria-pressed', String(asJson));

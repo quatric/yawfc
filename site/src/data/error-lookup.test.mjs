@@ -82,8 +82,19 @@ assert.equal(none.found, false);
 assert.equal(wiimmfiTypes(none).length, 0);
 
 // codes from the Error Codes support page (tools/gen_error_codes.py, EXTRA_*)
-assert.equal(lookupCode(db, '00008').families[0][0], '00008');
-assert.equal(lookupCode(db, '00710').families[0][0], '00710');
+assert.equal(lookupCode(db, '00008').known[0].t, 'Low-level Nintendo DS wireless library startup error.');
+assert.equal(lookupCode(db, '00710').known[0].t, 'Low-level Nintendo DS wireless library startup error.');
+// leading zeros never change the answer
+const same = (a, b) => {
+  const strip = (text) => { const { code, ...rest } = toJson(lookupCode(db, text)); return rest; };
+  assert.deepEqual(strip(a), strip(b), `${a} and ${b} should match`);
+};
+same('8', '00008');
+same('4', '00004');
+same('521', '00521');
+same('50500', '050500');
+same('52003', '052003');
+same('20102', '020102');
 assert.equal(lookupCode(db, '50001').known[0].t, 'No access point was found during the scan.');
 assert.equal(lookupCode(db, '052103').known[0].t, 'Nintendo Wi-Fi USB Connector connection failure.');
 assert.equal(lookupCode(db, '340605').known[0].t, 'Flipnote Studio reported internal transport error 5.');

@@ -52,18 +52,18 @@ EXTRA_KNOWN = [
     (340503, "Flipnote Studio", "The server or gateway reported temporary unavailability."),
     (340605, "Flipnote Studio", "Flipnote Studio reported internal transport error 5."),
     (340611, "Flipnote Studio", "Flipnote Studio reported internal transport error 11."),
+    # low-level DS wireless library startup errors, written 00008 on the page: the same code as 8
+    (8, "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    (9, "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    (10, "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    (706, "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    (707, "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    (708, "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    (709, "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    (710, "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
 ]
 
 EXTRA_PREFIXES = [
-    # low-level DS wireless library startup errors
-    ("00008", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
-    ("00009", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
-    ("00010", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
-    ("00706", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
-    ("00707", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
-    ("00708", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
-    ("00709", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
-    ("00710", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
     # DSi system errors
     ("505", "DSi system", "The DSi Network Services Agreement has not been accepted."),
     ("506", "DSi system", "Wireless Communications is disabled on the DSi."),
