@@ -39,7 +39,7 @@ const hasOther = Object.keys(serverGames).some((k) => serverGames[k] === 1);
 const filterGroups = [
   { key: 'platform', label: 'Platform', options: platformGroups.map(([v, l]) => [v, l, countBy((g) => platformGroupOf(g.platform), v)]) },
   { key: 'region', label: 'Region', options: regionNames.map((r) => [r, r, games.filter((g) => g.regions.includes(r)).length]) },
-  { key: 'status', label: 'Status', options: Object.entries(statusLabel).map(([v, l]) => [v, l, countBy((g) => g.status, v)]) },
+  { key: 'status', label: 'Status', options: Object.entries(statusLabel).filter(([v]) => v !== 'broken').map(([v, l]) => [v, l, countBy((g) => g.status, v)]) },
 ];
 
 const faq = [
