@@ -29,6 +29,59 @@ import subprocess
 # The one sentence in the notes that is a message to the people reading the original tool, not advice.
 NOTE_DROP = "Let me know if this happens and I can check it ASAP."
 
+# Codes from the Error Codes support page that errors.py and errors.js do not describe. They are merged in
+# load_known, after the source tables, so they only fill gaps.
+#   EXTRA_KNOWN     (code, group, text)            one exact code
+#   EXTRA_PREFIXES  (digits, group, text)          every five-digit code starting with `digits`
+#   EXTRA_NOTES     {three-digit family: text}     advice for every code in the family
+EXTRA_KNOWN = [
+    # AutoConnect and the access point
+    (50001, "AutoConnect & NetCheck", "No access point was found during the scan."),
+    (50002, "AutoConnect & NetCheck", "The wireless network interface reported a fatal error."),
+    (50003, "AutoConnect & NetCheck", "None of the configured access points could be used."),
+    (50004, "AutoConnect & NetCheck", "A wireless network operation failed."),
+    (50200, "AutoConnect & NetCheck", "Legacy Wayport or hotspot connection error."),
+    # Nintendo Wi-Fi USB Connector
+    (52003, "AutoConnect & NetCheck", "Nintendo Wi-Fi USB Connector connection failure."),
+    (52103, "AutoConnect & NetCheck", "Nintendo Wi-Fi USB Connector connection failure."),
+    (52203, "AutoConnect & NetCheck", "Nintendo Wi-Fi USB Connector connection failure."),
+    # Flipnote Studio online, HTTP responses and internal transport errors
+    (340403, "Flipnote Studio", "The server or gateway refused a Flipnote Studio request."),
+    (340404, "Flipnote Studio", "A requested page, Flipnote or supporting file was unavailable."),
+    (340500, "Flipnote Studio", "The server hit an internal error while handling the request."),
+    (340503, "Flipnote Studio", "The server or gateway reported temporary unavailability."),
+    (340605, "Flipnote Studio", "Flipnote Studio reported internal transport error 5."),
+    (340611, "Flipnote Studio", "Flipnote Studio reported internal transport error 11."),
+]
+
+EXTRA_PREFIXES = [
+    # low-level DS wireless library startup errors
+    ("00008", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    ("00009", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    ("00010", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    ("00706", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    ("00707", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    ("00708", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    ("00709", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    ("00710", "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    # DSi system errors
+    ("505", "DSi system", "The DSi Network Services Agreement has not been accepted."),
+    ("506", "DSi system", "Wireless Communications is disabled on the DSi."),
+    ("201", "DSi system", "The DSi could not connect to Nintendo Wi-Fi Connection."),
+    ("202", "DSi system", "The DSi could not connect to Nintendo Wi-Fi Connection."),
+    ("203", "DSi system", "The DSi could not connect to Nintendo Wi-Fi Connection."),
+    ("204", "DSi system", "The DSi could not connect to Nintendo Wi-Fi Connection."),
+    ("205", "DSi system", "The DSi could not connect to Nintendo Wi-Fi Connection."),
+    ("206", "DSi system", "The DSi could not connect to Nintendo Wi-Fi Connection."),
+    ("207", "DSi system", "The DSi could not connect to Nintendo Wi-Fi Connection."),
+    ("208", "DSi system", "The DSi could not connect to Nintendo Wi-Fi Connection."),
+    ("209", "DSi system", "The DSi could not connect to Nintendo Wi-Fi Connection."),
+]
+
+EXTRA_NOTES = {
+    "501": "On a DSi, 050100 to 050199 means the DSi could not reach the Internet.",
+}
+
 EXTRACT_JS = r"""
 const fs = require('fs');
 const src = fs.readFileSync(process.argv[1], 'utf8');
@@ -124,6 +177,11 @@ def load_known(folder):
         text = text.replace("$", "").replace("[", "").replace("]", "")
         if text:
             notes[code] = text
+    for code, group, text in EXTRA_KNOWN:
+        add(code, {"t": text, "g": group})
+    for digits, group, text in EXTRA_PREFIXES:
+        prefixes.append([digits, group, text, ""])
+    notes.update(EXTRA_NOTES)
     # a longer prefix is more specific, so list those first
     prefixes.sort(key=lambda p: -len(p[0]))
     return known, prefixes, notes

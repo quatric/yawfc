@@ -81,6 +81,17 @@ const none = lookupCode(db, '999999');
 assert.equal(none.found, false);
 assert.equal(wiimmfiTypes(none).length, 0);
 
+// codes from the Error Codes support page (tools/gen_error_codes.py, EXTRA_*)
+assert.equal(lookupCode(db, '00008').families[0][0], '00008');
+assert.equal(lookupCode(db, '00710').families[0][0], '00710');
+assert.equal(lookupCode(db, '50001').known[0].t, 'No access point was found during the scan.');
+assert.equal(lookupCode(db, '052103').known[0].t, 'Nintendo Wi-Fi USB Connector connection failure.');
+assert.equal(lookupCode(db, '340605').known[0].t, 'Flipnote Studio reported internal transport error 5.');
+assert.equal(lookupCode(db, '050500').families[0][0], '505');
+assert.equal(lookupCode(db, '050600').families[0][0], '506');
+assert.equal(lookupCode(db, '020500').families[0][0], '205');
+assert.ok(lookupCode(db, '050150').notes.some((n) => n.includes('could not reach the Internet')));
+
 // the generated table reproduces Wiimmfi's own class names
 assert.ok(wiimmfiTypes(lookupCode(db, '100000')).includes('Class'));
 
