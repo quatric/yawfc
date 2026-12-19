@@ -34,14 +34,6 @@ const (
 //go:embed web
 var web embed.FS
 
-// LaunchAt is when the site opens: 11:00 AM on Saturday 19 December 2026 in US Central time (CST, UTC-6), the same instant as
-// site/src/data/launch.js. Until then every page answers with a countdown (503, so search engines come back later); the
-// moderator page, the API and the assets stay up. The zero time means the site is open. Now is replaceable for tests.
-var (
-	LaunchAt = time.Date(2026, time.December, 19, 11, 0, 0, 0, time.FixedZone("CST", -6*60*60))
-	Now      = time.Now
-)
-
 // Songs and RemoveSong are variables so tests can replace them.
 var (
 	Songs      = func() ([]database.SakeSong, error) { return api.ListSongs("newest", 1000, 0) }
@@ -200,10 +192,6 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if p != "/robots.txt" && Now().Before(LaunchAt) {
-		serveCountdown(w)
-		return
-	}
 	switch {
 	case p == "/act/" || p == "/act":
 		render(w, http.StatusOK, layout{Path: "/act/", Title: "Remove a song", Desc: "Remove a song.", NoIndex: true, Script: true}, "act", nil)
@@ -215,14 +203,6 @@ func serve(w http.ResponseWriter, r *http.Request) {
 	default:
 		notFound(w)
 	}
-}
-
-// serveCountdown is every page before LaunchAt.
-func serveCountdown(w http.ResponseWriter) {
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Retry-After", strconv.Itoa(int(LaunchAt.Sub(Now()).Seconds())+1))
-	render(w, http.StatusServiceUnavailable, layout{Path: "/", Title: "Opening soon: " + siteName, Desc: "The Jam with the Band song site opens soon.", NoIndex: true},
-		"countdown", map[string]string{"LaunchAt": LaunchAt.Format(time.RFC3339), "Label": LaunchAt.Format("Monday, January 2 at 3:04 PM MST")})
 }
 
 func serveSongPages(w http.ResponseWriter, r *http.Request) {

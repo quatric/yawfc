@@ -9,54 +9,6 @@ import (
 	"wwfc/database"
 )
 
-// The tests run with the site open; TestCountdown sets the launch time itself.
-func init() { LaunchAt = time.Time{} }
-
-func TestCountdown(t *testing.T) {
-	defer func(l time.Time, n func() time.Time) { LaunchAt, Now = l, n }(LaunchAt, Now)
-	LaunchAt = time.Date(2026, time.December, 19, 11, 0, 0, 0, time.FixedZone("CST", -6*60*60))
-	if !LaunchAt.Equal(time.Date(2026, time.December, 19, 17, 0, 0, 0, time.UTC)) {
-		t.Fatalf("LaunchAt is %v, want 17:00 UTC (11:00 AM CST)", LaunchAt.UTC())
-	}
-	Now = func() time.Time { return LaunchAt.Add(-90 * time.Minute) }
-	Songs = func() ([]database.SakeSong, error) {
-		return []database.SakeSong{{ID: 1282, Name: "Summer Holiday", Creator: "GB Music", Official: true, Created: time.Now()}}, nil
-	}
-	dropCache()
-
-	for _, path := range []string{"/", "/songs/", "/songs/1282/", "/sitemap.xml", "/llms.txt", "/act/", "/nothing-here"} {
-		w := httptest.NewRecorder()
-		Handler().ServeHTTP(w, httptest.NewRequest("GET", path, nil))
-		body := w.Body.String()
-		if w.Code != http.StatusServiceUnavailable || !strings.Contains(body, "opens soon") || !strings.Contains(body, `data-launch-at="2026-12-19T11:00:00-06:00"`) ||
-			!strings.Contains(body, "Saturday, December 19 at 11:00 AM CST") || strings.Contains(body, "Summer Holiday") {
-			t.Errorf("GET %s before launch = %d, want the countdown with a 503:\n%s", path, w.Code, body)
-		}
-		if got := w.Header().Get("Retry-After"); got != "5401" || w.Header().Get("Cache-Control") != "no-store" {
-			t.Errorf("GET %s: Retry-After %q, Cache-Control %q", path, got, w.Header().Get("Cache-Control"))
-		}
-	}
-	for path, want := range map[string]string{"/robots.txt": "Disallow: /admin/", "/assets/countdown.js": "launch-at", "/assets/style.css": ".clock"} {
-		if code, body := get(t, path); code != http.StatusOK || !strings.Contains(body, want) {
-			t.Errorf("GET %s before launch = %d, want 200 with %q", path, code, want)
-		}
-	}
-	defer func(a func() (string, string)) { AdminLogin = a }(AdminLogin)
-	AdminLogin = func() (string, string) { return "mod", "pw" }
-	if code, _ := get(t, "/admin/"); code != http.StatusUnauthorized {
-		t.Errorf("GET /admin/ before launch = %d, want 401 (the moderator page stays behind its own sign-in, not the countdown)", code)
-	}
-
-	Now = func() time.Time { return LaunchAt }
-	if code, body := get(t, "/songs/1282/"); code != http.StatusOK || !strings.Contains(body, "Summer Holiday") {
-		t.Errorf("GET /songs/1282/ at launch = %d, want the song page", code)
-	}
-	Now = func() time.Time { return LaunchAt.Add(-time.Nanosecond) }
-	if code, _ := get(t, "/"); code != http.StatusServiceUnavailable {
-		t.Errorf("GET / a nanosecond before launch = %d, want 503", code)
-	}
-}
-
 func TestConnectPanel(t *testing.T) {
 	Songs = func() ([]database.SakeSong, error) { return nil, nil }
 	dropCache()
