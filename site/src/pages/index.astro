@@ -326,15 +326,17 @@ const jsonld = {
         if (id) r.querySelector('.game-title').href = 'https://www.gametdb.com/' + id;
       });
     }
+    // accents and ß are folded on both sides, so "pokemon" finds Pokémon and "weisse" finds Weiße
+    function fold(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ß/g, 'ss'); }
     function filter() {
-      var q = input.value.trim().toLowerCase();
+      var q = fold(input.value.trim());
       var shown = 0;
       rows.forEach(function (r) {
         var ok = (picked.platform === 'all' || r.dataset.platform === picked.platform)
           && (picked.region === 'all' || r.dataset.regions.indexOf('|' + picked.region + '|') !== -1)
           && (picked.status === 'all' || r.dataset.status === picked.status)
           && (!server.value || r.dataset.server === server.value)
-          && (!q || r.dataset.search.indexOf(q) !== -1);
+          && (!q || fold(r.dataset.search).indexOf(q) !== -1);
         r.hidden = !ok;
         if (ok) shown++;
       });
