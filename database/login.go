@@ -237,6 +237,11 @@ func (c *Connection) LoginUserToGPCM(userId uint64, gsbrcd string, profileId uin
 		user.BanReason = banReason
 	}
 
+	// Count the login for the site stats. A failure here must not fail the login.
+	if _, err := c.pool.Exec(c.ctx, UpdateUserLoginStats, user.ProfileId, timeNow); err != nil {
+		logging.Warn("DATABASE", "Failed to record login for profile", aurora.Cyan(user.ProfileId), "-", err)
+	}
+
 	return user, nil
 }
 

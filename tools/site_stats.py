@@ -6,6 +6,8 @@
 clients  = distinct IPs that made a profile or were sent on to another revival ("Forwarding" in the NAS log).
            The log rotates, so each run adds hashed (salted SHA-256) IPs to a state file and counts that file.
 profiles = rows in the users table.
+logins   = sum of users.login_count (successful GPCM logins since the column was added).
+active_24h = profiles whose last_login is within the last 24 hours.
 """
 import hashlib
 import json
@@ -56,6 +58,8 @@ def main(out):
     stats = {
         "clients": len(seen),
         "profiles": int(psql("select count(*) from users").strip()),
+        "logins": int(psql("select coalesce(sum(login_count),0) from users").strip() or 0),
+        "active_24h": int(psql("select count(*) from users where last_login > now() at time zone 'utc' - interval '24 hours'").strip()),
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(out)), prefix="stats.")

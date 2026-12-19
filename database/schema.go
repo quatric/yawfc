@@ -20,7 +20,9 @@ func (c *Connection) UpdateTables() {
 		ADD IF NOT EXISTS ban_moderator character varying,
 		ADD IF NOT EXISTS ban_tos boolean,
 		ADD IF NOT EXISTS open_host boolean DEFAULT false,
-		ADD IF NOT EXISTS allow_default_keys boolean DEFAULT false;
+		ADD IF NOT EXISTS allow_default_keys boolean DEFAULT false,
+		ADD IF NOT EXISTS login_count bigint DEFAULT 0,
+		ADD IF NOT EXISTS last_login timestamp without time zone;
 	`)
 
 	_, _ = c.pool.Exec(c.ctx, `
