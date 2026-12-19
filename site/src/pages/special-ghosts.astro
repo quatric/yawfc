@@ -1,0 +1,161 @@
+---
+import Header from '../components/Header.astro';
+import '../styles/site.css';
+
+const site = 'https://yawfc.com/';
+const url = `${site}special-ghosts/`;
+const dns = '95.217.72.119';
+const title = 'Mario Kart Wii Special Ghosts: staff ghosts to race again | YAWFC';
+const description = `YAWFC adds Special Ghosts to Mario Kart Wii on top of Wiimmfi: 64 staff ghosts, eight at a time, changing with each competition. Set your DNS to ${dns} to get them.`;
+
+const faq = [
+  ['What are Mario Kart Wii Special Ghosts?', 'Special Ghosts are ghost runs the game offers on top of your own and the ones you download from the Time Trial rankings. Nintendo used to send them with the competition data the game fetches over WiiConnect24. Wiimmfi\'s version of that data has no list of them, so YAWFC adds one.'],
+  ['Do I need to leave Wiimmfi to get them?', 'No. Mario Kart Wii keeps playing on Wiimmfi, with its patch, exactly as before. YAWFC only adds the Special Ghost list and files to the competition data that passes through it.'],
+  ['How many ghosts are there?', 'There are 64 staff ghosts. The game lists eight at a time, and the set moves on to the next eight each time a new competition starts.'],
+  ['How do I get them?', `Set the primary DNS of your Wii connection to ${dns} and the secondary DNS to 1.1.1.1, use Wiimmfi's patch for Mario Kart Wii as usual, and go online. The game fetches the ghosts with the competition data.`],
+];
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebPage', name: title, url, description, isPartOf: { '@type': 'WebSite', name: 'YAWFC', url: site } },
+    { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'YAWFC', item: site }, { '@type': 'ListItem', position: 2, name: 'Mario Kart Wii Special Ghosts', item: url }] },
+    { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+  ],
+};
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content={description}>
+<meta name="keywords" content="Mario Kart Wii special ghosts, Mario Kart Wii staff ghosts, Mario Kart Wii ghost download, Mario Kart Wii Wiimmfi, YAWFC">
+<link rel="canonical" href={url}>
+<meta name="robots" content="index, follow, max-snippet:-1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f5f9" id="theme-color">
+<script is:inline>
+  // Runs before first paint so the page never flashes the wrong theme.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('yawfc-theme'); } catch (e) {}
+    if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+  })();
+</script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/rodin-DB.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/rodin-B.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="YAWFC">
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<meta property="og:url" content={url}>
+<meta property="og:image" content={`${site}logo.png`}>
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content={title}>
+<meta name="twitter:description" content={description}>
+<meta name="twitter:image" content={`${site}logo.png`}>
+<script type="application/ld+json" set:html={JSON.stringify(jsonld)} />
+</head>
+<body>
+<Header />
+
+<main id="main">
+  <section class="lookup wrap c-red">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">YAWFC</a> / <span>Mario Kart Wii Special Ghosts</span></nav>
+    <h1>Mario Kart Wii Special Ghosts</h1>
+    <p class="intro">YAWFC adds Special Ghosts to Mario Kart Wii, on top of Wiimmfi. Race 64 staff ghosts again, eight at a time, with a new set for each competition.</p>
+    <dl class="facts">
+      <dt>Game</dt><dd>Mario Kart Wii (Wii)</dd>
+      <dt>Regions</dt><dd>Europe, Japan, Korea, USA</dd>
+      <dt>Ghosts</dt><dd>64 staff ghosts, eight per round</dd>
+      <dt>Online play</dt><dd>Still on Wiimmfi</dd>
+    </dl>
+    <p><a class="btn btn-blue" href="/#connect"><i class="fa-solid fa-plug" aria-hidden="true"></i>How to connect</a></p>
+  </section>
+
+  <section class="sec wrap c-green">
+    <h2>How it works</h2>
+    <div class="two">
+      <article class="panel">
+        <h3><i class="fa-solid fa-ghost" aria-hidden="true"></i>The ghosts</h3>
+        <p>When Mario Kart Wii goes online it downloads the competition data, which has the current competition, the Time Trial rankings and, if the file has one, a list of Special Ghosts. Nintendo's own file had that list. Wiimmfi's does not.</p>
+        <p>YAWFC passes Mario Kart Wii on to Wiimmfi like every other revival game, and adds the list on the way through.</p>
+      </article>
+      <article class="panel">
+        <h3><i class="fa-solid fa-rotate" aria-hidden="true"></i>The rounds</h3>
+        <p>The 64 ghosts are split into rounds of eight. Each round lists the course and finish time of its ghosts and the Mii of their driver, so you can see who you are racing.</p>
+        <p>The round follows the competition: when the next competition starts the game gets the next eight, and after the last round it begins again with the first. Every region and language gets the same round.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="connect" class="sec wrap c-blue">
+    <h2>Get the ghosts</h2>
+    <div class="dns-grid">
+      <div class="dns dns-primary">
+        <span class="dns-label">Primary DNS</span>
+        <code class="dns-ip">{dns}</code>
+        <button class="copy" type="button" data-copy={dns}><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+      </div>
+      <div class="dns">
+        <span class="dns-label">Secondary DNS</span>
+        <code class="dns-ip">1.1.1.1</code>
+        <button class="copy" type="button" data-copy="1.1.1.1"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+      </div>
+    </div>
+    <ol class="steps">
+      <li>Open Wii Options, then Wii Settings, Internet, Connection Settings, pick your connection and choose Change Settings.</li>
+      <li>Set <strong>Auto-obtain DNS</strong> to No, then enter <code>{dns}</code> as the primary DNS and <code>1.1.1.1</code> as the secondary DNS.</li>
+      <li>Save, run the connection test and start Mario Kart Wii with Wiimmfi's patch, as you normally do.</li>
+    </ol>
+    <p class="usb-loader">Using a USB Loader? Make sure the "Private Server" setting is set to NoSSL.</p>
+    <p class="usb-loader">The ghost downloads are new and have not been confirmed on a real console yet. If something does not work, tell us on <a href="https://discord.gg/GDsUqK498S" rel="noopener">Discord</a>.</p>
+  </section>
+
+  <section class="sec wrap c-orange">
+    <h2>Questions</h2>
+    {faq.map(([q, a]) => <article class="card"><h4>{q}</h4><p>{a}</p></article>)}
+    <p class="intro">More on Mario Kart Wii's online races is on <a href="https://competitions.wiimmfi.de/" rel="noopener">Wiimmfi's competitions page</a>. The rest of YAWFC is on the <a href="/">main page</a>.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <p>&copy; 2026 YAWFC</p>
+  <p>YAWFC is brought to you by <a href="https://quatricsoftware.com/">quatric</a></p>
+</footer>
+
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    var toggle = document.getElementById('theme-toggle');
+    var meta = document.getElementById('theme-color');
+    function sync() {
+      var dark = root.dataset.theme === 'dark';
+      toggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+      meta.content = dark ? '#0b0c11' : '#f3f5f9';
+    }
+    sync();
+    toggle.addEventListener('click', function () {
+      if (root.dataset.theme === 'dark') delete root.dataset.theme; else root.dataset.theme = 'dark';
+      try { localStorage.setItem('yawfc-theme', root.dataset.theme === 'dark' ? 'dark' : 'light'); } catch (e) {}
+      sync();
+    });
+    document.querySelectorAll('[data-copy]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var label = b.querySelector('span');
+        navigator.clipboard.writeText(b.dataset.copy).then(function () {
+          label.textContent = 'Copied';
+          setTimeout(function () { label.textContent = 'Copy'; }, 1600);
+        }, function () { label.textContent = 'Press and hold to copy'; });
+      });
+    });
+  })();
+</script>
+</body>
+</html>
