@@ -1,0 +1,129 @@
+@font-face { font-family: "Rodin NTLG"; font-weight: 400; font-display: swap; src: url("/fonts/rodin-ntlg-M.woff2") format("woff2"); }
+@font-face { font-family: "Rodin NTLG"; font-weight: 700; font-display: swap; src: url("/fonts/rodin-ntlg-B.woff2") format("woff2"); }
+@font-face { font-family: "Rodin NTLG"; font-weight: 900; font-display: swap; src: url("/fonts/rodin-ntlg-UB.woff2") format("woff2"); }
+
+/* Materialize does the layout (navbar, grid, cards, chips, buttons, modal); this file sets the game's colors and type.
+   One color per game: red March of the Minis, blue Mini-Land Mayhem!, yellow Minis March Again!. Ink leans brown, paper leans sky. */
+:root {
+  --paper: oklch(97% 0.015 235);
+  --sky: oklch(88% 0.07 235);
+  --ink: oklch(22% 0.03 40);
+  --ink-soft: oklch(42% 0.03 40);
+  --red: oklch(52% 0.2 27);
+  --blue: oklch(46% 0.16 258);
+  --yellow: oklch(87% 0.16 96);
+  --accent: var(--red); --on-accent: #fff; --deep: oklch(40% 0.18 27);
+  --font: "Rodin NTLG", "Hiragino Sans", "Helvetica Neue", sans-serif;
+}
+.g-march-of-the-minis { --accent: var(--red); --on-accent: #fff; --deep: oklch(40% 0.18 27); }
+.g-mini-land-mayhem { --on-accent: #fff; --accent: var(--blue); --deep: oklch(36% 0.15 258); }
+.g-minis-march-again { --accent: var(--yellow); --on-accent: var(--ink); --deep: oklch(70% 0.16 85); }
+
+html { scroll-behavior: smooth; }
+body { font-family: var(--font); font-weight: 700; background: var(--paper); color: var(--ink); font-size: 1.0625rem; display: flex; min-height: 100vh; flex-direction: column; }
+main { flex: 1; }
+h1, h2, h3, h4 { font-family: var(--font); font-weight: 900; line-height: 1.1; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.skip { position: absolute; left: 8px; top: -100px; background: var(--ink); color: #fff; padding: 8px 14px; z-index: 2000; }
+.skip:focus { top: 8px; }
+
+/* nav */
+.top { position: sticky; top: 0; z-index: 100; }
+nav.bar { background: var(--accent); color: var(--on-accent); height: 64px; }
+nav.bar .wrapper { display: flex; align-items: center; justify-content: space-between; height: 100%; gap: 16px; }
+nav.bar .brand-logo { font-weight: 900; font-size: 1.3rem; color: var(--on-accent); text-decoration: none; }
+nav.bar ul { display: flex; margin: 0; padding: 0; list-style: none; gap: 4px; }
+nav.bar a { white-space: nowrap; line-height: 1.2; }
+nav.bar ul a { display: block; padding: 8px 14px; border-radius: 999px; color: var(--on-accent); font-weight: 700; text-decoration: none; }
+nav.bar ul a:hover { background: color-mix(in oklch, var(--deep) 45%, transparent); }
+@media (max-width: 700px) { nav.bar ul { display: none; } }
+
+/* hero: the game's color with a faint tile grid, like a level's backdrop */
+.hero { background-color: var(--accent); color: var(--on-accent);
+  background-image: linear-gradient(oklch(100% 0 0 / 0.1) 2px, transparent 2px), linear-gradient(90deg, oklch(100% 0 0 / 0.1) 2px, transparent 2px);
+  background-size: 32px 32px; padding: 56px 0 72px; position: relative; }
+.hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 16px;
+  background: repeating-linear-gradient(90deg, var(--deep) 0 32px, color-mix(in oklch, var(--deep) 80%, #000) 32px 64px); }
+.hero h1 { font-size: clamp(2.2rem, 6vw, 4.5rem); margin: 0 0 12px; }
+.hero .lead { font-size: 1.25rem; max-width: 40rem; margin: 0 0 28px; }
+.hero-game { padding-bottom: 56px; }
+.hero-game .lead { margin-bottom: 0; }
+.crumb { margin: 0 0 12px; font-weight: 700; }
+.crumb a { text-decoration: underline; }
+
+/* buttons */
+.btn, .btn-large { font-family: var(--font); font-weight: 900; text-transform: none; letter-spacing: 0; border-radius: 999px; background: var(--ink); color: #fff; }
+.btn:hover, .btn-large:hover { background: var(--deep); color: var(--on-accent); }
+.btn.paper, .btn-large.paper { background: #fff; color: var(--ink); margin: 0 8px 8px 0; }
+.btn.paper:hover { background: var(--sky); color: var(--ink); }
+.btn-large { height: auto; line-height: 1.3; padding: 14px 24px; }
+.btn-flat { color: var(--ink); font-weight: 700; }
+
+/* sections */
+.sec { padding: 48px 0; }
+.sec h2 { font-size: clamp(1.8rem, 3.6vw, 2.6rem); margin: 0 0 20px; }
+.card-panel { background: #fff; border-radius: 16px; padding: 32px; }
+.card-panel h2 { margin-top: 0; }
+.qa h3 { font-size: 1.2rem; margin: 20px 0 6px; }
+.qa p, .list { max-width: 62ch; }
+.list { padding-left: 1.2em; list-style: disc; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 12px 24px; margin: 24px 0 0; }
+.facts dt { color: var(--ink-soft); font-size: 0.9rem; }
+.facts dd { margin: 0; font-weight: 700; }
+code { background: var(--sky); padding: 1px 6px; border-radius: 4px; }
+
+/* level cards */
+.sorts { margin-bottom: 20px; }
+.chip { font-family: var(--font); font-weight: 700; font-size: 1rem; height: 40px; line-height: 40px; padding: 0 20px; border-radius: 20px; border: 2px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; margin-right: 8px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.lvs { margin-left: -0.75rem; margin-right: -0.75rem; }
+.lv .card { background: #fff; margin: 0 0 24px; border-radius: 14px; overflow: hidden; }
+.lv .card-image { background: var(--sky); padding: 12px; }
+.lv canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; background: #fff; border-radius: 6px; }
+.lv .card-content { padding: 14px 16px 16px; }
+.lv h3 { font-size: 1.15rem; margin: 0 0 6px; overflow-wrap: anywhere; }
+.lv p { margin: 0; color: var(--ink-soft); font-size: 0.9rem; }
+.lv .stars { color: var(--ink); font-weight: 700; }
+.state { color: var(--ink-soft); list-style: none; padding: 0 0.75rem; }
+[data-more] { margin-top: 8px; }
+
+/* admin */
+.login { max-width: 28rem; }
+.login input:focus { border-bottom: 2px solid var(--accent) !important; }
+.login input:focus + label { color: var(--ink) !important; }
+.rps { border: 0; margin: 20px 0 0; }
+.rp.collection-item { background: #fff; padding: 16px 20px; }
+.rp h3 { font-size: 1.2rem; margin: 0 0 4px; }
+.rp p { margin: 0 0 4px; color: var(--ink-soft); font-size: 0.9rem; }
+.rp .btn { margin-top: 8px; }
+dialog.confirm { max-width: 32rem; width: calc(100% - 32px); border: 0; border-radius: 16px; padding: 28px; color: var(--ink); background: #fff; }
+dialog.confirm::backdrop { background: oklch(20% 0.03 40 / 0.6); }
+dialog.confirm h4 { font-size: 1.5rem; margin: 0 0 12px; }
+.acts { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; }
+dialog.confirm .btn { background: oklch(48% 0.2 27); }
+
+.foot.page-footer { background: var(--ink); color: #fff; padding: 28px 0 8px; margin-top: 0; }
+.foot p { margin: 0; font-size: 0.9rem; }
+
+@media (max-width: 600px) {
+  .hero { padding: 36px 0 52px; }
+  .card-panel { padding: 20px; }
+  .lv .card-image { padding: 8px; }
+  .lv h3 { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+
+.logo { display: block; width: min(320px, 70%); height: auto; margin: 0 0 20px; }
+.foot a { text-decoration: underline; }
+.foot .copy { font-weight: 900; margin-bottom: 4px; }
+
+/* flat: no drop shadows anywhere */
+.card, .btn, .btn-large, .btn:hover, .btn-large:hover, .card-panel, nav.bar, dialog.confirm { box-shadow: none; }
+.lvsec h2 { border-left: 10px solid var(--accent); padding-left: 14px; }
+.lvsec h2 a { text-decoration: none; }
+.lvsec h2 a:hover { text-decoration: underline; }
+.lvsec .btn { margin-top: 8px; display: inline-block; }
+.lv .card, .card-panel { border: 2px solid var(--sky); }
+
+.badge-official { display: inline-block; background: var(--accent); color: var(--on-accent); font-weight: 900; font-size: 0.8rem; padding: 2px 10px; border-radius: 999px; }

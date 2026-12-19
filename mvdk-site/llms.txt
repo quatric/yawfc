@@ -1,0 +1,15 @@
+# Mario vs. Donkey Kong Levels
+
+> Levels players shared for the three Mario vs. Donkey Kong games with online level sharing, newest first or top rated. A fan-run site, not affiliated with Nintendo, and part of YAWFC (https://yawfc.com), a revival of these games' online level sharing.
+
+## Games
+
+- [Mario vs. Donkey Kong: March of the Minis](https://mvdk.yawfc.com/games/march-of-the-minis/) (Nintendo DS): Browse the levels players shared for March of the Minis on Nintendo DS, newest first or top rated, with the author and rating of each.
+- [Mario vs. Donkey Kong: Mini-Land Mayhem!](https://mvdk.yawfc.com/games/mini-land-mayhem/) (Nintendo DS): Browse the levels players shared for Mini-Land Mayhem! on Nintendo DS, with a preview of each level’s terrain, its author and its rating.
+- [Mario vs. Donkey Kong: Minis March Again!](https://mvdk.yawfc.com/games/minis-march-again/) (Nintendo DSi (DSiWare)): Browse the levels players shared for Minis March Again! on DSiWare, newest first or top rated, with the author and rating of each.
+
+## Questions
+
+- Which Mario vs. Donkey Kong games have levels to browse? March of the Minis and Mini-Land Mayhem! on the Nintendo DS, and Minis March Again! on the Nintendo DSi as DSiWare.
+- Is this Nintendo’s site? No. This is a fan-run site. The levels come from YAWFC (yawfc.com), a fan-run replacement for Nintendo Wi-Fi Connection, which Nintendo shut down on 20 May 2014. This site is part of YAWFC, which revives these games' online levels.
+- What does a level preview show? The terrain of the level: the ground, platforms and walls. Objects such as enemies, Mini-Marios and items aren’t drawn.
