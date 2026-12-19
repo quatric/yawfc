@@ -355,28 +355,6 @@ a.tab { display: inline-flex; align-items: center; text-decoration: none; }
 .allcodes { display: flex; flex-wrap: wrap; gap: 6px 14px; font-variant-numeric: tabular-nums; margin-top: 16px; }
 details summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
 
-/* Launch countdown: shown only while launch.js has set data-launch="pending" on <html> */
-.launch { display: none; }
-:root[data-launch="pending"] .launch {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-  min-height: 100vh; padding: 40px 20px; text-align: center;
-}
-:root[data-launch="pending"] .skip,
-:root[data-launch="pending"] .top,
-:root[data-launch="pending"] main,
-:root[data-launch="pending"] .foot { display: none; }
-.launch img { width: clamp(96px, 18vw, 150px); height: auto; }
-.launch h1 { font-size: clamp(2rem, 6vw, 3.6rem); line-height: 1.1; margin: 0; }
-.launch p { max-width: 56ch; margin: 0; color: var(--muted); }
-.launch .launch-when { color: var(--ink); font-weight: 700; font-size: 1.2rem; }
-.clock { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 10px 0; }
-.clock > div {
-  min-width: clamp(76px, 18vw, 120px); padding: 16px 10px 12px; border-radius: var(--r);
-  background: var(--surface); border: 1px solid var(--line);
-}
-.clock b { display: block; font-size: clamp(2.2rem, 8vw, 3.8rem); line-height: 1; font-variant-numeric: tabular-nums; color: var(--blue-ink); }
-.clock span { display: block; margin-top: 8px; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
-.launch ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; font-weight: 700; }
 .steps { margin: 0 0 20px; padding-left: 1.4rem; max-width: 70ch; }
 .steps li { margin-bottom: 8px; }
 .usb-loader { max-width: 70ch; margin: 0 0 24px; font-weight: 700; }

@@ -5,7 +5,6 @@ import { games as ourGames, servers, serverLinks, statusLabel, regionNames, plat
 import { wiimmfiGames } from '../data/wiimmfi-games.js';
 import { oursTdb } from '../data/gametdb-ids.js';
 import { hostedSite, pageByName } from '../data/hosted-games.js';
-import { launchAt, launchLabel } from '../data/launch.js';
 
 const site = 'https://yawfc.com/';
 const title = 'YAWFC: Yet Another Wi-Fi Connection Revival';
@@ -61,7 +60,7 @@ const jsonld = {
 };
 ---
 <!doctype html>
-<html lang="en" data-launch-at={launchAt}>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -79,7 +78,6 @@ const jsonld = {
     if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
   })();
 </script>
-<script is:inline src="/launch.js"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -99,22 +97,6 @@ const jsonld = {
 <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />
 </head>
 <body>
-<section class="launch" id="launch" aria-label="Launch countdown">
-  <img src="/logo.png" alt="" width="150" height="150">
-  <h1>YAWFC opens soon</h1>
-  <p class="launch-when"><time datetime={launchAt}>{launchLabel}</time></p>
-  <div class="clock" role="timer" aria-live="off">
-    <div><b data-u="d">--</b><span>days</span></div>
-    <div><b data-u="h">--</b><span>hours</span></div>
-    <div><b data-u="m">--</b><span>minutes</span></div>
-    <div><b data-u="s">--</b><span>seconds</span></div>
-  </div>
-  <p id="launch-local"></p>
-  <p>The Mario vs. Donkey Kong and Jam with the Band sites open at the same moment.</p>
-  <ul>
-    <li>yawfc.com</li><li>mvdk.yawfc.com</li><li>jwtb.yawfc.com</li>
-  </ul>
-</section>
 <Header />
 
 <main id="main">

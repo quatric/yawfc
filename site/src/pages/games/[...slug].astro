@@ -1,7 +1,6 @@
 ---
 import Header from '../../components/Header.astro';
 import '../../styles/site.css';
-import { launchAt } from '../../data/launch.js';
 import { statusLabel } from '../../data/games.js';
 import { oursTdb } from '../../data/gametdb-ids.js';
 import { hostedGames, slugOf, pageOf, ownSites, hostedSite, platformLabel, consoleOf } from '../../data/hosted-games.js';
@@ -86,10 +85,9 @@ const jsonld = g
 const groups = ['Wii', 'WiiWare', 'DS', 'DSiWare', '3DS'].map((p) => [p, hostedGames.filter((h) => h.platform === p)]).filter(([, list]) => list.length);
 ---
 <!doctype html>
-<html lang="en" data-launch-at={launchAt}>
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<script is:inline src="/launch.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content={description}>
