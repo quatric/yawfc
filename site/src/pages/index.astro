@@ -113,6 +113,23 @@ const jsonld = {
     <img class="hero-logo" src="/logo.png" alt="YAWFC logo" width="512" height="512" fetchpriority="high">
   </section>
 
+  <section id="stats" class="sec wrap c-purple" hidden>
+    <h2>YAWFC in numbers</h2>
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-num" id="stat-clients">0</span>
+        <span class="stat-label">Clients</span>
+        <span class="stat-note">Counted by IP address, including consoles sent on to another revival</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num" id="stat-profiles">0</span>
+        <span class="stat-label">Profiles created</span>
+        <span class="stat-note">Wi-Fi Connection profiles made on YAWFC itself</span>
+      </div>
+    </div>
+    <p class="stat-updated">Updated <time id="stat-time"></time></p>
+  </section>
+
   <section id="why" class="sec wrap c-red">
     <h2>Why YAWFC?</h2>
     <div class="two">
@@ -353,6 +370,24 @@ const jsonld = {
       l.addEventListener('click', go);
       l.addEventListener('animationend', function (e) { l.classList.add('in'); l.classList.remove('go'); });
     });
+  })();
+</script>
+<script is:inline>
+  // Live numbers come from /stats.json (counts only); the section stays hidden if it cannot be loaded.
+  (function () {
+    fetch('/stats.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (d) {
+      if (!Number.isFinite(d.clients) || !Number.isFinite(d.profiles)) return;
+      var nf = new Intl.NumberFormat();
+      document.getElementById('stat-clients').textContent = nf.format(d.clients);
+      document.getElementById('stat-profiles').textContent = nf.format(d.profiles);
+      var t = new Date(d.updated);
+      if (!isNaN(t)) {
+        var el = document.getElementById('stat-time');
+        el.textContent = t.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+        el.dateTime = t.toISOString();
+      }
+      document.getElementById('stats').hidden = false;
+    }).catch(function () {});
   })();
 </script>
 </body>
