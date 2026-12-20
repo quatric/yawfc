@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"sort"
 	"strings"
 	"time"
 )
@@ -70,7 +71,15 @@ func (w WebhookConfig) ReportEvent(eventType string, eventData map[string]any) {
 		embed.Author = webhookAuthor{Name: w.Author.Name, URL: w.Author.URL, IconURL: w.Avatar}
 	}
 
-	for key, value := range eventData {
+	// Map iteration order is random; list the fields alphabetically so every report reads the same.
+	keys := make([]string, 0, len(eventData))
+	for key := range eventData {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+
+	for _, key := range keys {
+		value := eventData[key]
 		// An event can set the embed's side stripe with an int "embed_color" (0xRRGGBB); it is not shown as a field.
 		if c, ok := value.(int); ok && key == "embed_color" {
 			embed.Color = c
