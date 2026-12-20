@@ -69,7 +69,7 @@ func getCRCType(gameId string) (crcType byte, reverse bool) {
 }
 
 func CalcFriendCode(pid uint32, gameId string) uint64 {
-	if pid == 0 {
+	if pid == 0 || len(gameId) < 4 {
 		return 0
 	}
 

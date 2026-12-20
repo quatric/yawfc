@@ -27,12 +27,28 @@ type PMDProfile struct {
 // LookupPMDProfile finds a pmdungeon profile by its NAS-issued token.
 func (c *Connection) LookupPMDProfile(token string) (PMDProfile, bool, error) {
 	var p PMDProfile
+	var challenge, uniqueNick, email, firstName, lastName *string
 	err := c.pool.QueryRow(c.ctx,
 		`SELECT challenge, user_id, gbsr, profile_id, unique_nick, email, firstname, lastname
 		 FROM pmd_profiles WHERE token = $1`, token,
-	).Scan(&p.Challenge, &p.UserId, &p.Gbsr, &p.ProfileId, &p.UniqueNick, &p.Email, &p.FirstName, &p.LastName)
+	).Scan(&challenge, &p.UserId, &p.Gbsr, &p.ProfileId, &uniqueNick, &email, &firstName, &lastName)
 	if err != nil {
 		return lookupPMDProfileLive(token)
+	}
+	if challenge != nil {
+		p.Challenge = *challenge
+	}
+	if uniqueNick != nil {
+		p.UniqueNick = *uniqueNick
+	}
+	if email != nil {
+		p.Email = *email
+	}
+	if firstName != nil {
+		p.FirstName = *firstName
+	}
+	if lastName != nil {
+		p.LastName = *lastName
 	}
 	return p, true, nil
 }

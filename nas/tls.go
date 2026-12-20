@@ -518,8 +518,12 @@ const maxConsoleRecord = 4096
 func (c *consoleTLSConn) Write(b []byte) (n int, err error) {
 	for len(b) > 0 {
 		chunk := b[:min(len(b), maxConsoleRecord)]
+		minor := byte(0x01)
+		if c.Version == VersionSSL30 {
+			minor = 0x00
+		}
 		var record []byte
-		record, c.Seq = encryptTLS(c.MacFn, c.Cipher, chunk, c.Seq, []byte{0x17, 0x03, 0x01, byte(len(chunk) >> 8), byte(len(chunk))})
+		record, c.Seq = encryptTLS(c.MacFn, c.Cipher, chunk, c.Seq, []byte{0x17, 0x03, minor, byte(len(chunk) >> 8), byte(len(chunk))})
 		if _, err = c.Conn.Write(record); err != nil {
 			return n, err
 		}
@@ -599,9 +603,9 @@ func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunc
 
 		if index > 0x8B {
 			// Check change cipher spec + finished header
-			if !bytes.HasPrefix(buf[0x8B:min(index, 0x8B+0x0B)], []byte{
+			if !bytes.HasPrefix([]byte{
 				0x14, 0x03, 0x01, 0x00, 0x01, 0x01, 0x16, 0x03, 0x01, 0x00, 0x20,
-			}) {
+			}, buf[0x8B:min(index, 0x8B+0x0B)]) {
 				logging.Error(moduleName, "Invalid client change cipher spec + finished header:", aurora.Cyan(fmt.Sprintf("%X ", buf[0x8B:min(index, 0x8B+0x0B)])))
 				err = errors.New("invalid client change cipher spec + finished header")
 				return
@@ -756,11 +760,11 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 			return
 		}
 
-		if index > 0x8B {
+		if index > 0x89 {
 			// Check change cipher spec + finished header
-			if !bytes.HasPrefix(buf[0x89:min(index, 0x89+0x0B)], []byte{
+			if !bytes.HasPrefix([]byte{
 				0x14, 0x03, 0x00, 0x00, 0x01, 0x01, 0x16, 0x03, 0x00, 0x00, 0x38,
-			}) {
+			}, buf[0x89:min(index, 0x89+0x0B)]) {
 				logging.Error(moduleName, "Invalid client change cipher spec + finished header:", aurora.Cyan(fmt.Sprintf("%X ", buf[0x89:min(index, 0x89+0x0B)])))
 				err = errors.New("invalid client change cipher spec + finished header")
 				return

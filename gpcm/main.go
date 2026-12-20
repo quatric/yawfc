@@ -230,7 +230,7 @@ func HandlePacket(index uint64, data []byte) {
 			return
 		}
 
-		builder.WriteRune(rune(session.ReadBuffer[i]))
+		builder.WriteByte(session.ReadBuffer[i])
 	}
 
 	message := builder.String()

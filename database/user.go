@@ -125,10 +125,14 @@ func (c *Connection) UpdateProfile(user *User, data map[string]string) {
 func (c *Connection) GetProfile(profileId uint32) (User, bool) {
 	user := User{}
 	var firstName, lastName, lastIP, lastInGameSn *string
+	var openHost *bool
 	row := c.pool.QueryRow(c.ctx, GetUser, profileId)
-	err := row.Scan(&user.UserId, &user.GsbrCode, &user.Email, &user.UniqueNick, &firstName, &lastName, &user.OpenHost, &lastIP, &lastInGameSn)
+	err := row.Scan(&user.UserId, &user.GsbrCode, &user.Email, &user.UniqueNick, &firstName, &lastName, &openHost, &lastIP, &lastInGameSn)
 	if err != nil {
 		return User{}, false
+	}
+	if openHost != nil {
+		user.OpenHost = *openHost
 	}
 	if firstName != nil {
 		user.FirstName = *firstName
@@ -150,11 +154,15 @@ func (c *Connection) GetProfile(profileId uint32) (User, bool) {
 func (c *Connection) ClearProfile(profileId uint32) (User, bool) {
 	user := User{}
 	var firstName, lastName, lastIP, lastInGameSn *string
+	var openHost *bool
 	row := c.pool.QueryRow(c.ctx, ClearProfileQuery, profileId)
-	err := row.Scan(&user.UserId, &user.GsbrCode, &user.Email, &user.UniqueNick, &firstName, &lastName, &user.OpenHost, &lastIP, &lastInGameSn)
+	err := row.Scan(&user.UserId, &user.GsbrCode, &user.Email, &user.UniqueNick, &firstName, &lastName, &openHost, &lastIP, &lastInGameSn)
 
 	if err != nil {
 		return User{}, false
+	}
+	if openHost != nil {
+		user.OpenHost = *openHost
 	}
 	if firstName != nil {
 		user.FirstName = *firstName
@@ -187,10 +195,17 @@ func (c *Connection) SearchUserBan(profileId uint32, ngDeviceId uint32, ipAddres
 	tos bool, issued time.Time, expires time.Time, reason string, bannedProfileId uint32, gsbrCode string, inGameName string, err error) {
 	row := c.pool.QueryRow(c.ctx, SearchUserBanInfo, ngDeviceId, profileId, ipAddress, lastIpAddress)
 	var hasBan bool
+	var tosPtr *bool
+	var issuedPtr, expPtr *time.Time
 	var bannedNgDeviceId []uint32
-	var expPtr *time.Time
 	var reasonPtr, inGameNamePtr *string
-	err = row.Scan(&hasBan, &tos, &issued, &expPtr, &reasonPtr, &bannedNgDeviceId, &bannedProfileId, &gsbrCode, &inGameNamePtr)
+	err = row.Scan(&hasBan, &tosPtr, &issuedPtr, &expPtr, &reasonPtr, &bannedNgDeviceId, &bannedProfileId, &gsbrCode, &inGameNamePtr)
+	if tosPtr != nil {
+		tos = *tosPtr
+	}
+	if issuedPtr != nil {
+		issued = *issuedPtr
+	}
 	if expPtr != nil {
 		expires = *expPtr
 	}

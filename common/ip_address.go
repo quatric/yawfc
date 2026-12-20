@@ -7,31 +7,15 @@ import (
 )
 
 func IPFormatToInt(ip string) (int32, uint16) {
-	port := 0
-
-	if strings.Contains(ip, ":") {
-		ipSplit := strings.Split(ip, ":")
-
-		var err error
-		port, err = strconv.Atoi(ipSplit[1])
-		if err != nil {
-			panic(err)
-		}
-
-		ip = ipSplit[0]
+	if ap, err := netip.ParseAddrPort(ip); err == nil && ap.Addr().Is4() {
+		b := ap.Addr().As4()
+		return int32(b[0])<<24 | int32(b[1])<<16 | int32(b[2])<<8 | int32(b[3]), ap.Port()
 	}
-
-	var intIP int
-	for i, s := range strings.Split(ip, ".") {
-		val, err := strconv.Atoi(s)
-		if err != nil {
-			panic(err)
-		}
-
-		intIP |= val << (24 - i*8)
+	if a, err := netip.ParseAddr(ip); err == nil && a.Is4() {
+		b := a.As4()
+		return int32(b[0])<<24 | int32(b[1])<<16 | int32(b[2])<<8 | int32(b[3]), 0
 	}
-
-	return int32(intIP), uint16(port)
+	return 0, 0
 }
 
 func IPFormatNoPortToInt(ip string) int32 {

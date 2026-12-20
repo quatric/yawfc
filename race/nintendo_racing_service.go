@@ -160,10 +160,14 @@ func handleGetTopTenRankingsRequest(moduleName string, responseWriter http.Respo
 		// Filter player info just in case
 		playerInfo, err := base64.StdEncoding.DecodeString(topTenRanking.PlayerInfo)
 		if err != nil {
-			panic(err)
+			logging.Error("RACE: Failed to decode player info:", err)
+			continue
 		}
-		miiData := common.RawMiiFromBytes(playerInfo).ClearMiiInfo().Data
-		playerInfo = append(miiData[:], playerInfo[len(miiData):]...)
+		var miiData common.RawMii
+		if len(playerInfo) >= len(miiData.Data) {
+			miiData = common.RawMiiFromBytes(playerInfo).ClearMiiInfo()
+			playerInfo = append(miiData.Data[:], playerInfo[len(miiData.Data):]...)
+		}
 
 		rankingData := rankingsResponseRankingData{
 			OwnerID:  topTenRanking.PID,
@@ -209,7 +213,9 @@ func writeErrorResponse(raceServiceResult raceServiceResult, responseWriter http
 func writeResponse(responseWriter http.ResponseWriter, rankingDataResponse rankingsResponseRankingDataResponse) {
 	responseBody, err := xml.Marshal(rankingDataResponse)
 	if err != nil {
-		panic(err)
+		logging.Error("RACE: Failed to marshal response:", err)
+		http.Error(responseWriter, "500 Internal Server Error", http.StatusInternalServerError)
+		return
 	}
 
 	responseBody = append([]byte(xml.Header), responseBody...)

@@ -50,6 +50,7 @@ func SendClientMessage(senderIP string, destSearchID uint64, message []byte) {
 		return
 	}
 
+	login := receiver.login
 	if destPid, ok := receiver.Data["dwc_pid"]; !ok || destPid == "" {
 		mutex.Unlock()
 		logging.Error(moduleName, "Destination", aurora.Cyan(destSearchID), "has no profile ID")
@@ -57,7 +58,6 @@ func SendClientMessage(senderIP string, destSearchID uint64, message []byte) {
 	}
 	mutex.Unlock()
 
-	login := receiver.login
 	if login == nil || !login.DeviceAuthenticated {
 		logging.Error(moduleName, "Destination", aurora.Cyan(destSearchID), "is not device authenticated")
 		return
@@ -107,18 +107,19 @@ func SendClientMessage(senderIP string, destSearchID uint64, message []byte) {
 			return
 		}
 
+		mutex.Lock()
 		if !sender.setProfileID(moduleName, strconv.FormatUint(uint64(senderProfileID), 10), strings.Split(senderIP, ":")[0]) {
+			mutex.Unlock()
 			// Error already logged
 			return
 		}
-
-		login := sender.login
-		if login == nil || !login.DeviceAuthenticated {
+		senderLogin := sender.login
+		senderSearchID := sender.SearchID
+		if senderLogin == nil || !senderLogin.DeviceAuthenticated {
+			mutex.Unlock()
 			logging.Error(moduleName, "Sender is not device authenticated")
 			return
 		}
-
-		mutex.Lock()
 		if sender.Data["gamename"] != receiver.Data["gamename"] {
 			mutex.Unlock()
 			logging.Error(moduleName, "Sender and receiver are not playing the same game")
@@ -154,8 +155,8 @@ func SendClientMessage(senderIP string, destSearchID uint64, message []byte) {
 			}
 
 			if useSearchID {
-				matchData.Reservation.PublicIP = uint32(sender.SearchID & 0xffffffff)
-				matchData.Reservation.PublicPort = uint16((sender.SearchID >> 32) & 0xffff)
+				matchData.Reservation.PublicIP = uint32(senderSearchID & 0xffffffff)
+				matchData.Reservation.PublicPort = uint16((senderSearchID >> 32) & 0xffff)
 				matchData.Reservation.LocalIP = 0
 				matchData.Reservation.LocalPort = 0
 			}
@@ -185,8 +186,8 @@ func SendClientMessage(senderIP string, destSearchID uint64, message []byte) {
 			}
 
 			if useSearchID {
-				matchData.ResvOK.PublicIP = uint32(sender.SearchID & 0xffffffff)
-				matchData.ResvOK.PublicPort = uint16((sender.SearchID >> 32) & 0xffff)
+				matchData.ResvOK.PublicIP = uint32(senderSearchID & 0xffffffff)
+				matchData.ResvOK.PublicPort = uint16((senderSearchID >> 32) & 0xffff)
 				matchData.ResvOK.LocalIP = 0
 				matchData.ResvOK.LocalPort = 0
 			}
@@ -209,8 +210,8 @@ func SendClientMessage(senderIP string, destSearchID uint64, message []byte) {
 
 		if useSearchID {
 			// Convert public IP to search ID
-			qr2SearchID := binary.LittleEndian.AppendUint16([]byte{}, uint16((sender.SearchID>>32)&0xffff))
-			qr2SearchID = binary.BigEndian.AppendUint32(qr2SearchID, uint32(sender.SearchID&0xffffffff))
+			qr2SearchID := binary.LittleEndian.AppendUint16([]byte{}, uint16((senderSearchID>>32)&0xffff))
+			qr2SearchID = binary.BigEndian.AppendUint32(qr2SearchID, uint32(senderSearchID&0xffffffff))
 			message = append(message[:0x0A], append(qr2SearchID, message[0x10:0x14]...)...)
 		} else {
 			message = message[:0x14]
@@ -231,7 +232,10 @@ func SendClientMessage(senderIP string, destSearchID uint64, message []byte) {
 		return
 	}
 
-	destSessionID, packetCount, destAddr := processClientMessage(moduleName, sender, receiver, message, isNatnegPacket, matchData)
+	destSessionID, packetCount, destAddr, allowed := processClientMessage(moduleName, sender, receiver, message, isNatnegPacket, matchData)
+	if !allowed {
+		return
+	}
 
 	payload := createResponseHeader(ClientMessageRequest, destSessionID)
 
@@ -242,7 +246,10 @@ func SendClientMessage(senderIP string, destSearchID uint64, message []byte) {
 	receiver.messageMutex.Lock()
 	defer receiver.messageMutex.Unlock()
 
-	if receiver.login == nil {
+	mutex.Lock()
+	receiverLogin := receiver.login
+	mutex.Unlock()
+	if receiverLogin == nil {
 		return
 	}
 
@@ -257,7 +264,7 @@ func SendClientMessage(senderIP string, destSearchID uint64, message []byte) {
 
 	timeOutCount := 0
 	for {
-		time.AfterFunc(1*time.Second, func() {
+		timer := time.AfterFunc(1*time.Second, func() {
 			timeWaker.Assert()
 		})
 
@@ -267,7 +274,9 @@ func SendClientMessage(senderIP string, destSearchID uint64, message []byte) {
 		}
 
 		// Wait for an ack or timeout
-		switch s.Fetch(true) {
+		waker := s.Fetch(true)
+		timer.Stop()
+		switch waker {
 		case &timeWaker:
 			timeOutCount++
 
@@ -278,9 +287,12 @@ func SendClientMessage(senderIP string, destSearchID uint64, message []byte) {
 
 			logging.Error(moduleName, "Timed out waiting for ack")
 			// Kick the player
-			if login := receiver.login; login != nil {
+			mutex.Lock()
+			login := receiver.login
+			receiver.login = nil
+			mutex.Unlock()
+			if login != nil {
 				gpErrorCallback(login.ProfileID, "network_error")
-				receiver.login = nil
 			}
 			return
 
@@ -290,7 +302,7 @@ func SendClientMessage(senderIP string, destSearchID uint64, message []byte) {
 	}
 }
 
-func processClientMessage(moduleName string, sender, receiver *Session, message []byte, isNatnegPacket bool, matchData common.MatchCommandData) (destSessionID uint32, packetCount uint32, destAddr net.UDPAddr) {
+func processClientMessage(moduleName string, sender, receiver *Session, message []byte, isNatnegPacket bool, matchData common.MatchCommandData) (destSessionID uint32, packetCount uint32, destAddr net.UDPAddr, allowed bool) {
 	mutex.Lock()
 
 	destPid, ok := receiver.Data["dwc_pid"]
@@ -307,7 +319,7 @@ func processClientMessage(moduleName string, sender, receiver *Session, message 
 		mutex.Unlock()
 		cookie := binary.BigEndian.Uint32(message[0x6:0xA])
 		logging.Notice(moduleName, "Send NN cookie", aurora.Cyan(strconv.FormatUint(uint64(cookie), 16)), "to", aurora.BrightCyan(destPid))
-		return
+		return destSessionID, packetCount, destAddr, true
 	}
 	defer mutex.Unlock()
 
@@ -372,7 +384,7 @@ func processClientMessage(moduleName string, sender, receiver *Session, message 
 		processTellAddr(moduleName, sender, receiver)
 	}
 
-	return
+	return destSessionID, packetCount, destAddr, true
 }
 
 func sendClientExploit(moduleName string, sessionCopy Session) {

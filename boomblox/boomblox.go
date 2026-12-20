@@ -145,7 +145,11 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "", http.StatusInternalServerError)
 		return
 	}
-	_ = r.ParseForm()
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<20)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "", http.StatusRequestEntityTooLarge)
+		return
+	}
 	q := r.Form.Get
 	qint := func(k string) int64 { n, _ := strconv.ParseInt(q(k), 10, 64); return n }
 	text := func(s string) {
@@ -216,10 +220,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 	switch path {
 	case "user/claim_alias":
-		alias := q("alias")
-		if len(alias) > 14 {
-			alias = alias[:14]
-		}
+		alias := clip(q("alias"), 14)
 		var cur sql.NullString
 		if err := d.QueryRow(`select alias from boomblox_players where playerid = $1`, me).Scan(&cur); err != nil {
 			fail(err)
@@ -374,12 +375,31 @@ where l.levelid = $2`, me, qint("id")).Scan(&l.id, &l.name, &l.rating, &l.downlo
 	case "level/rate":
 		id, rating := qint("id"), qint("rating")
 		if rating > 0 && rating < 6 {
-			_, _ = d.Exec(`insert into boomblox_ratings (playerid, levelid, rating, reported) values ($1, $2, $3, 0)
-				on conflict (playerid, levelid) do update set rating = excluded.rating, reported = 0`, me, id, rating)
+			tx, err := d.Begin()
+			if err != nil {
+				fail(err)
+				return
+			}
+			defer tx.Rollback()
+			if _, err := tx.Exec(`insert into boomblox_ratings (playerid, levelid, rating, reported) values ($1, $2, $3, 0)
+				on conflict (playerid, levelid) do update set rating = excluded.rating, reported = 0`, me, id, rating); err != nil {
+				fail(err)
+				return
+			}
 			var n int
 			var avg sql.NullFloat64
-			_ = d.QueryRow(`select count(*), avg(rating)::float8 from boomblox_ratings where rating != 0 and levelid = $1`, id).Scan(&n, &avg)
-			_, _ = d.Exec(`update boomblox_levels set rating = $1, ratings = $2 where levelid = $3`, int(math.RoundToEven(avg.Float64)), n, id)
+			if err := tx.QueryRow(`select count(*), avg(rating)::float8 from boomblox_ratings where rating != 0 and levelid = $1`, id).Scan(&n, &avg); err != nil {
+				fail(err)
+				return
+			}
+			if _, err := tx.Exec(`update boomblox_levels set rating = $1, ratings = $2 where levelid = $3`, int(math.RoundToEven(avg.Float64)), n, id); err != nil {
+				fail(err)
+				return
+			}
+			if err := tx.Commit(); err != nil {
+				fail(err)
+				return
+			}
 		}
 		text("status=ok")
 

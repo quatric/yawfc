@@ -95,6 +95,7 @@ func relayPacket(conn net.PacketConn, addr net.UDPAddr, packet []byte, pin strin
 			s = fresh
 			relayMu.Unlock()
 			logging.Info(moduleName, "Relaying QR2 to", aurora.Cyan(target))
+			waitGroup.Add(1)
 			go fresh.readReplies(conn, addr, key)
 		} else {
 			// Another packet from this client created the relay while this one was resolving.
@@ -111,6 +112,7 @@ func relayPacket(conn net.PacketConn, addr net.UDPAddr, packet []byte, pin strin
 
 // readReplies sends the upstream's answers back to the client until the relay is idle or its socket fails.
 func (s *relaySession) readReplies(conn net.PacketConn, addr net.UDPAddr, key string) {
+	defer waitGroup.Done()
 	defer s.remove(key)
 
 	buf := make([]byte, 2048)

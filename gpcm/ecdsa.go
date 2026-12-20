@@ -240,7 +240,7 @@ func printHex(data []byte) {
 func verifyECDSA(publicKey []byte, signature []byte, hash []byte) bool {
 	common.MaybeUnused(printHex)
 
-	if len(signature) < 0x3C {
+	if len(signature) < 0x3C || len(publicKey) < 0x3C {
 		return false
 	}
 

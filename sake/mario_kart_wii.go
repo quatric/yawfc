@@ -475,8 +475,10 @@ func filterMarioKartWiiFriendInfo(value string, isOwner bool) (string, Result) {
 	}
 
 	binaryData, err := base64.StdEncoding.DecodeString(value)
-	// Shouldn't error after validation
-	common.ShouldNotError(err)
+	if err != nil {
+		logging.Warn("SAKE", "Invalid base64 in Mario Kart Wii friend info:", err)
+		return value, ResultSuccess
+	}
 
 	// Only change if the Mii checksum is valid
 	if len(binaryData) < 0x4C {

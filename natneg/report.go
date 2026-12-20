@@ -38,15 +38,17 @@ func (session *NATNEGSession) handleReport(conn net.PacketConn, addr net.Addr, b
 		}
 
 		client.Result[client.ConnectingIndex] = result
-		connecting := session.Clients[client.ConnectingIndex]
+		connecting, ok := session.Clients[client.ConnectingIndex]
 		client.ConnectingIndex = clientIndex
 		client.ConnectAck = false
 
-		if otherResult, hasResult := connecting.Result[clientIndex]; hasResult {
-			if otherResult != 1 {
-				result = otherResult
+		if ok && connecting != nil {
+			if otherResult, hasResult := connecting.Result[clientIndex]; hasResult {
+				if otherResult != 1 {
+					result = otherResult
+				}
+				qr2.ProcessNATNEGReport(result, client.ServerIP, connecting.ServerIP)
 			}
-			qr2.ProcessNATNEGReport(result, client.ServerIP, connecting.ServerIP)
 		}
 	}
 

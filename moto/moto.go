@@ -111,10 +111,15 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "", http.StatusInternalServerError)
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<20)
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/") {
-		_ = r.ParseMultipartForm(1 << 20)
-	} else {
-		_ = r.ParseForm()
+		if err := r.ParseMultipartForm(1 << 20); err != nil {
+			http.Error(w, "", http.StatusRequestEntityTooLarge)
+			return
+		}
+	} else if err := r.ParseForm(); err != nil {
+		http.Error(w, "", http.StatusRequestEntityTooLarge)
+		return
 	}
 	path, session, _ := strings.Cut(r.URL.Path, ";jsessionid=")
 	q := r.Form.Get

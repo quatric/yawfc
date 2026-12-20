@@ -162,6 +162,7 @@ func (op OperatorPrecedence) All() []string {
 
 var operators = OperatorPrecedence{
 	{"*", "/", "%"},
+	{"<<", ">>"},
 	{"+", "-", "&", "^", "|"},
 	{"==", "=", "!=", ">=", "<=", ">", "<", "like"}, // like is a comparison in SQL: "a like 'x' and b > 1"
 	{"&&", "and"},

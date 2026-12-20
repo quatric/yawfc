@@ -135,16 +135,18 @@ func StartServer(reload bool) {
 }
 
 func Shutdown() {
-	if server == nil {
-		return
-	}
-
 	ctx, release := context.WithTimeout(context.Background(), 10*time.Second)
 	defer release()
 
-	err := server.Shutdown(ctx)
-	if err != nil {
-		logging.Error("NAS", "Error on HTTP shutdown:", err)
+	if server != nil {
+		if err := server.Shutdown(ctx); err != nil {
+			logging.Error("NAS", "Error on HTTP shutdown:", err)
+		}
+	}
+	if tlsServer != nil {
+		if err := tlsServer.Shutdown(ctx); err != nil {
+			logging.Error("NAS", "Error on HTTPS shutdown:", err)
+		}
 	}
 }
 

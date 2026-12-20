@@ -71,7 +71,7 @@ func forwardPayloadRequest(w http.ResponseWriter, r *http.Request) {
 	}()
 
 	// Read the response body before sending headers so read errors can still return 500
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if err != nil {
 		logging.Error(moduleName, "Error reading payload response body:", err)
 		replyHTTPError(w, http.StatusInternalServerError, "500 Internal Server Error")

@@ -185,9 +185,10 @@ func handleConnection(conn net.PacketConn, addr net.UDPAddr, buffer []byte, n in
 		if session.Challenge != "" {
 			// TODO: Verify the challenge
 			session.Authenticated = true
+			sessionID := session.SessionID
 			mutex.Unlock()
 
-			_, _ = conn.WriteTo(createResponseHeader(ClientRegisteredReply, session.SessionID), &addr)
+			_, _ = conn.WriteTo(createResponseHeader(ClientRegisteredReply, sessionID), &addr)
 		} else {
 			mutex.Unlock()
 		}

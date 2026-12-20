@@ -75,7 +75,8 @@ type Server struct {
 	byAddr  map[string]*Client
 	next    uint32
 	keySum  byte
-	done    chan struct{}
+	done      chan struct{}
+	closeOnce sync.Once
 }
 
 func NewServer(name string, pid uint32, port uint16, accessKey string, h Handler, logf func(int, string, ...any)) *Server {
@@ -97,8 +98,12 @@ func (s *Server) Listen(bind string) error {
 }
 
 func (s *Server) Close() {
-	close(s.done)
-	s.conn.Close()
+	s.closeOnce.Do(func() {
+		close(s.done)
+		if s.conn != nil {
+			_ = s.conn.Close()
+		}
+	})
 }
 
 func (s *Server) Serve() error {

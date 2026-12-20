@@ -20,7 +20,13 @@ func (c *Connection) DeleteSakeRecord(gameId int, tableId string, recordId int32
 // RateSakeRecord stores one rating per profile and refreshes the record's
 // average_rating / num_ratings fields. It returns the new count and average.
 func (c *Connection) RateSakeRecord(gameId int, tableId string, recordId int32, profileId int32, rating byte) (numRatings int, average float64, err error) {
-	tag, err := c.pool.Exec(c.ctx,
+	tx, err := c.pool.Begin(c.ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer tx.Rollback(c.ctx)
+
+	tag, err := tx.Exec(c.ctx,
 		`INSERT INTO sake_ratings (game_id, table_id, record_id, profile_id, rating)
 		 VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
 		gameId, tableId, recordId, profileId, int16(rating))
@@ -31,7 +37,7 @@ func (c *Connection) RateSakeRecord(gameId int, tableId string, recordId int32, 
 		return 0, 0, ErrSakeAlreadyRated
 	}
 
-	err = c.pool.QueryRow(c.ctx,
+	err = tx.QueryRow(c.ctx,
 		`SELECT COUNT(*), COALESCE(AVG(rating), 0)::float8 FROM sake_ratings
 		 WHERE game_id = $1 AND table_id = $2 AND record_id = $3`,
 		gameId, tableId, recordId).Scan(&numRatings, &average)
@@ -46,11 +52,16 @@ func (c *Connection) RateSakeRecord(gameId int, tableId string, recordId int32, 
 	if err != nil {
 		return 0, 0, err
 	}
-	_, err = c.pool.Exec(c.ctx,
+	if _, err = tx.Exec(c.ctx,
 		`UPDATE sake_records SET fields = fields || $4
 		 WHERE game_id = $1 AND table_id = $2 AND record_id = $3`,
-		gameId, tableId, recordId, fields)
-	return numRatings, average, err
+		gameId, tableId, recordId, fields); err != nil {
+		return 0, 0, err
+	}
+	if err = tx.Commit(c.ctx); err != nil {
+		return 0, 0, err
+	}
+	return numRatings, average, nil
 }
 
 // GetSakeRatings returns profileId's ratings of the given records, keyed by record id.

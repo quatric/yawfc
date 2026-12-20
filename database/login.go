@@ -97,14 +97,14 @@ func (c *Connection) LoginUserToGPCM(userId uint64, gsbrcd string, profileId uin
 	} else {
 		var firstName *string
 		var lastName *string
-		var allowDefaultKeys bool
+		var allowDefaultKeys *bool
 
 		err := c.pool.QueryRow(c.ctx, GetUserProfileID, userId, gsbrcd).Scan(&user.ProfileId, &user.NgDeviceId, &user.Email, &user.UniqueNick, &firstName, &lastName, &user.OpenHost, &lastIPAddress, &allowDefaultKeys)
 		if err != nil {
 			return User{}, err
 		}
 
-		if defaultKey && !allowDefaultKeys && !common.GetConfig().AllowDefaultDolphinKeys {
+		if defaultKey && (allowDefaultKeys == nil || !*allowDefaultKeys) && !common.GetConfig().AllowDefaultDolphinKeys {
 			return User{}, ErrProhibitedDeviceID
 		}
 
@@ -126,7 +126,9 @@ func (c *Connection) LoginUserToGPCM(userId uint64, gsbrcd string, profileId uin
 			if !validDeviceId && id == 0 {
 				// Replace the 0 with the actual device ID
 				user.NgDeviceId[index] = ngDeviceId
-				_, err = c.pool.Exec(c.ctx, UpdateUserNGDeviceID, user.ProfileId, user.NgDeviceId)
+				if _, err = c.pool.Exec(c.ctx, UpdateUserNGDeviceID, user.ProfileId, user.NgDeviceId); err != nil {
+					return User{}, err
+				}
 				validDeviceId = true
 			}
 
@@ -192,9 +194,9 @@ func (c *Connection) LoginUserToGPCM(userId uint64, gsbrcd string, profileId uin
 
 	// Find ban from device ID or IP address
 	var banExists bool
-	var banTOS bool
+	var banTOS *bool
 	var bannedDeviceIdList []uint32
-	var banReason string
+	var banReason *string
 	timeNow := time.Now().UTC()
 	err = c.pool.QueryRow(c.ctx, SearchUserBan, user.NgDeviceId, user.ProfileId, ipAddress, *lastIPAddress, timeNow).Scan(&banExists, &banTOS, &bannedDeviceIdList, &banReason)
 
@@ -207,6 +209,12 @@ func (c *Connection) LoginUserToGPCM(userId uint64, gsbrcd string, profileId uin
 	}
 
 	if banExists {
+		var reason string
+		if banReason != nil {
+			reason = *banReason
+		}
+		isTOS := banTOS != nil && *banTOS
+
 		// Find first device ID in common
 		bannedDeviceId := uint32(0)
 		for _, id := range bannedDeviceIdList {
@@ -226,15 +234,15 @@ func (c *Connection) LoginUserToGPCM(userId uint64, gsbrcd string, profileId uin
 			bannedDeviceId = bannedDeviceIdList[len(bannedDeviceIdList)-1]
 		}
 
-		if banTOS {
+		if isTOS {
 			logging.Warn("DATABASE", "Profile", aurora.Cyan(user.ProfileId), "is banned")
-			return User{RestrictedDeviceId: bannedDeviceId, BanReason: banReason}, ErrProfileBannedTOS
+			return User{RestrictedDeviceId: bannedDeviceId, BanReason: reason}, ErrProfileBannedTOS
 		}
 
 		logging.Warn("DATABASE", "Profile", aurora.Cyan(user.ProfileId), "is restricted")
 		user.Restricted = true
 		user.RestrictedDeviceId = bannedDeviceId
-		user.BanReason = banReason
+		user.BanReason = reason
 	}
 
 	// Count the login for the site stats. A failure here must not fail the login.
@@ -254,7 +262,7 @@ func (c *Connection) LoginUserToGameStats(userId uint64, gsbrcd string) (User, e
 	var firstName *string
 	var lastName *string
 	var lastIPAddress *string
-	var allowDefaultKeys bool
+	var allowDefaultKeys *bool
 
 	err := c.pool.QueryRow(c.ctx, GetUserProfileID, userId, gsbrcd).Scan(&user.ProfileId, &user.NgDeviceId, &user.Email, &user.UniqueNick, &firstName, &lastName, &user.OpenHost, &lastIPAddress, &allowDefaultKeys)
 	if err != nil {

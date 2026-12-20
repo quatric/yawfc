@@ -120,6 +120,7 @@ func fields(q string) map[string]string {
 func Handler(w http.ResponseWriter, r *http.Request) {
 	b := r.URL.Query().Get("b")
 	if b == "" {
+		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 		b = r.FormValue("b")
 	}
 	q := string(decode(b))
@@ -218,11 +219,18 @@ func playerPack(category, lang string) ([]byte, int64) {
 		if len(q.Answers) != 4 {
 			continue
 		}
-		out = fmt.Appendf(out, "%d^^%s", q.ID, unsafeText.Replace(q.Question))
+		var line []byte
+		line = fmt.Appendf(line, "%d^^%s", q.ID, unsafeText.Replace(q.Question))
 		for _, a := range q.Answers {
-			out = append(append(out, '^'), unsafeText.Replace(a)...)
+			line = append(append(line, '^'), unsafeText.Replace(a)...)
 		}
-		out = append(out, '\n')
+		if len(line) > 1022 {
+			continue
+		}
+		if len(out)+len(line)+1 > maxPack {
+			break
+		}
+		out = append(append(out, line...), '\n')
 	}
 	return out, version
 }
