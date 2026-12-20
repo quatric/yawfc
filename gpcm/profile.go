@@ -59,18 +59,19 @@ func (g *GameSpySession) getProfile(command common.GameSpyCommand) {
 			},
 		})
 	} else {
+		prefix := gsbrPrefix(user.GsbrCode)
 		g.WriteBuffer += common.CreateGameSpyMessage(common.GameSpyCommand{
 			Command:      "pi",
 			CommandValue: "",
 			OtherValues: map[string]string{
 				"profileid":  command.OtherValues["profileid"],
-				"nick":       "000000000" + user.GsbrCode[:4] + "0000000",
+				"nick":       "000000000" + prefix + "0000000",
 				"userid":     "0",
-				"email":      "000000000" + user.GsbrCode[:4] + "0000000" + "@nds",
+				"email":      "000000000" + prefix + "0000000" + "@nds",
 				"sig":        common.RandomHexString(32),
-				"uniquenick": "000000000" + user.GsbrCode[:4] + "0000000",
+				"uniquenick": "000000000" + prefix + "0000000",
 				"firstname":  user.FirstName,
-				"lastname":   "000000000" + user.GsbrCode[:4] + "0000000",
+				"lastname":   "000000000" + prefix + "0000000",
 				"pid":        "11",
 				"lon":        "0.000000",
 				"lat":        "0.000000",
@@ -94,12 +95,19 @@ func (g *GameSpySession) updateProfile(command common.GameSpyCommand) {
 	db.UpdateProfile(&g.User, command.OtherValues)
 }
 
+func gsbrPrefix(code string) string {
+	if len(code) >= 4 {
+		return code[:4]
+	}
+	return code
+}
+
 func VerifyPlayerSearch(profileId uint32, sessionKey int32, gameName string) (string, bool) {
 	mutex.Lock()
 	defer mutex.Unlock()
 
 	if session, ok := sessions[profileId]; ok && session.LoggedIn && session.SessionKey == sessionKey && session.GameName == gameName {
-		return "000000000" + session.User.GsbrCode[:4] + "0000000", true
+		return "000000000" + gsbrPrefix(session.User.GsbrCode) + "0000000", true
 	}
 
 	return "", false

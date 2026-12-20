@@ -15,11 +15,45 @@ import (
 	"net/url"
 	"os"
 	"strconv"
+	"sync"
 	"time"
 	"wwfc/logging"
 
 	"github.com/logrusorgru/aurora/v3"
 )
+
+var (
+	payloadKeyOnce sync.Once
+	payloadKey     *rsa.PrivateKey
+	payloadKeyErr  error
+)
+
+func loadPayloadPrivateKey() (*rsa.PrivateKey, error) {
+	payloadKeyOnce.Do(func() {
+		rsaData, err := os.ReadFile("payload/private-key.pem")
+		if err != nil {
+			payloadKeyErr = err
+			return
+		}
+		rsaBlock, _ := pem.Decode(rsaData)
+		if rsaBlock == nil {
+			payloadKeyErr = errors.New("failed to decode private-key.pem")
+			return
+		}
+		parsedKey, err := x509.ParsePKCS8PrivateKey(rsaBlock.Bytes)
+		if err != nil {
+			payloadKeyErr = err
+			return
+		}
+		key, ok := parsedKey.(*rsa.PrivateKey)
+		if !ok {
+			payloadKeyErr = errors.New("unexpected private key type")
+			return
+		}
+		payloadKey = key
+	})
+	return payloadKey, payloadKeyErr
+}
 
 func downloadStage1(w http.ResponseWriter, r *http.Request) {
 	ver := r.URL.Path[len(r.URL.Path)-1] - '0'
@@ -202,38 +236,24 @@ func handlePayloadRequest(w http.ResponseWriter, r *http.Request) {
 
 	// TODO: Cache the request for a zero salt
 
-	rsaData, err := os.ReadFile("payload/private-key.pem")
+	rsaKey, err := loadPayloadPrivateKey()
 	if err != nil {
-		panic(err)
-	}
-
-	rsaBlock, _ := pem.Decode(rsaData)
-	if rsaBlock == nil {
-		panic("failed to decode private-key.pem")
-	}
-	parsedKey, err := x509.ParsePKCS8PrivateKey(rsaBlock.Bytes)
-	if err != nil {
-		panic(err)
-	}
-
-	rsaKey, ok := parsedKey.(*rsa.PrivateKey)
-	if !ok {
-		panic("Unexpected key type")
+		logging.Error(moduleName, "Failed to load payload private key:", err)
+		replyHTTPError(w, http.StatusInternalServerError, "500 Internal Server Error")
+		return
 	}
 
 	// Hash our data then sign
 	hash := sha256.New()
-	_, err = hash.Write(dat[0x110:])
-	if err != nil {
-		panic(err)
-	}
+	_, _ = hash.Write(dat[0x110:])
 
 	contentsHashSum := hash.Sum(nil)
 
-	reader := rand.Reader
-	signature, err := rsa.SignPKCS1v15(reader, rsaKey, crypto.SHA256, contentsHashSum)
+	signature, err := rsa.SignPKCS1v15(rand.Reader, rsaKey, crypto.SHA256, contentsHashSum)
 	if err != nil {
-		panic(err)
+		logging.Error(moduleName, "Failed to sign payload:", err)
+		replyHTTPError(w, http.StatusInternalServerError, "500 Internal Server Error")
+		return
 	}
 
 	dat = append(append(dat[:0x10], signature...), dat[0x110:]...)

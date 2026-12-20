@@ -344,6 +344,7 @@ func doGET(w http.ResponseWriter, r *http.Request) {
 	case "/common/setProfile.asp":
 		buf, status = setProfile(prf, pid, sel, data)
 	default:
+		c.Update(Profile, []Rec{prf})
 		statusOnly(w, 204)
 		return
 	}

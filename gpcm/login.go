@@ -376,7 +376,7 @@ func (g *GameSpySession) login(command common.GameSpyCommand) {
 	}
 
 	g.ModuleName = "GPCM:" + strconv.FormatInt(int64(g.User.ProfileId), 10) + "*"
-	g.ModuleName += "/" + common.CalcFriendCodeString(g.User.ProfileId, g.User.GsbrCode[:4]) + "*"
+	g.ModuleName += "/" + common.CalcFriendCodeString(g.User.ProfileId, gsbrPrefix(g.User.GsbrCode)) + "*"
 
 	// Check to see if a session is already open with this profile ID
 	mutex.Lock()
@@ -418,7 +418,7 @@ func (g *GameSpySession) login(command common.GameSpyCommand) {
 	mutex.Unlock()
 
 	// Notify QR2 of the login
-	qr2.Login(g.User.ProfileId, g.GameCode, g.InGameName, g.ConsoleFriendCode, g.User.GsbrCode[:4], g.RemoteAddr, g.NeedsExploit, g.DeviceAuthenticated, g.User.Restricted)
+	qr2.Login(g.User.ProfileId, g.GameCode, g.InGameName, g.ConsoleFriendCode, gsbrPrefix(g.User.GsbrCode), g.RemoteAddr, g.NeedsExploit, g.DeviceAuthenticated, g.User.Restricted)
 
 	replyUserId := g.User.UserId
 	if g.UnitCode == UnitCodeDS {

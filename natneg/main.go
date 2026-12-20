@@ -203,6 +203,11 @@ func handleConnection(conn net.PacketConn, addr net.Addr, buffer []byte) {
 		var exists bool
 		session, exists = sessions[cookie]
 		if !exists {
+			if len(sessions) >= 10000 {
+				mutex.Unlock()
+				logging.Warn(moduleName, "Dropping new NATNEG session: limit reached")
+				return
+			}
 			logging.Info(moduleName, "Creating session")
 			session = &NATNEGSession{
 				Open:    true,

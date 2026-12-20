@@ -31,8 +31,13 @@ func (session *NATNEGSession) sendConnectRequests(moduleName string) {
 			destination.ConnectingIndex = id
 			destination.ConnectAck = false
 
+			waitGroup.Add(1)
 			go func(session *NATNEGSession, sender *NATNEGClient, destination *NATNEGClient) {
+				defer waitGroup.Done()
 				for {
+					if inShutdown.Load() {
+						return
+					}
 					mutex.Lock()
 					open := session.Open
 					mutex.Unlock()
@@ -82,7 +87,10 @@ func sendConnectRequestPacket(conn net.PacketConn, clientServerIP string, destin
 	connectHeader = append(connectHeader, 0x42, 0x00)
 
 	destIPAddr, err := net.ResolveUDPAddr("udp", destinationNegotiateIP)
-	common.ShouldNotError(err)
+	if err != nil {
+		logging.Error("NATNEG", "Failed to resolve destination", destinationNegotiateIP, ":", err)
+		return
+	}
 	_, _ = conn.WriteTo(connectHeader, destIPAddr)
 }
 

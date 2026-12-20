@@ -211,8 +211,15 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		var b strings.Builder
 		for rows.Next() {
 			var id int64
-			_ = rows.Scan(&id)
+			if err := rows.Scan(&id); err != nil {
+				fail(err)
+				return
+			}
 			fmt.Fprintf(&b, "%d \n\r\t", id)
+		}
+		if err := rows.Err(); err != nil {
+			fail(err)
+			return
 		}
 		text(b.String())
 	}

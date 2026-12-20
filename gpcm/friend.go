@@ -87,7 +87,7 @@ func (g *GameSpySession) addFriend(command common.GameSpyCommand) {
 		return
 	}
 
-	fc := common.CalcFriendCodeString(uint32(newProfileId), g.User.GsbrCode[:4])
+	fc := common.CalcFriendCodeString(uint32(newProfileId), gsbrPrefix(g.User.GsbrCode))
 	logging.Info(g.ModuleName, "Add friend:", aurora.Cyan(strNewProfileId), aurora.Cyan(fc))
 
 	mutex.Lock()
@@ -164,7 +164,7 @@ func (g *GameSpySession) removeFriend(command common.GameSpyCommand) {
 	}
 	delProfileID32 := uint32(delProfileID64)
 
-	fc := common.CalcFriendCodeString(delProfileID32, g.User.GsbrCode[:4])
+	fc := common.CalcFriendCodeString(delProfileID32, gsbrPrefix(g.User.GsbrCode))
 	logging.Info(g.ModuleName, "Remove friend:", aurora.Cyan(strDelProfileID), aurora.Cyan(fc))
 
 	mutex.Lock()
