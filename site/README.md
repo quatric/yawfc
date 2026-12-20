@@ -20,8 +20,12 @@ Fonts are not committed (FOT-Rodin NTLG Pro is licensed). Make the subsets from 
     for w in B DB; do pyftsubset ~/Library/Fonts.old/FOT-RodinNTLGPro-$w.otf \
       --unicodes="U+0020-007E,U+00A0-00FF,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,U+2026,U+2022" \
       --flavor=woff2 --layout-features='kern,liga,palt,pwid' --output-file=public/fonts/rodin-$w.woff2; done
-    pyftsubset ~/Library/Fonts.old/FOT-RodinNTLGPro-EB.otf --text=YAWFC --flavor=woff2 \
+    pyftsubset ~/Library/Fonts.old/FOT-RodinNTLGPro-EB.otf --text=YAWFC \
+      --unicodes="U+0020,U+0025,U+002B-002E,U+0030-0039" --flavor=woff2 \
       --layout-features='kern,palt' --output-file=public/fonts/rodin-EB.woff2
+
+The EB weight sets the YAWFC wordmark and the big numbers in "YAWFC in numbers", so it needs the digits and the separators
+`Intl.NumberFormat` writes (a subset without them silently falls back to the system font).
 
 Deploy: copy `dist/` over `/var/www/yawfc` on the web server (do not delete what is there, the fonts live only on the server); Caddy
 serves it at yawfc.com. The launch countdown was removed after the 11:00 AM CST launch on Saturday 19 December 2026; there is no gate now.
