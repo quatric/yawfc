@@ -330,10 +330,10 @@ func (g *GameSpySession) mungeMatchReservation(toSession *GameSpySession, msgMat
 
 		// Kick the player(s)
 		if g.User.Restricted {
-			kickPlayer(toSession.User.ProfileId, resvError)
+			kickPlayer(g.User.ProfileId, resvError)
 		}
 		if toSession.User.Restricted {
-			kickPlayer(g.User.ProfileId, resvError)
+			kickPlayer(toSession.User.ProfileId, resvError)
 		}
 	}
 
@@ -363,6 +363,12 @@ func (g *GameSpySession) mungeMatchReservationResult(cmd byte, toSession *GameSp
 
 	if g.QR2IP == 0 || toSession.QR2IP == 0 {
 		logging.Error(g.ModuleName, "Missing QR2 IP")
+		g.replyError(ErrMessage)
+		return false
+	}
+
+	if toSession.Reservation.Reservation == nil || msgMatchData.ResvOK == nil {
+		logging.Error(g.ModuleName, "Missing reservation data for MatchResvOK")
 		g.replyError(ErrMessage)
 		return false
 	}

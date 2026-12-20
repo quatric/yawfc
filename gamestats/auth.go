@@ -75,6 +75,12 @@ func (g *GameStatsSession) authp(command common.GameSpyCommand) {
 		return
 	}
 
+	if g.gameInfo == nil {
+		logging.Error(g.ModuleName, "pauth received before auth")
+		g.Write(errorCmd)
+		return
+	}
+
 	g.ModuleName = "GSTATS:" + strconv.FormatInt(int64(g.User.ProfileId), 10)
 	g.Authenticated = true
 

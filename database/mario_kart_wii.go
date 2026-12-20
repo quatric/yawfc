@@ -45,6 +45,7 @@ const (
 		"WHERE courseid = $1 " +
 		"AND score < $2 " +
 		"AND pid <> $3 " +
+		"AND ghost IS NOT NULL " +
 		"ORDER BY score DESC " +
 		"LIMIT 1"
 	insertGhostFileStatement = "" +

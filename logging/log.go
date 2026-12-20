@@ -34,7 +34,7 @@ func SetOutput(output string) error {
 		time := time.Now()
 		logFilePath := time.Format(logDir + "/2006-01-02-15-04-05.log")
 
-		file, err := os.OpenFile(logFilePath, os.O_WRONLY|os.O_CREATE, 0400)
+		file, err := os.OpenFile(logFilePath, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0600)
 		if err != nil {
 			return err
 		}

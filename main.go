@@ -72,11 +72,10 @@ type RPCPacket struct {
 }
 
 func connectAndLogEvent(eventType string) {
-	var db database.Connection
+	db := database.Start(config)
 	defer db.Close()
-	defer logging.EventSynced(eventType, map[string]any{})
-	db = database.Start(config)
 	db.RegisterEvents(config, []string{eventType})
+	logging.EventSynced(eventType, map[string]any{})
 }
 
 // backendMain starts all the servers and creates an RPC server to communicate with the frontend
@@ -302,7 +301,8 @@ var (
 	backendReady = make(chan struct{})
 	frontendUuid string
 
-	connections = map[string]map[uint64]*net.Conn{}
+	connectionsMutex sync.Mutex
+	connections      = map[string]map[uint64]*net.Conn{}
 
 	integrated = false
 )
@@ -491,8 +491,11 @@ func frontendListen(server serverInfo) {
 		// A client pinned to another revival by <gameRoutes> goes to that server's same port.
 		if server.protocol == "tcp" {
 			var upstream string
-			if rpcClient != nil {
-				_ = rpcClient.Call("RPCPacket.ClientUpstream", common.HostOf(conn.RemoteAddr().String()), &upstream)
+			rpcMutex.Lock()
+			client := rpcClient
+			rpcMutex.Unlock()
+			if client != nil {
+				_ = client.Call("RPCPacket.ClientUpstream", common.HostOf(conn.RemoteAddr().String()), &upstream)
 			}
 			if upstream != "" {
 				// a DNS-routed revival is asked where its GameSpy server is; gpcm stands for every port
@@ -519,20 +522,23 @@ func handleConnection(server serverInfo, conn net.Conn, index uint64) {
 
 	rpcMutex.Lock()
 	rpcBusyCount.Add(1)
+	client := rpcClient
 	pConn := &conn
+	connectionsMutex.Lock()
 	connections[server.rpcName][index] = pConn
+	connectionsMutex.Unlock()
 	rpcMutex.Unlock()
 
-	err := rpcClient.Call("RPCPacket.NewConnection", RPCPacket{Server: server.rpcName, Index: index, Address: conn.RemoteAddr().String(), Data: []byte{}}, nil)
+	err := client.Call("RPCPacket.NewConnection", RPCPacket{Server: server.rpcName, Index: index, Address: conn.RemoteAddr().String(), Data: []byte{}}, nil)
 
 	rpcBusyCount.Done()
 
 	if err != nil {
 		logging.Error("FRONTEND", "Failed to forward new connection to backend:", err)
 
-		rpcMutex.Lock()
+		connectionsMutex.Lock()
 		delete(connections[server.rpcName], index)
-		rpcMutex.Unlock()
+		connectionsMutex.Unlock()
 		return
 	}
 
@@ -549,10 +555,11 @@ func handleConnection(server serverInfo, conn net.Conn, index uint64) {
 
 		rpcMutex.Lock()
 		rpcBusyCount.Add(1)
+		client = rpcClient
 		rpcMutex.Unlock()
 
 		// Forward the packet to the backend
-		err = rpcClient.Call("RPCPacket.HandlePacket", RPCPacket{Server: server.rpcName, Index: index, Address: conn.RemoteAddr().String(), Data: buffer[:n]}, nil)
+		err = client.Call("RPCPacket.HandlePacket", RPCPacket{Server: server.rpcName, Index: index, Address: conn.RemoteAddr().String(), Data: buffer[:n]}, nil)
 
 		rpcBusyCount.Done()
 
@@ -567,16 +574,20 @@ func handleConnection(server serverInfo, conn net.Conn, index uint64) {
 	}
 
 	rpcMutex.Lock()
+	connectionsMutex.Lock()
 	if connections[server.rpcName][index] != pConn {
+		connectionsMutex.Unlock()
 		rpcMutex.Unlock()
 		return
 	}
 
 	rpcBusyCount.Add(1)
+	client = rpcClient
 	delete(connections[server.rpcName], index)
+	connectionsMutex.Unlock()
 	rpcMutex.Unlock()
 
-	err = rpcClient.Call("RPCPacket.CloseConnection", RPCPacket{Server: server.rpcName, Index: index, Address: conn.RemoteAddr().String(), Data: []byte{}}, nil)
+	err = client.Call("RPCPacket.CloseConnection", RPCPacket{Server: server.rpcName, Index: index, Address: conn.RemoteAddr().String(), Data: []byte{}}, nil)
 
 	rpcBusyCount.Done()
 
@@ -594,7 +605,9 @@ func (r *RPCFrontendPacket) SendPacket(args RPCFrontendPacket, _ *struct{}) erro
 	rpcMutex.Lock()
 	defer rpcMutex.Unlock()
 
+	connectionsMutex.Lock()
 	conn := connections[args.Server][args.Index]
+	connectionsMutex.Unlock()
 	if conn == nil {
 		return common.ErrFrontendBadIndex
 	}
@@ -609,7 +622,9 @@ func (r *RPCFrontendPacket) CloseConnection(args RPCFrontendPacket, _ *struct{})
 	rpcMutex.Lock()
 	defer rpcMutex.Unlock()
 
+	connectionsMutex.Lock()
 	conn := connections[args.Server][args.Index]
+	connectionsMutex.Unlock()
 	if conn == nil {
 		return common.ErrFrontendBadIndex
 	}
@@ -619,8 +634,7 @@ func (r *RPCFrontendPacket) CloseConnection(args RPCFrontendPacket, _ *struct{})
 
 // RPCFrontendPacket.ReloadBackend is called by an external program to reload the backend
 func (r *RPCFrontendPacket) ReloadBackend(_ struct{}, _ *struct{}) error {
-	var stateUid string
-	common.ShouldNotError(r.ShutdownBackend(struct{}{}, &stateUid))
+	stateUid := r.shutdownBackend(false)
 
 	err := rpcClient.Call("RPCPacket.Shutdown", stateUid, nil)
 	if err != nil && !strings.Contains(err.Error(), "An existing connection was forcibly closed by the remote host.") {
@@ -632,7 +646,7 @@ func (r *RPCFrontendPacket) ReloadBackend(_ struct{}, _ *struct{}) error {
 		logging.Error("FRONTEND", "Failed to close RPC client:", err)
 	}
 
-	// Unlocks the mutex locked by ShutdownBackend
+	// Unlocks the mutex locked by shutdownBackend
 	startBackendProcess(true, true)
 
 	return nil
@@ -640,6 +654,11 @@ func (r *RPCFrontendPacket) ReloadBackend(_ struct{}, _ *struct{}) error {
 
 // RPCFrontendPacket.ShutdownBackend is called by the backend to prepare for shutdown
 func (r *RPCFrontendPacket) ShutdownBackend(_ struct{}, uuid *string) error {
+	*uuid = r.shutdownBackend(true)
+	return nil
+}
+
+func (r *RPCFrontendPacket) shutdownBackend(spawnWait bool) string {
 	logging.Notice("FRONTEND", "Shutting down backend")
 
 	// Lock indefinitely
@@ -648,15 +667,14 @@ func (r *RPCFrontendPacket) ShutdownBackend(_ struct{}, uuid *string) error {
 	rpcBusyCount.Wait()
 
 	if !integrated {
-		go waitForBackend()
+		if spawnWait {
+			go waitForBackend()
+		}
 
 		frontendUuid = common.RandomString(32)
-		*uuid = frontendUuid
-	} else {
-		*uuid = ""
+		return frontendUuid
 	}
-
-	return nil
+	return ""
 }
 
 // RPCFrontendPacket.VerifyState is called by the backend to verify the state UUID
@@ -672,12 +690,14 @@ func (r *RPCFrontendPacket) VerifyState(uuid string, reload *bool) error {
 		logging.Notice("FRONTEND", "VerifyState: Resetting all connections")
 
 		// Close all connections
+		connectionsMutex.Lock()
 		for _, server := range connections {
 			for index, conn := range server {
 				_ = (*conn).Close()
 				delete(server, index)
 			}
 		}
+		connectionsMutex.Unlock()
 
 		*reload = false
 		return nil

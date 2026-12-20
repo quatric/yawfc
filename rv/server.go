@@ -280,6 +280,11 @@ func (s *Server) handle(p *Packet, from *net.UDPAddr) {
 			if int(p.Seq) == c.lastSeq && p.Part == 0 {
 				return // retransmit of a delivered message
 			}
+			if len(c.frag)+len(p.Payload) > maxInflateSize {
+				s.Logf(1, "[%s] fragment buffer overflow from %v", s.Name, c.Addr)
+				c.frag = nil
+				return
+			}
 			c.frag = append(c.frag, p.Payload...)
 			if p.Part != 0 {
 				return

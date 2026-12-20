@@ -93,7 +93,11 @@ func addFileAttributes(fields map[string]database.SakeField, field string) {
 	if !ok {
 		return
 	}
-	meta, err := os.ReadFile(filepath.Join(mvdkFileDir, strings.TrimSpace(f.Value)+".meta"))
+	id, err := strconv.ParseUint(strings.TrimSpace(f.Value), 10, 64)
+	if err != nil {
+		return
+	}
+	meta, err := os.ReadFile(filepath.Join(mvdkFileDir, strconv.FormatUint(id, 10)+".meta"))
 	if err != nil {
 		return
 	}

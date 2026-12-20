@@ -274,6 +274,9 @@ func (c *Connection) GetSakeRecords(gameId int, ownerIds []int32, tableId string
 		records = append(records, record)
 	}
 
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	return records, nil
 }
 

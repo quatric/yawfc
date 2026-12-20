@@ -156,11 +156,10 @@ func authenticate(authInfo AuthInfo, requiredRole Role) bool {
 }
 
 func replyError(w http.ResponseWriter, statusCode int, errMsg APIErrorString) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(statusCode)
-
 	jsonData := []byte(`{"error":"` + string(errMsg) + `"}`)
+	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Content-Length", strconv.Itoa(len(jsonData)))
+	w.WriteHeader(statusCode)
 	_, _ = w.Write(jsonData)
 }
 

@@ -174,6 +174,9 @@ func specialGhostEntry(id uint32, rkg []byte) (specialGhost, error) {
 	if err != nil {
 		return specialGhost{}, err
 	}
+	if len(raw) < rkgHeaderSize+6 {
+		return specialGhost{}, fmt.Errorf("%w: decompressed data is too short", errBadRKG)
+	}
 	inLen := int(binary.BigEndian.Uint16(raw[0x0E:]))
 	counts := int(binary.BigEndian.Uint16(raw[rkgHeaderSize:])) + int(binary.BigEndian.Uint16(raw[rkgHeaderSize+2:])) +
 		int(binary.BigEndian.Uint16(raw[rkgHeaderSize+4:]))

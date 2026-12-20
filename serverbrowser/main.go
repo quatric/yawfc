@@ -62,10 +62,13 @@ func Shutdown() {
 		common.ShouldNotError(file.Close())
 	}()
 
+	mutex.RLock()
 	encoder := gob.NewEncoder(file)
 	common.ShouldNotError(encoder.Encode(connBuffers))
+	count := len(connBuffers)
+	mutex.RUnlock()
 
-	logging.Notice("SB", "Saved", aurora.Cyan(len(connBuffers)), "connections")
+	logging.Notice("SB", "Saved", aurora.Cyan(count), "connections")
 }
 
 func NewConnection(index uint64, address string) {
@@ -80,27 +83,18 @@ func CloseConnection(index uint64) {
 func HandlePacket(index uint64, data []byte, address string) {
 	moduleName := "SB:" + address
 
-	mutex.RLock()
+	mutex.Lock()
 	buffer := connBuffers[index]
-	mutex.RUnlock()
-
 	if buffer == nil {
 		buffer = &[]byte{}
-		defer func() {
-			if buffer == nil {
-				return
-			}
-
-			mutex.Lock()
-			connBuffers[index] = buffer
-			mutex.Unlock()
-		}()
+		connBuffers[index] = buffer
 	}
 
 	if len(*buffer)+len(data) > 0x1000 {
 		logging.Error(moduleName, "Buffer overflow")
+		delete(connBuffers, index)
+		mutex.Unlock()
 		_ = common.CloseConnection(ServerName, index)
-		buffer = nil
 		return
 	}
 
@@ -109,32 +103,44 @@ func HandlePacket(index uint64, data []byte, address string) {
 	// Packets can be sent in fragments, so we need to check if we have a full packet
 	// The first two bytes signify the packet size
 	if len(*buffer) < 2 {
+		mutex.Unlock()
 		return
 	}
 
 	packetSize := binary.BigEndian.Uint16((*buffer)[:2])
 	if packetSize < 3 || packetSize > 0x1000 {
 		logging.Error(moduleName, "Invalid packet size - terminating")
+		delete(connBuffers, index)
+		mutex.Unlock()
 		_ = common.CloseConnection(ServerName, index)
-		buffer = nil
 		return
 	}
 
 	if len(*buffer) < int(packetSize) {
+		mutex.Unlock()
 		return
 	}
 
-	switch (*buffer)[2] {
+	packet := make([]byte, packetSize)
+	copy(packet, (*buffer)[:packetSize])
+	if len(*buffer) > int(packetSize) {
+		*buffer = (*buffer)[packetSize:]
+	} else {
+		delete(connBuffers, index)
+	}
+	mutex.Unlock()
+
+	switch packet[2] {
 	case ServerListRequest:
 		// logging.Info(moduleName, "Command:", aurora.Yellow("SERVER_LIST_REQUEST"))
-		handleServerListRequest(moduleName, index, address, (*buffer)[:packetSize])
+		handleServerListRequest(moduleName, index, address, packet)
 
 	case ServerInfoRequest:
 		logging.Info(moduleName, "Command:", aurora.Yellow("SERVER_INFO_REQUEST"))
 
 	case SendMessageRequest:
 		// logging.Info(moduleName, "Command:", aurora.Yellow("SEND_MESSAGE_REQUEST"))
-		handleSendMessageRequest(moduleName, index, address, (*buffer)[:packetSize])
+		handleSendMessageRequest(moduleName, index, address, packet)
 
 	case KeepaliveReply:
 		logging.Info(moduleName, "Command:", aurora.Yellow("KEEPALIVE_REPLY"))
@@ -146,13 +152,6 @@ func HandlePacket(index uint64, data []byte, address string) {
 		logging.Info(moduleName, "Command:", aurora.Yellow("PLAYER_SEARCH_REQUEST"))
 
 	default:
-		logging.Error(moduleName, "Unknown command:", aurora.Cyan((*buffer)[2]))
-	}
-
-	if len(*buffer) > int(packetSize) {
-		*buffer = (*buffer)[packetSize:]
-	} else {
-		*buffer = []byte{}
-		buffer = nil
+		logging.Error(moduleName, "Unknown command:", aurora.Cyan(packet[2]))
 	}
 }

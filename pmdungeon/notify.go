@@ -192,6 +192,9 @@ func sendSMTP(to, subject string, body [][2]string) error {
 	})
 	_, _ = io.WriteString(pw, strings.Join(lines, "\n"))
 	_ = mw.Close()
+	if strings.ContainsAny(to, "\r\n") || strings.ContainsAny(subject, "\r\n") {
+		return errors.New("invalid email header")
+	}
 	msg := "Content-Type: multipart/alternative; boundary=\"" + mw.Boundary() + "\"\r\nMIME-Version: 1.0\r\n" +
 		"Subject: " + subject + "\r\nFrom: pelipper@pokewii.net\r\nTo: " + to + "\r\n\r\n" + part.String()
 	host, _, _ := strings.Cut(smtpServer, ":")

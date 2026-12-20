@@ -33,15 +33,33 @@ type R struct {
 func (r *R) take(n int) []byte {
 	if r.Err != nil || n < 0 || len(r.B) < n {
 		r.Err = errShort
-		return make([]byte, max(n, 0))
+		return nil
 	}
 	v := r.B[:n]
 	r.B = r.B[n:]
 	return v
 }
-func (r *R) U8() byte    { return r.take(1)[0] }
-func (r *R) U16() uint16 { return binary.LittleEndian.Uint16(r.take(2)) }
-func (r *R) U32() uint32 { return binary.LittleEndian.Uint32(r.take(4)) }
+func (r *R) U8() byte {
+	b := r.take(1)
+	if len(b) < 1 {
+		return 0
+	}
+	return b[0]
+}
+func (r *R) U16() uint16 {
+	b := r.take(2)
+	if len(b) < 2 {
+		return 0
+	}
+	return binary.LittleEndian.Uint16(b)
+}
+func (r *R) U32() uint32 {
+	b := r.take(4)
+	if len(b) < 4 {
+		return 0
+	}
+	return binary.LittleEndian.Uint32(b)
+}
 func (r *R) Str() string {
 	n := int(r.U16())
 	s := r.take(n)

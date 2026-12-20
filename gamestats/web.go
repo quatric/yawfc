@@ -80,6 +80,8 @@ func HandleWebRequest(w http.ResponseWriter, r *http.Request) {
 
 		if hash != expectedHash {
 			logging.Warn(moduleName, "Invalid hash")
+			replyHTTPError(w, http.StatusForbidden, "403 Forbidden")
+			return
 		}
 
 		switch subPath {

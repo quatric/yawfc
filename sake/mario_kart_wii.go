@@ -264,6 +264,11 @@ func handleMarioKartWiiGhostDownloadRequest(responseWriter http.ResponseWriter, 
 		responseWriter.Header().Set(SakeFileResultHeader, strconv.Itoa(SakeFileResultServerError))
 		return
 	}
+	if len(ghost) < common.RKGDFileMinSize {
+		logging.Error(moduleName, "Stored ghost file is empty or too short:", aurora.Cyan(len(ghost)))
+		responseWriter.Header().Set(SakeFileResultHeader, strconv.Itoa(SakeFileResultServerError))
+		return
+	}
 
 	ghostData := common.RKGhostData(ghost)
 	ghostData.SetMiiData(ghostData.GetMiiData().ClearMiiInfo())

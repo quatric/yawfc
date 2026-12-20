@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"hash/crc32"
+	"html"
 	"io"
 	"log"
 	"math/big"
@@ -426,8 +427,13 @@ func qget(q map[string][]string, k string) string {
 
 // parseForm is CustomHandler.parse_form: DWC base64 fields; words stay bytes, devname and
 // ingamesn are UTF-16BE, everything else ASCII.
+const maxBodySize = 1 << 20
+
 func parseForm(r *http.Request) map[string][]byte {
 	n := must(pyInt(r.Header.Get("Content-Length")))
+	if n < 0 || n > maxBodySize {
+		panic(fmt.Errorf("request body too large: %d", n))
+	}
 	body := must(io.ReadAll(io.LimitReader(r.Body, n)))
 	out := map[string][]byte{}
 	for k, v := range parseQS(asciiDecode(body)) {
@@ -554,7 +560,11 @@ func nasLogin(w http.ResponseWriter, data map[string][]byte, action string) {
 		if pf := c.First(ProfileChange, KV{"devname", devname}, KV{"team", team}); pf != nil {
 			c.Delete(ProfileChange, KV{"pid", pf["pid"]})
 			c.Delete(Profile, KV{"pid", profile["pid"]})
-			c.Delete(GlobalProfile, KV{"gbsr", gprofile["gbsr"]})
+			if gsbr, ok := gprofile["gbsr"].(string); ok && gsbr != "" {
+				c.Delete(GlobalProfile, KV{"gbsr", gsbr}, KV{"userid", gprofile["userid"]})
+			} else {
+				c.Delete(GlobalProfile, KV{"profileid", gprofile["profileid"]})
+			}
 			gprofile["profileid"], profile["pid"] = pf["pid"], pf["pid"]
 			c.Insert(Ins{GlobalProfile, gprofile}, Ins{Profile, profile})
 		}
@@ -679,6 +689,9 @@ func rewirePost(r *http.Request, ctype string) (page []byte) {
 	}()
 	c := Conn{}
 	n := must(pyInt(r.Header.Get("Content-Length")))
+	if n < 0 || n > maxBodySize {
+		return fill("white", "red", "Invalid form data")
+	}
 	denc := parseQS(asciiDecode(must(io.ReadAll(io.LimitReader(r.Body, n)))))
 	if denc["devname"] == nil || denc["team"] == nil || denc["code"] == nil {
 		return fill("white", "red", "Invalid form data")
@@ -720,12 +733,12 @@ func renderIndexPage() []byte {
 			message = "We were defeated! Please help!"
 		}
 		cards = append(cards, pyFormat(rescueTmpl, map[string]string{
-			"title":   makePretty(pyStr(title), rq.I("lang")),
-			"dungeon": formatFloor(c, rq.I("dungeon"), rq.I("floor")),
-			"code":    formatRescueCode(rq.I("rid")),
-			"team":    pyStr(rq["team"]),
-			"game":    game,
-			"message": makePretty(pyStr(message), rq.I("lang")),
+			"title":   html.EscapeString(makePretty(pyStr(title), rq.I("lang"))),
+			"dungeon": html.EscapeString(formatFloor(c, rq.I("dungeon"), rq.I("floor"))),
+			"code":    html.EscapeString(formatRescueCode(rq.I("rid"))),
+			"team":    html.EscapeString(pyStr(rq["team"])),
+			"game":    html.EscapeString(game),
+			"message": html.EscapeString(makePretty(pyStr(message), rq.I("lang"))),
 		}))
 	}
 	return []byte(pyFormat(string(staticFile("static/templates/main.html")), map[string]string{

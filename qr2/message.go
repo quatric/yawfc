@@ -357,6 +357,10 @@ func processClientMessage(moduleName string, sender, receiver *Session, message 
 		}
 
 		if cmd == common.MatchResvOK {
+			if receiver.Reservation.Reservation == nil || matchData.ResvOK == nil {
+				logging.Warn(moduleName, "Missing reservation data for MatchResvOK")
+				return
+			}
 			if !processResvOK(moduleName, matchData.Version, *receiver.Reservation.Reservation, *matchData.ResvOK, sender, receiver) {
 				return
 			}

@@ -55,7 +55,7 @@ func parseGameSpyMessage(msg string, gameStats bool) ([]GameSpyCommand, error) {
 					return nil, err
 				}
 
-				if len(msg) < dataLength+1 {
+				if dataLength < 0 || len(msg) < dataLength+1 {
 					return nil, ErrInvalidGameSpyCommand
 				}
 

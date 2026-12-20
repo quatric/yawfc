@@ -375,7 +375,7 @@ func (c *tlsConnection) handleTLSHandshake() (err error) {
 		peekMatchDS = err == nil
 	}
 
-	if rsaKeyWii != nil && err == errUnexpectedBytes {
+	if rsaKeyWii != nil && (rsaKeyDS == nil || err == errUnexpectedBytes) {
 		consumed, err = readBytes(c.Conn, wiiClientHelloPrefix, consumed)
 		peekMatchWii = err == nil
 	}
@@ -478,7 +478,7 @@ func (c *consoleTLSConn) Read(b []byte) (n int, err error) {
 		}
 
 		recordLength = binary.BigEndian.Uint16(buf[3:5])
-		if recordLength < 17 || (recordLength+5) > 0x1000 {
+		if recordLength < 17 || int(recordLength)+5 > 0x1000 {
 			return 0, errors.New("invalid record length")
 		}
 
@@ -489,7 +489,8 @@ func (c *consoleTLSConn) Read(b []byte) (n int, err error) {
 
 	buf := c.encodedBuffer.Bytes()
 	// Decrypt content
-	c.ClientCipher.XORKeyStream(buf[5:5+recordLength], buf[5:5+recordLength])
+	end := 5 + int(recordLength)
+	c.ClientCipher.XORKeyStream(buf[5:end], buf[5:end])
 
 	if buf[0] != 0x17 {
 		if buf[0] == 0x15 || buf[5] == 0x01 || buf[6] == 0x00 {

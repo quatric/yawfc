@@ -382,9 +382,6 @@ func (g *GameSpySession) login(command common.GameSpyCommand) {
 			}
 		}
 	}
-	sessions[g.User.ProfileId] = g
-	mutex.Unlock()
-
 	g.AuthToken = authToken
 	g.LoginTicket = common.GPCMLoginTicket{ProfileID: g.User.ProfileId}.Marshal()
 	g.SessionKey = int32(common.RandInt63n(290000000) + 10000000)
@@ -393,7 +390,12 @@ func (g *GameSpySession) login(command common.GameSpyCommand) {
 	g.LoggedIn = true
 
 	g.ModuleName = "GPCM:" + strconv.FormatInt(int64(g.User.ProfileId), 10)
-	g.ModuleName += "/" + common.CalcFriendCodeString(g.User.ProfileId, g.User.GsbrCode[:4])
+	if len(g.User.GsbrCode) >= 4 {
+		g.ModuleName += "/" + common.CalcFriendCodeString(g.User.ProfileId, g.User.GsbrCode[:4])
+	}
+
+	sessions[g.User.ProfileId] = g
+	mutex.Unlock()
 
 	// Notify QR2 of the login
 	qr2.Login(g.User.ProfileId, g.GameCode, g.InGameName, g.ConsoleFriendCode, g.User.GsbrCode[:4], g.RemoteAddr, g.NeedsExploit, g.DeviceAuthenticated, g.User.Restricted)
@@ -476,7 +478,7 @@ func checkPayloadVersion(payloadVer string) bool {
 	// beta := verInt & 4095
 
 	for _, v := range MinimumPayloadVersions {
-		if v.major >= major && minor >= v.minor {
+		if major > v.major || (major == v.major && minor >= v.minor) {
 			return true
 		}
 	}

@@ -55,14 +55,17 @@ func (c *Connection) RemoveSakeSong(gameId int, songId int32) (bool, error) {
 		return false, err
 	}
 	defer tx.Rollback(c.ctx)
-	if _, err := tx.Exec(c.ctx, `DELETE FROM sake_ratings WHERE game_id = $1 AND table_id = 'bbdx_scores' AND record_id = $2`, gameId, songId); err != nil {
-		return false, err
-	}
 	tag, err := tx.Exec(c.ctx, `DELETE FROM sake_records WHERE game_id = $1 AND table_id = 'bbdx_scores' AND record_id = $2 AND owner_id <> 0`, gameId, songId)
 	if err != nil {
 		return false, err
 	}
-	return tag.RowsAffected() > 0, tx.Commit(c.ctx)
+	if tag.RowsAffected() == 0 {
+		return false, nil
+	}
+	if _, err := tx.Exec(c.ctx, `DELETE FROM sake_ratings WHERE game_id = $1 AND table_id = 'bbdx_scores' AND record_id = $2`, gameId, songId); err != nil {
+		return false, err
+	}
+	return true, tx.Commit(c.ctx)
 }
 
 // SakeSongName is a song's name and creator for notifications, still encoded; both are empty if it is gone.

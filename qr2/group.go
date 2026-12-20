@@ -301,7 +301,7 @@ func checkReservationAllowed(moduleName string, sender, destination *Session, jo
 		return "ok"
 	}
 
-	if destination.groupPointer.MatchType != "private" {
+	if destination.groupPointer.MatchType != "2" && destination.groupPointer.MatchType != "3" {
 		return "restricted_join"
 	}
 
@@ -445,6 +445,11 @@ func ProcessUSER(senderPid uint32, senderIP uint64, packet []byte) {
 	}
 	mutex.Unlock()
 
+	if len(packet) < 0x08 {
+		logging.Error(moduleName, "Received truncated USER packet:", aurora.Cyan(len(packet)))
+		gpErrorCallback(senderPid, "bad_packet")
+		return
+	}
 	miiGroupCount := binary.BigEndian.Uint16(packet[0x04:0x06])
 	if miiGroupCount != 2 {
 		logging.Error(moduleName, "Received USER packet with unexpected Mii group count", aurora.Cyan(miiGroupCount))
@@ -463,6 +468,11 @@ func ProcessUSER(senderPid uint32, senderIP uint64, packet []byte) {
 		}
 
 		index := 0x08 + i*0x4C
+		if len(packet) < index+0x4C {
+			logging.Error(moduleName, "Received truncated USER packet for Mii group", aurora.Cyan(i))
+			gpErrorCallback(senderPid, "bad_packet")
+			return
+		}
 		mii := common.RawMiiFromBytes(packet[index : index+0x4C])
 		if mii.CalculateMiiCRC() != 0x0000 {
 			logging.Error(moduleName, "Received USER packet with invalid Mii data CRC")

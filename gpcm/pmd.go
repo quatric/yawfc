@@ -1,6 +1,7 @@
 package gpcm
 
 import (
+	"crypto/subtle"
 	"strconv"
 	"time"
 	"wwfc/common"
@@ -21,6 +22,10 @@ const PMDGameName = "pokedngnwii"
 // then hands off to the same user/session/QR2 machinery every other game
 // uses, so friends, status and matchmaking are fully shared from here on.
 func (g *GameSpySession) pmdLogin(command common.GameSpyCommand) {
+	if g.LoggedIn {
+		g.replyError(ErrLogin)
+		return
+	}
 	authToken := command.OtherValues["authtoken"]
 	clientChallenge := command.OtherValues["challenge"]
 
@@ -36,15 +41,15 @@ func (g *GameSpySession) pmdLogin(command common.GameSpyCommand) {
 		return
 	}
 
-	if err := db.EnsurePMDUser(profile); err != nil {
-		logging.Error(g.ModuleName, "PMD login: could not create account:", err)
+	response := generateResponse(g.Challenge, profile.Challenge, authToken, clientChallenge)
+	if subtle.ConstantTimeCompare([]byte(response), []byte(command.OtherValues["response"])) != 1 {
+		logging.Error(g.ModuleName, "PMD login: bad response")
 		g.replyError(ErrLogin)
 		return
 	}
 
-	response := generateResponse(g.Challenge, profile.Challenge, authToken, clientChallenge)
-	if response != command.OtherValues["response"] {
-		logging.Error(g.ModuleName, "PMD login: bad response")
+	if err := db.EnsurePMDUser(profile); err != nil {
+		logging.Error(g.ModuleName, "PMD login: could not create account:", err)
 		g.replyError(ErrLogin)
 		return
 	}
@@ -93,16 +98,18 @@ func (g *GameSpySession) pmdLogin(command common.GameSpyCommand) {
 	g.User.FirstName = profile.FirstName
 	g.User.LastName = profile.LastName
 
-	sessions[g.User.ProfileId] = g
-	mutex.Unlock()
-
 	g.AuthToken = authToken
 	g.LoginTicket = common.GPCMLoginTicket{ProfileID: g.User.ProfileId}.Marshal()
-	g.SessionKey = int32(100000000)
+	g.SessionKey = int32(common.RandInt63n(290000000) + 10000000)
 	g.LoggedIn = true
 
 	g.ModuleName = "GPCM:" + strconv.FormatInt(int64(g.User.ProfileId), 10)
-	g.ModuleName += "/" + common.CalcFriendCodeString(g.User.ProfileId, g.User.GsbrCode[:4])
+	if len(g.User.GsbrCode) >= 4 {
+		g.ModuleName += "/" + common.CalcFriendCodeString(g.User.ProfileId, g.User.GsbrCode[:4])
+	}
+
+	sessions[g.User.ProfileId] = g
+	mutex.Unlock()
 
 	qr2.Login(g.User.ProfileId, g.GameCode, g.InGameName, g.ConsoleFriendCode, g.User.GsbrCode[:4], g.RemoteAddr, false, false, g.User.Restricted)
 

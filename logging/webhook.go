@@ -43,6 +43,9 @@ type webhookPayload struct {
 }
 
 func encodeWebhookValue(value any) string {
+	if value == nil {
+		return ""
+	}
 	if reflect.TypeOf(value).Kind() == reflect.Array {
 		var sb strings.Builder
 		s := reflect.ValueOf(value)

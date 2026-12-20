@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 BOX = os.environ.get("WFC_CONTAINER", "wfc")
 STATE = os.environ.get("STATE_DIR", "/var/lib/yawfc-stats")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
-FORWARD = re.compile(r"\[NAS:(\d+\.\d+\.\d+\.\d+):\d+\]: Forwarding ")
+FORWARD = re.compile(r"\[NAS:(\[?[0-9a-fA-F:.]+\]?):\d+\]: Forwarding ")
 
 
 def run(*cmd):
@@ -45,15 +45,26 @@ def main(out):
     for line in run("journalctl", "-u", "wwfc.service", "--no-pager", "-o", "cat").splitlines():
         m = FORWARD.search(ANSI.sub("", line))
         if m:
-            ips.add(m.group(1))
+            ips.add(m.group(1).strip("[]"))
     for line in psql("select distinct last_ip_address from users where length(last_ip_address)>0").splitlines():
-        ips.add(re.sub(r":\d+$", "", line.strip()))
+        addr = line.strip()
+        if addr.startswith("["):
+            addr = addr[1:].split("]", 1)[0]
+        elif addr.count(":") == 1:
+            addr = addr.rsplit(":", 1)[0]
+        if addr:
+            ips.add(addr)
 
     clients_path = os.path.join(STATE, "clients")
-    seen = set(open(clients_path).read().split()) if os.path.exists(clients_path) else set()
+    seen = set()
+    if os.path.exists(clients_path):
+        with open(clients_path) as f:
+            seen = set(f.read().split())
     seen |= {hashlib.sha256((salt + ip).encode()).hexdigest() for ip in ips if ip}
-    with open(clients_path, "w") as f:
+    cfd, ctmp = tempfile.mkstemp(dir=STATE, prefix="clients.")
+    with os.fdopen(cfd, "w") as f:
         f.write("\n".join(sorted(seen)) + "\n")
+    os.replace(ctmp, clients_path)
 
     stats = {
         "clients": len(seen),

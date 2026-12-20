@@ -6,6 +6,7 @@ import (
 	"crypto/hmac"
 	"crypto/md5"
 	"crypto/rc4"
+	"fmt"
 	"io"
 )
 
@@ -41,13 +42,22 @@ func zip(b []byte) []byte {
 	return buf.Bytes()
 }
 
+const maxInflateSize = 1 << 20
+
 func unzip(b []byte) ([]byte, error) {
 	r, err := zlib.NewReader(bytes.NewReader(b))
 	if err != nil {
 		return nil, err
 	}
 	defer r.Close()
-	return io.ReadAll(r)
+	out, err := io.ReadAll(io.LimitReader(r, maxInflateSize+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(out) > maxInflateSize {
+		return nil, fmt.Errorf("rv: inflated payload exceeds %d bytes", maxInflateSize)
+	}
+	return out, nil
 }
 
 // DeriveKey is Quazal's Kerberos key: MD5 iterated 65000+pid%1024 times.

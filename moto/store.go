@@ -136,11 +136,16 @@ func (s *Store) submit(eid int, plid int64, sc, tm, icol, iuse int64, ghost []by
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return false, err
 	}
-	_, err = s.db.Exec(`insert into moto_scores (eid, plid, score, time, icol, iuse, ghost, created) values ($1, $2, $3, $4, $5, $6, $7, $8)
+	res, err := s.db.Exec(`insert into moto_scores (eid, plid, score, time, icol, iuse, ghost, created) values ($1, $2, $3, $4, $5, $6, $7, $8)
 		on conflict (eid, plid) do update set score = excluded.score, time = excluded.time, icol = excluded.icol,
-		iuse = excluded.iuse, ghost = excluded.ghost, created = excluded.created`,
+		iuse = excluded.iuse, ghost = excluded.ghost, created = excluded.created
+		where excluded.score > moto_scores.score`,
 		eid, plid, sc, tm, icol, iuse, ghost, time.Now().Unix())
-	return err == nil, err
+	if err != nil {
+		return false, err
+	}
+	n, _ := res.RowsAffected()
+	return n > 0, nil
 }
 
 // board returns an event's scores, best first, with ranks (equal scores share a rank).

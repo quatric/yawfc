@@ -92,10 +92,13 @@ func Shutdown() {
 	}()
 	defer db.Close()
 
+	mutex.RLock()
 	encoder := gob.NewEncoder(file)
 	common.ShouldNotError(encoder.Encode(sessionsByConnIndex))
+	count := len(sessionsByConnIndex)
+	mutex.RUnlock()
 
-	logging.Notice("GSTATS", "Saved", aurora.Cyan(len(sessionsByConnIndex)), "sessions")
+	logging.Notice("GSTATS", "Saved", aurora.Cyan(count), "sessions")
 }
 
 func NewConnection(index uint64, address string) {
@@ -197,7 +200,7 @@ func HandlePacket(index uint64, data []byte) {
 			continue
 		}
 
-		decrypted.WriteRune(rune(session.ReadBuffer[i] ^ "GameSpy3D"[p]))
+		decrypted.WriteByte(session.ReadBuffer[i] ^ "GameSpy3D"[p])
 		p = (p + 1) % 9
 	}
 
