@@ -46,6 +46,7 @@ def main():
     head = rows[0]
     if "billy" not in head:
         head.append("billy")
+    billy_col = head.index("billy")
     cache = {}
     for r in rows[1:]:
         r += [""] * (len(head) - len(r))
@@ -71,10 +72,10 @@ def main():
                 code = "RVL-" + code if wii else code
                 cache.setdefault(code, count(code, wii))
                 out.append(f"{code}={cache[code]}")
-        r[-1] = ",".join(out) if any(not o.endswith("=0") for o in out) else "-"
+        r[billy_col] = ",".join(out) if any(not o.endswith("=0") for o in out) else "-"
     with open(path, "w", newline="", encoding="utf-8") as o:
         csv.writer(o, delimiter="\t").writerows(rows)
-    have = sum(1 for r in rows[1:] if r[-1] not in ("", "-"))
+    have = sum(1 for r in rows[1:] if r[billy_col] not in ("", "-"))
     dls = sum(1 for r in rows[1:] if r[4] == "True")
     print(f"{have} of {dls} games with the DLS1 client have files on Billy's server -> {path}")
 

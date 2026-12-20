@@ -286,7 +286,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 
 	case "level/freesearchpick":
-		ids(d.Query(`select levelid from boomblox_levels where name like $1`+shown+` limit $2 offset $3`, "%"+q("text")+"%", size, page*size))
+		ids(d.Query(`select levelid from boomblox_levels where name like $1`+shown+` order by levelid limit $2 offset $3`, "%"+q("text")+"%", size, page*size))
 
 	case "level/quickpick", "level/gamestylepick":
 		where := "maxp = 1 and gamestyle != 300" // single player; the other modes follow from the player count

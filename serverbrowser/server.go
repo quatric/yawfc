@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"net/netip"
 	"regexp"
 	"strconv"
 	"strings"
@@ -127,15 +128,14 @@ func handleServerListRequest(moduleName string, connIndex uint64, address string
 		return
 	}
 
-	var output []byte
-	for _, s := range strings.Split(strings.Split(address, ":")[0], ".") {
-		val, err := strconv.Atoi(s)
-		if err != nil {
-			panic(err)
-		}
-
-		output = append(output, byte(val))
+	ap, err := netip.ParseAddrPort(address)
+	if err != nil || !ap.Addr().Is4() {
+		logging.Error(moduleName, "Invalid IPv4 address:", aurora.Cyan(address))
+		return
 	}
+	ipBytes := ap.Addr().As4()
+	output := make([]byte, 0, 64)
+	output = append(output, ipBytes[:]...)
 
 	var fieldList []string
 	if options&NoServerListOption == 0 {
@@ -156,11 +156,7 @@ func handleServerListRequest(moduleName string, connIndex uint64, address string
 	}
 
 	// The client's port
-	port, err := strconv.Atoi(strings.Split(address, ":")[1])
-	if err != nil {
-		panic(err)
-	}
-	output = binary.BigEndian.AppendUint16(output, uint16(port))
+	output = binary.BigEndian.AppendUint16(output, ap.Port())
 
 	output = append(output, byte(len(fieldList)))
 	for _, field := range fieldList {

@@ -357,6 +357,8 @@ func (g *GameSpySession) login(command common.GameSpyCommand) {
 					"console_friend_code": g.ConsoleFriendCode,
 				},
 			)
+		} else if g.ConsoleFriendCode > common.MaxWiiFriendCode {
+			logging.Warn(g.ModuleName, "Console friend code", aurora.Cyan(g.ConsoleFriendCode), "not bound: out of range")
 		} else {
 			logging.Warn(g.ModuleName, "Console friend code", aurora.Cyan(g.ConsoleFriendCode), "not bound: already recorded for an account")
 		}
