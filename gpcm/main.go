@@ -78,6 +78,10 @@ func StartServer(reload bool) {
 	// Start SQL
 	db = database.Start(config)
 	db.UpdateTables()
+	if err := db.LoadLoginTicketSecret(); err != nil {
+		// Without the stored secret, tickets would be invalid after the next restart. Refuse to start instead.
+		panic(err)
+	}
 
 	allowDefaultDolphinKeys = config.AllowDefaultDolphinKeys
 

@@ -6,6 +6,7 @@ func (c *Connection) UpdateTables() {
 	c.createTVShowKingTable()
 	c.createBlastWorksTable()
 	c.createIPBanTable()
+	c.createConsoleFriendCodeColumn()
 
 	_, _ = c.pool.Exec(c.ctx, `
 

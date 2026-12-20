@@ -49,7 +49,16 @@ ALTER TABLE ONLY public.users
     ADD IF NOT EXISTS ban_tos boolean,
 	ADD IF NOT EXISTS open_host boolean DEFAULT false,
     ADD IF NOT EXISTS login_count bigint DEFAULT 0,
-    ADD IF NOT EXISTS last_login timestamp without time zone;
+    ADD IF NOT EXISTS last_login timestamp without time zone,
+    ADD IF NOT EXISTS console_friend_code bigint;
+
+CREATE UNIQUE INDEX IF NOT EXISTS users_console_friend_code_key
+    ON public.users (console_friend_code) WHERE console_friend_code IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS public.server_secrets (
+    name character varying PRIMARY KEY,
+    value bytea NOT NULL
+);
 
 --
 -- Change ng_device_id from bigint to bigint[]

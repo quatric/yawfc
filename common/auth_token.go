@@ -33,10 +33,31 @@ var (
 	// Per-process key for the NAS auth token tag. Tokens do not survive a restart.
 	authTokenMACKey = generateRandom(32)
 
+	// Until SetLoginTicketSecret is called (at start-up), these are random per process. Once it is, they are derived
+	// from a persisted secret so that GPCM login tickets stay valid across restarts.
 	loginTicketKey   = generateRandom(16)
-	loginTicketIV    = generateRandom(16)
 	loginTicketMagic = generateRandom(4)
+	loginTicketMAC   = generateRandom(32)
 )
+
+// SetLoginTicketSecret derives the GPCM login ticket keys from a persisted secret, so tickets issued before a restart
+// remain valid for their 48-hour lifetime. The secret must be at least 32 bytes.
+func SetLoginTicketSecret(secret []byte) error {
+	if len(secret) < 32 {
+		return errors.New("login ticket secret is too short")
+	}
+
+	derive := func(label string) []byte {
+		m := hmac.New(sha256.New, secret)
+		m.Write([]byte(label))
+		return m.Sum(nil)
+	}
+
+	loginTicketKey = derive("wwfc gpcm login ticket encryption")[:16]
+	loginTicketMagic = derive("wwfc gpcm login ticket magic")[:4]
+	loginTicketMAC = derive("wwfc gpcm login ticket mac")
+	return nil
+}
 
 var (
 	ErrTokenMagic   = errors.New("invalid auth token or login ticket magic")
@@ -110,7 +131,19 @@ type GPCMLoginTicket struct {
 	Magic     [4]byte
 }
 
-var gpcmLoginTicketSize = (binary.Size(GPCMLoginTicket{}) + aes.BlockSize - 1) & ^(aes.BlockSize - 1)
+// A ticket is a random IV, one AES-CBC block of GPCMLoginTicket, and a truncated HMAC-SHA256 over both (encrypt then
+// MAC). The MAC is checked before decryption, so a forged or altered ticket never reaches the plaintext parser.
+const (
+	gpcmLoginTicketBodySize = 2 * aes.BlockSize // IV + one block of plaintext
+	gpcmLoginTicketTagSize  = 16
+	gpcmLoginTicketSize     = gpcmLoginTicketBodySize + gpcmLoginTicketTagSize
+)
+
+func ticketTag(body []byte) []byte {
+	m := hmac.New(sha256.New, loginTicketMAC)
+	m.Write(body)
+	return m.Sum(nil)[:gpcmLoginTicketTagSize]
+}
 
 func (t GPCMLoginTicket) Marshal() string {
 	t.IssueTime = uint64(time.Now().UTC().Unix())
@@ -119,14 +152,17 @@ func (t GPCMLoginTicket) Marshal() string {
 	var buf bytes.Buffer
 	ShouldNotError(binary.Write(&buf, binary.LittleEndian, t))
 
-	// Pad to CBC block size
-	data := append(buf.Bytes(), make([]byte, gpcmLoginTicketSize-len(buf.Bytes()))...)
+	body := make([]byte, gpcmLoginTicketBodySize)
+	iv := body[:aes.BlockSize]
+	_, err := rand.Read(iv)
+	ShouldNotError(err)
 
 	block, err := aes.NewCipher(loginTicketKey)
 	ShouldNotError(err)
-	cipher.NewCBCEncrypter(block, loginTicketIV).CryptBlocks(data, data)
+	cipher.NewCBCEncrypter(block, iv).CryptBlocks(body[aes.BlockSize:], buf.Bytes())
 
-	return base64.StdEncoding.EncodeToString(data)
+	out := append(body, ticketTag(body)...)
+	return base64.StdEncoding.EncodeToString(out)
 }
 
 func (t *GPCMLoginTicket) Unmarshal(ticket string) error {
@@ -139,11 +175,17 @@ func (t *GPCMLoginTicket) Unmarshal(ticket string) error {
 		return ErrTokenLength
 	}
 
+	body := blob[:gpcmLoginTicketBodySize]
+	if !hmac.Equal(blob[gpcmLoginTicketBodySize:], ticketTag(body)) {
+		return ErrTokenMagic
+	}
+
+	plain := make([]byte, aes.BlockSize)
 	block, err := aes.NewCipher(loginTicketKey)
 	ShouldNotError(err)
-	cipher.NewCBCDecrypter(block, loginTicketIV).CryptBlocks(blob, blob)
+	cipher.NewCBCDecrypter(block, body[:aes.BlockSize]).CryptBlocks(plain, body[aes.BlockSize:])
 
-	reader := bytes.NewReader(blob)
+	reader := bytes.NewReader(plain)
 	if err := binary.Read(reader, binary.LittleEndian, t); err != nil {
 		return err
 	}
