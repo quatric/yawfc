@@ -135,7 +135,7 @@ img { max-width: 100%; height: auto; }
 .intro { max-width: 60ch; color: var(--muted); font-size: 1.125rem; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 24px; }
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: clamp(24px, 3vw, 36px); display: flex; flex-direction: column; gap: 6px; }
 .stat-num { font-size: clamp(2.6rem, 6vw, 4rem); line-height: 1; font-weight: 800; color: var(--c-ink); font-variant-numeric: tabular-nums; }
 .stat-label { font-size: 1.25rem; font-weight: 700; }

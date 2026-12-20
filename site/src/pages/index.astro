@@ -128,6 +128,11 @@ const jsonld = {
         <span class="stat-label">Profiles created</span>
         <span class="stat-note">Wi-Fi Connection profiles made on YAWFC itself</span>
       </div>
+      <div class="stat">
+        <span class="stat-num" id="stat-logins">0</span>
+        <span class="stat-label">Logins</span>
+        <span class="stat-note">Successful Wi-Fi Connection logins on YAWFC</span>
+      </div>
     </div>
     <p class="stat-updated">Updated <time id="stat-time"></time></p>
   </section>
@@ -382,6 +387,8 @@ const jsonld = {
       var nf = new Intl.NumberFormat();
       document.getElementById('stat-clients').textContent = nf.format(d.clients);
       document.getElementById('stat-profiles').textContent = nf.format(d.profiles);
+      var lg = document.getElementById('stat-logins');
+      if (Number.isFinite(d.logins)) lg.textContent = nf.format(d.logins); else lg.parentNode.hidden = true;
       var t = new Date(d.updated);
       if (!isNaN(t)) {
         var el = document.getElementById('stat-time');
