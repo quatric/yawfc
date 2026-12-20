@@ -64,7 +64,7 @@ export const games = [
   { name: 'Style Savvy', platform: 'DS', server: 'yawfc', status: 'working', note: 'Online shop sharing', regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: ['AZL'] },
   { name: 'TV Show King 2', platform: 'WiiWare', server: 'yawfc', status: 'working', note: 'Custom question packs, needs a patched WAD', link: 'https://forum.wii-homebrew.com/index.php?page=Thread&postID=636534', regions: ['Europe', 'USA'], ids: ['WTK'] },
   { name: 'WarioWare: D.I.Y.', platform: 'DS', server: 'diyfi', status: 'working', link: 'https://diy.tvc-16.science/', regions: ['Europe', 'Japan', 'USA'], ids: ['UOR'] },
-  { name: 'WarioWare: D.I.Y. Showcase', platform: 'WiiWare', server: 'diyfi', status: 'unconfirmed', note: 'Downloads', regions: ['Europe', 'Japan', 'USA'], ids: ['WA4'] },
+  { name: 'WarioWare: D.I.Y. Showcase', platform: 'WiiWare', server: 'diyfi', status: 'working', note: 'Downloads', link: 'https://diy.tvc-16.science/', regions: ['Europe', 'Japan', 'USA'], ids: ['WA4'] },
   { name: 'Grand Theft Auto: Chinatown Wars', platform: 'DS', server: 'altwfc', status: 'unconfirmed', regions: ['Europe', 'Japan', 'USA'], ids: ['YGX'] },
   { name: 'Jump Ultimate Stars', platform: 'DS', server: 'altwfc', status: 'unconfirmed', regions: ['Japan'], ids: ['AJU'] },
   { name: 'Mega Man Star Force', platform: 'DS', server: 'altwfc', status: 'unconfirmed', note: 'Pegasus, Leo and Dragon', regions: ['Europe', 'Japan', 'USA'], ids: ['A6A', 'A6B', 'A6C'] },
