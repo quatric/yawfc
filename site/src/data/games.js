@@ -63,7 +63,7 @@ export const games = [
   { name: 'Spectrobes: Origins', platform: 'Wii', server: 'yawfc', status: 'working', regions: ['Europe', 'Japan', 'USA'], ids: ['RXX'] },
   { name: 'Style Savvy', platform: 'DS', server: 'yawfc', status: 'working', note: 'Online shop sharing', regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: ['AZL'] },
   { name: 'TV Show King 2', platform: 'WiiWare', server: 'yawfc', status: 'working', note: 'Custom question packs, needs a patched WAD', link: 'https://forum.wii-homebrew.com/index.php?page=Thread&postID=636534', regions: ['Europe', 'USA'], ids: ['WTK'] },
-  { name: 'WarioWare: D.I.Y.', platform: 'DS', server: 'diyfi', status: 'unconfirmed', link: 'https://diy.tvc-16.science/', regions: ['Europe', 'Japan', 'USA'], ids: ['UOR'] },
+  { name: 'WarioWare: D.I.Y.', platform: 'DS', server: 'diyfi', status: 'working', link: 'https://diy.tvc-16.science/', regions: ['Europe', 'Japan', 'USA'], ids: ['UOR'] },
   { name: 'WarioWare: D.I.Y. Showcase', platform: 'WiiWare', server: 'diyfi', status: 'unconfirmed', note: 'Downloads', regions: ['Europe', 'Japan', 'USA'], ids: ['WA4'] },
   { name: 'Grand Theft Auto: Chinatown Wars', platform: 'DS', server: 'altwfc', status: 'unconfirmed', regions: ['Europe', 'Japan', 'USA'], ids: ['YGX'] },
   { name: 'Jump Ultimate Stars', platform: 'DS', server: 'altwfc', status: 'unconfirmed', regions: ['Japan'], ids: ['AJU'] },
