@@ -82,6 +82,12 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 				common.SetClientUpstream(ip, upstream)
 			}
 		}
+		// A console whose Mario Kart Wii login was answered here (Wiimmfi wanted the game patched, so it is unpinned) still
+		// asks the race host for maindl, and nothing here can answer it: the Mario Kart Channel reports error 10312 when
+		// it gets a 404. Fetch it from where Mario Kart Wii is sent, for this request only; the client stays unpinned.
+		if upstream == "" && isMarioKartMainDL(r.Host, r.URL.Path) {
+			upstream = mkcPin()
+		}
 	}
 	if upstream == "" {
 		return false
