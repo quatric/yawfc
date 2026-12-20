@@ -24,6 +24,9 @@ import (
 // forwardRoutedGame passes a request to another revival when its game (NAS) or its client
 // (everything else) is routed there by <gameRoutes>. Returns false to handle it here.
 func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
+	if isMarioKartChannelHost(r.Host) {
+		return false // the Channel's revived host has no server to forward to; mkc.go sends what needs to go upstream
+	}
 	ip := common.HostOf(r.RemoteAddr)
 	var upstream string
 	var nasBody []byte      // a NAS login's body, kept to replay it here if the upstream refuses it

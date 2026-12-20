@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"wwfc/common"
 )
 
 const mkcRankingRequest = `<?xml version="1.0"?><Envelope><Body><GetTopTenRankings><gameid>1687</gameid><regionid>0</regionid><courseid>8</courseid></GetTopTenRankings></Body></Envelope>`
@@ -153,4 +154,99 @@ func TestMarioKartChannelRankingFallsBackLocally(t *testing.T) {
 			t.Errorf("got %q, local saw %q; want the local table", w.Body.String(), *got)
 		}
 	})
+}
+
+// mkcPinClient pins the address httptest gives its requests to upstream, until the test ends.
+func mkcPinClient(t *testing.T, upstream string) {
+	t.Helper()
+	const ip = "192.0.2.1"
+	common.SetClientUpstream(ip, upstream)
+	t.Cleanup(func() { common.SetClientUpstream(ip, "") })
+}
+
+func TestMarioKartChannelSakeFollowsThePinnedLogin(t *testing.T) {
+	var upHost, upPath, upAction, upBody string
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		upHost, upPath, upAction, upBody = r.Host, r.URL.Path, r.Header.Get("SOAPAction"), string(b)
+		w.Header().Set("Content-Type", "text/xml")
+		_, _ = io.WriteString(w, "<GetMyRecordsResponse>wiimmfi</GetMyRecordsResponse>")
+	}))
+	defer up.Close()
+
+	got := mkcLocal(t, "")
+	mkcPinClient(t, strings.TrimPrefix(up.URL, "http://"))
+	w := mkcPost(t, "mkc.rc24.xyz", "/SakeIDService", "<getmyrecords/>")
+
+	if w.Code != http.StatusOK || w.Body.String() != "<GetMyRecordsResponse>wiimmfi</GetMyRecordsResponse>" {
+		t.Fatalf("got %d %q, want the upstream's answer", w.Code, w.Body.String())
+	}
+	if upHost != mkcSakeHost || upPath != mkcSakeRoute {
+		t.Errorf("upstream saw %s%s, want %s%s", upHost, upPath, mkcSakeHost, mkcSakeRoute)
+	}
+	if upAction != `"http://gamespy.net/RaceService/GetTopTenRankings"` || upBody != "<getmyrecords/>" {
+		t.Errorf("upstream saw action %q body %q, want the request as sent", upAction, upBody)
+	}
+	if len(*got) != 0 {
+		t.Errorf("answered here too: %q", *got)
+	}
+}
+
+func TestMarioKartChannelSakeRelaysTheUpstreamsRefusal(t *testing.T) {
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = io.WriteString(w, "401")
+	}))
+	defer up.Close()
+
+	got := mkcLocal(t, "")
+	mkcPinClient(t, strings.TrimPrefix(up.URL, "http://"))
+	w := mkcPost(t, "mkc.rc24.xyz", "/SakeIDService", "<x/>")
+
+	if w.Code != http.StatusUnauthorized || w.Body.String() != "401" {
+		t.Errorf("got %d %q, want the upstream's 401", w.Code, w.Body.String())
+	}
+	if len(*got) != 0 {
+		t.Errorf("answered here too: %q", *got)
+	}
+}
+
+func TestMarioKartChannelSakeNeverFallsBackForAPinnedClient(t *testing.T) {
+	got := mkcLocal(t, "")
+	mkcPinClient(t, "127.0.0.1:1") // nothing listening
+	w := mkcPost(t, "mkc.rc24.xyz", "/SakeIDService", "<x/>")
+
+	// This server did not issue the ticket, so its own table would only refuse it (error 60000).
+	if w.Code != http.StatusBadGateway || len(*got) != 0 {
+		t.Errorf("got %d, local saw %q; want 502 and nothing answered here", w.Code, *got)
+	}
+}
+
+func TestMarioKartChannelRankingPrefersTheClientsOwnPin(t *testing.T) {
+	var hits int
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		w.Header().Set("Content-Type", "text/xml")
+		_, _ = io.WriteString(w, "<ten/>")
+	}))
+	defer up.Close()
+
+	got := mkcLocal(t, "127.0.0.1:1") // Mario Kart Wii's route is unreachable; the client's pin is not
+	mkcPinClient(t, strings.TrimPrefix(up.URL, "http://"))
+	w := mkcPost(t, "mkc.rc24.xyz", "/RaceService", mkcRankingRequest)
+
+	if w.Body.String() != "<ten/>" || hits != 1 || len(*got) != 0 {
+		t.Errorf("got %q after %d upstream hits, local saw %q; want the client's upstream to answer", w.Body.String(), hits, *got)
+	}
+}
+
+func TestMarioKartChannelHostBypassesTheGeneralForwarder(t *testing.T) {
+	mkcPinClient(t, "dns=192.0.2.53") // a console pinned to Wiimmfi: its other requests are forwarded
+	for _, host := range []string{"mkc.rc24.xyz", "mkc.rc24.xyz:80"} {
+		r := httptest.NewRequest("POST", "http://"+host+"/SakeIDService", strings.NewReader("<x/>"))
+		if forwardRoutedGame(httptest.NewRecorder(), r) {
+			t.Errorf("%s was forwarded as if it were a game's own host; resolving it upstream reaches RiiConnect24's dead server", host)
+		}
+	}
 }
