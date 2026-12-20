@@ -29,8 +29,8 @@ func TestAuthTokenRoundTripAndTamper(t *testing.T) {
 
 func withTicketSecret(t *testing.T, secret []byte) {
 	t.Helper()
-	oldKey, oldMagic, oldMAC := loginTicketKey, loginTicketMagic, loginTicketMAC
-	t.Cleanup(func() { loginTicketKey, loginTicketMagic, loginTicketMAC = oldKey, oldMagic, oldMAC })
+	oldKey, oldMAC := loginTicketKey, loginTicketMAC
+	t.Cleanup(func() { loginTicketKey, loginTicketMAC = oldKey, oldMAC })
 	if err := SetLoginTicketSecret(secret); err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func TestLoginTicketSurvivesRestartWithSameSecret(t *testing.T) {
 	ticket := GPCMLoginTicket{ProfileID: 1234}.Marshal()
 
 	// A restart regenerates the random defaults, then loads the same persisted secret.
-	loginTicketKey, loginTicketMagic, loginTicketMAC = generateRandom(16), generateRandom(4), generateRandom(32)
+	loginTicketKey, loginTicketMAC = generateRandom(16), generateRandom(32)
 	var out GPCMLoginTicket
 	if err := out.Unmarshal(ticket); err == nil {
 		t.Fatal("ticket accepted under unrelated keys")
@@ -71,7 +71,7 @@ func TestLoginTicketRejectsOtherSecretAndShortSecret(t *testing.T) {
 	}
 }
 
-func TestLoginTicketTamperAndUniqueness(t *testing.T) {
+func TestLoginTicketTamper(t *testing.T) {
 	withTicketSecret(t, []byte("0123456789abcdef0123456789abcdef"))
 	ticket := GPCMLoginTicket{ProfileID: 99}.Marshal()
 	raw, err := base64.StdEncoding.DecodeString(ticket)
@@ -98,9 +98,17 @@ func TestLoginTicketTamperAndUniqueness(t *testing.T) {
 			t.Fatalf("bad ticket %q accepted", bad)
 		}
 	}
+}
 
-	// A fresh IV per ticket: the same profile never yields the same bytes twice.
-	if ticket == (GPCMLoginTicket{ProfileID: 99}).Marshal() {
-		t.Fatal("tickets are deterministic")
+// Clients keep the ticket in a fixed buffer and send back only its first 24 characters (error 41159 when longer).
+func TestLoginTicketFitsClientBuffer(t *testing.T) {
+	withTicketSecret(t, []byte("0123456789abcdef0123456789abcdef"))
+	ticket := GPCMLoginTicket{ProfileID: 1000000015}.Marshal()
+	if len(ticket) != 24 {
+		t.Fatalf("ticket is %d characters, clients only return 24: %q", len(ticket), ticket)
+	}
+	var out GPCMLoginTicket
+	if err := out.Unmarshal(ticket[:24]); err != nil || out.ProfileID != 1000000015 {
+		t.Fatalf("ticket truncated to 24 characters rejected: %v %+v", err, out)
 	}
 }

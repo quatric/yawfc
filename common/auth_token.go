@@ -3,7 +3,6 @@ package common
 import (
 	"bytes"
 	"crypto/aes"
-	"crypto/cipher"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -35,9 +34,8 @@ var (
 
 	// Until SetLoginTicketSecret is called (at start-up), these are random per process. Once it is, they are derived
 	// from a persisted secret so that GPCM login tickets stay valid across restarts.
-	loginTicketKey   = generateRandom(16)
-	loginTicketMagic = generateRandom(4)
-	loginTicketMAC   = generateRandom(32)
+	loginTicketKey = generateRandom(16)
+	loginTicketMAC = generateRandom(32)
 )
 
 // SetLoginTicketSecret derives the GPCM login ticket keys from a persisted secret, so tickets issued before a restart
@@ -54,7 +52,6 @@ func SetLoginTicketSecret(secret []byte) error {
 	}
 
 	loginTicketKey = derive("wwfc gpcm login ticket encryption")[:16]
-	loginTicketMagic = derive("wwfc gpcm login ticket magic")[:4]
 	loginTicketMAC = derive("wwfc gpcm login ticket mac")
 	return nil
 }
@@ -128,40 +125,32 @@ func (t *NASAuthToken) Unmarshal(data string) error {
 type GPCMLoginTicket struct {
 	IssueTime uint64
 	ProfileID uint32
-	Magic     [4]byte
 }
 
-// A ticket is a random IV, one AES-CBC block of GPCMLoginTicket, and a truncated HMAC-SHA256 over both (encrypt then
-// MAC). The MAC is checked before decryption, so a forged or altered ticket never reaches the plaintext parser.
-const (
-	gpcmLoginTicketBodySize = 2 * aes.BlockSize // IV + one block of plaintext
-	gpcmLoginTicketTagSize  = 16
-	gpcmLoginTicketSize     = gpcmLoginTicketBodySize + gpcmLoginTicketTagSize
-)
+// The ticket must stay exactly one AES block (16 bytes, 24 base64 characters): DS and Wii clients keep the ticket in a
+// fixed buffer and send back only its first 24 characters, so anything longer reaches sake truncated (error 4xx59).
+// Layout of the block before encryption: issue time (uint32, seconds), profile ID (uint32), then a 64-bit tag that is
+// HMAC-SHA256 of those eight bytes. AES maps the whole block, so any altered bit decrypts to an unrelated block and
+// fails the tag check (forgery chance 2^-64).
+const gpcmLoginTicketSize = aes.BlockSize
 
-func ticketTag(body []byte) []byte {
+func ticketTag(fields []byte) []byte {
 	m := hmac.New(sha256.New, loginTicketMAC)
-	m.Write(body)
-	return m.Sum(nil)[:gpcmLoginTicketTagSize]
+	m.Write(fields)
+	return m.Sum(nil)[:aes.BlockSize-8]
 }
 
 func (t GPCMLoginTicket) Marshal() string {
-	t.IssueTime = uint64(time.Now().UTC().Unix())
-	copy(t.Magic[:], loginTicketMagic)
-
-	var buf bytes.Buffer
-	ShouldNotError(binary.Write(&buf, binary.LittleEndian, t))
-
-	body := make([]byte, gpcmLoginTicketBodySize)
-	iv := body[:aes.BlockSize]
-	_, err := rand.Read(iv)
-	ShouldNotError(err)
+	plain := make([]byte, aes.BlockSize)
+	binary.LittleEndian.PutUint32(plain[0:4], uint32(time.Now().UTC().Unix()))
+	binary.LittleEndian.PutUint32(plain[4:8], t.ProfileID)
+	copy(plain[8:], ticketTag(plain[:8]))
 
 	block, err := aes.NewCipher(loginTicketKey)
 	ShouldNotError(err)
-	cipher.NewCBCEncrypter(block, iv).CryptBlocks(body[aes.BlockSize:], buf.Bytes())
+	out := make([]byte, aes.BlockSize)
+	block.Encrypt(out, plain)
 
-	out := append(body, ticketTag(body)...)
 	return base64.StdEncoding.EncodeToString(out)
 }
 
@@ -175,24 +164,17 @@ func (t *GPCMLoginTicket) Unmarshal(ticket string) error {
 		return ErrTokenLength
 	}
 
-	body := blob[:gpcmLoginTicketBodySize]
-	if !hmac.Equal(blob[gpcmLoginTicketBodySize:], ticketTag(body)) {
-		return ErrTokenMagic
-	}
-
-	plain := make([]byte, aes.BlockSize)
 	block, err := aes.NewCipher(loginTicketKey)
 	ShouldNotError(err)
-	cipher.NewCBCDecrypter(block, body[:aes.BlockSize]).CryptBlocks(plain, body[aes.BlockSize:])
+	plain := make([]byte, aes.BlockSize)
+	block.Decrypt(plain, blob)
 
-	reader := bytes.NewReader(plain)
-	if err := binary.Read(reader, binary.LittleEndian, t); err != nil {
-		return err
-	}
-
-	if !bytes.Equal(t.Magic[:], loginTicketMagic) {
+	if !hmac.Equal(plain[8:], ticketTag(plain[:8])) {
 		return ErrTokenMagic
 	}
+
+	t.IssueTime = uint64(binary.LittleEndian.Uint32(plain[0:4]))
+	t.ProfileID = binary.LittleEndian.Uint32(plain[4:8])
 
 	currentTime := time.Now().UTC()
 	issueTime := time.Unix(int64(t.IssueTime), 0)
