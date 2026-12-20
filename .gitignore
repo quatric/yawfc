@@ -29,3 +29,4 @@ motoheroz
 
 # DLS1 data built from game files (tools/andkensaku_dls.py)
 dlc/RVL-RK3J/
+__pycache__/
