@@ -202,6 +202,7 @@ func handleServerListRequest(moduleName string, connIndex uint64, address string
 			ip, err := strconv.ParseInt(publicip, 10, 32)
 			if err != nil {
 				logging.Error(moduleName, "Server has invalid public IP value:", aurora.Cyan(publicip))
+				continue
 			}
 
 			flagsBuffer = binary.BigEndian.AppendUint32(flagsBuffer, uint32(ip))
@@ -282,6 +283,7 @@ func handleServerListRequest(moduleName string, connIndex uint64, address string
 			searchID, err := strconv.ParseInt(searchIDStr, 10, 64)
 			if err != nil {
 				logging.Error(moduleName, "Server has invalid search ID value:", aurora.Cyan(searchIDStr))
+				continue
 			}
 
 			// Append low value as public IP

@@ -3,8 +3,6 @@ package qr2
 import (
 	"fmt"
 	"net"
-	"strconv"
-	"strings"
 	"time"
 	"wwfc/common"
 	"wwfc/logging"
@@ -16,23 +14,13 @@ func sendChallenge(conn net.PacketConn, addr net.UDPAddr, session Session, looku
 	challenge := session.Challenge
 	if challenge == "" {
 		// Generate challenge
-		addrString := strings.Split(addr.String(), ":")
-		var hexIP string
-		for _, i := range strings.Split(addrString[0], ".") {
-			val, err := strconv.ParseUint(i, 10, 64)
-			if err != nil {
-				panic(err)
-			}
-
-			hexIP += fmt.Sprintf("%02X", val)
+		ip4 := addr.IP.To4()
+		if ip4 == nil {
+			logging.Error("QR2", "Cannot generate challenge for non-IPv4 address:", addr.String())
+			return
 		}
-
-		port, err := strconv.ParseUint(addrString[1], 10, 64)
-		if err != nil {
-			panic(err)
-		}
-
-		hexPort := fmt.Sprintf("%04X", port)
+		hexIP := fmt.Sprintf("%02X%02X%02X%02X", ip4[0], ip4[1], ip4[2], ip4[3])
+		hexPort := fmt.Sprintf("%04X", addr.Port)
 
 		challenge = common.RandomString(6) + "00" + hexIP + hexPort
 		mutex.Lock()

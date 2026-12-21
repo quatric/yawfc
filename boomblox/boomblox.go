@@ -320,7 +320,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 	case "level/creatorpick":
 		ids(d.Query(`select levelid from boomblox_levels where creatorid = (select creatorid from boomblox_levels where levelid = $1)`+shown+
-			` limit $2 offset $3`, qint("referenceid"), size, page*size))
+			` order by levelid limit $2 offset $3`, qint("referenceid"), size, page*size))
 
 	case "level/specificpick":
 		ids(d.Query(`select levelid from boomblox_levels where levelid = $1`, qint("specificid")))
@@ -344,7 +344,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		n := len(args)
 		ids(d.Query(`select levelid from boomblox_levels where creatorid in (select playerid from boomblox_players where wiiid in (`+
-			strings.Join(marks, ",")+`))`+shown+` limit $`+strconv.Itoa(n+1)+` offset $`+strconv.Itoa(n+2), append(args, size, page*size)...))
+			strings.Join(marks, ",")+`))`+shown+` order by levelid limit $`+strconv.Itoa(n+1)+` offset $`+strconv.Itoa(n+2), append(args, size, page*size)...))
 
 	case "level/download":
 		var (
