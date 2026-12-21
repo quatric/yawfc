@@ -187,12 +187,19 @@ func serveListener(listen string, tlsMode bool, nas, pmd, web string, forceNAS b
 			return err
 		}
 		go func() {
+			if forceNAS {
+				// Transparent relay, no peeking: the upstream l4front hop that routed traffic
+				// here already peeked the real client's ClientHello and prepended its own PROXY
+				// v1 header for it (see the main nas-tls routing below, which always does this
+				// for anything bound to nas). Peeking and re-wrapping here would both misparse
+				// that already-prepended PROXY line as if it were the start of a fresh TLS
+				// record, and double-wrap it, corrupting the stream wwfc receives.
+				pipe(c, nas, false, nil)
+				return
+			}
 			var head []byte
 			backend := ""
-			if forceNAS {
-				head = peekTLS(c)
-				backend = nas
-			} else if tlsMode {
+			if tlsMode {
 				head = peekTLS(c)
 				sni := sniOf(head)
 				// A real DS/Wii SSLv3 ClientHello has no SNI extension at all, but it's
