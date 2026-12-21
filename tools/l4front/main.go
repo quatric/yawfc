@@ -169,11 +169,18 @@ func pipe(client net.Conn, backend string, withProxy bool, head []byte) {
 }
 
 func serve(listen string, tlsMode bool, nas, pmd, web string) error {
+	return serveListener(listen, tlsMode, nas, pmd, web, false)
+}
+
+// serveListener is serve with an extra forceNAS option: when true, every connection goes straight
+// to nas with no routing check at all (used by -nas-tls-extra, where simply reaching this
+// listener's own dedicated address already identifies the intended host).
+func serveListener(listen string, tlsMode bool, nas, pmd, web string, forceNAS bool) error {
 	l, err := net.Listen("tcp", listen)
 	if err != nil {
 		return err
 	}
-	log.Printf("listening on %s (tls=%v) nas=%s pmd=%s web=%s", listen, tlsMode, nas, pmd, web)
+	log.Printf("listening on %s (tls=%v) nas=%s pmd=%s web=%s forceNAS=%v", listen, tlsMode, nas, pmd, web, forceNAS)
 	for {
 		c, err := l.Accept()
 		if err != nil {
@@ -182,7 +189,10 @@ func serve(listen string, tlsMode bool, nas, pmd, web string) error {
 		go func() {
 			var head []byte
 			backend := ""
-			if tlsMode {
+			if forceNAS {
+				head = peekTLS(c)
+				backend = nas
+			} else if tlsMode {
 				head = peekTLS(c)
 				sni := sniOf(head)
 				// A real DS/Wii SSLv3 ClientHello has no SNI extension at all, but it's
@@ -240,7 +250,7 @@ func main() {
 		if !ok || listenAddr == "" || backend == "" {
 			log.Fatalf("-nas-tls-extra: bad pair %q, want listen:port=host:port", pair)
 		}
-		go func() { errc <- serve(listenAddr, true, backend, "", *webTLS) }()
+		go func() { errc <- serveListener(listenAddr, true, backend, "", *webTLS, true) }()
 	}
 	log.Fatal(<-errc)
 }
