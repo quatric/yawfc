@@ -350,7 +350,8 @@ func serveAdmin(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		id, err := strconv.Atoi(r.FormValue("id"))
+		id64, err := strconv.ParseInt(r.FormValue("id"), 10, 32)
+		id := int(id64)
 		if err != nil || id <= 0 || !hmac.Equal([]byte(r.FormValue("t")), []byte(removeToken(adminPass, id))) {
 			http.Error(w, "bad request", http.StatusBadRequest)
 			return

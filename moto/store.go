@@ -39,9 +39,11 @@ func Open(db *sql.DB) (*Store, error) {
 	// The session key survives restarts so service tokens and session ids stay valid.
 	err := db.QueryRow(`select v from moto_meta where k = 'key'`).Scan(&s.key)
 	if errors.Is(err, sql.ErrNoRows) {
-		s.key = make([]byte, 32)
-		_, _ = rand.Read(s.key)
-		_, err = db.Exec(`insert into moto_meta (k, v) values ('key', $1)`, s.key)
+		key := make([]byte, 32)
+		_, _ = rand.Read(key)
+		if _, err = db.Exec(`insert into moto_meta (k, v) values ('key', $1) on conflict (k) do nothing`, key); err == nil {
+			err = db.QueryRow(`select v from moto_meta where k = 'key'`).Scan(&s.key)
+		}
 	}
 	if err != nil {
 		return nil, err
