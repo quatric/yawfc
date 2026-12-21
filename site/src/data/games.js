@@ -50,7 +50,7 @@ export const games = [
   { name: 'Mario vs. Donkey Kong: March of the Minis', platform: 'DS', server: 'yawfc', status: 'working', note: 'Level sharing', regions: ['Europe', 'Japan', 'USA'], ids: ['AMQ'] },
   { name: 'Mario vs. Donkey Kong: Mini-Land Mayhem!', platform: 'DS', server: 'yawfc', status: 'working', note: 'Level sharing. Needs a WfcPatcher or WfcReplay patch', regions: ['Europe', 'Japan', 'USA'], ids: ['V9A', 'V2G'] },
   { name: 'Mario vs. Donkey Kong: Minis March Again!', platform: 'DSiWare', server: 'yawfc', status: 'working', note: 'Level sharing', regions: ['Europe', 'USA'], ids: ['KDM'] },
-  { name: 'Nintendo Video', platform: '3DS', server: 'yawfc', status: 'working', note: 'Rotating archived episodes. Needs a Luma3DS code.ips patch for the USA (000400000004AA00) or Europe (000400000004AB00) app, which points its policylist URL at our server', link: 'https://github.com/quatric/nintendovideo-server/tree/main/luma/titles', regions: ['Europe', 'Japan', 'USA'], ids: [] },
+  { name: 'Nintendo Video', platform: '3DS', server: 'yawfc', status: 'working', note: 'Rotating archived episodes.', regions: ['Europe', 'Japan', 'USA'], ids: [] },
   { name: 'Mario Kart Channel', platform: 'Wii', server: 'yawfc', status: 'unconfirmed', note: 'Top 10 rankings and friend records, needs the RiiConnect24 patch', regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: [] },
   { name: 'Metal Torrent', platform: 'DSiWare', server: 'yawfc', status: 'working', note: 'Rankings and replays, needs a NoSSL patch', regions: ['Europe', 'USA'], ids: ['K59'] },
   { name: 'MotoHeroz', platform: 'WiiWare', server: 'yawfc', status: 'working', note: 'Events, leaderboards and ghosts', regions: ['Europe', 'USA'], ids: ['WAJ'] },
