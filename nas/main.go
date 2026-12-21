@@ -131,6 +131,17 @@ func StartServer(reload bool) {
 			setupTLS(config)
 			listenAndServeTLS()
 		}()
+
+		// Extra DS-exploit listeners, each on its own bind address with its own exact-CN cert
+		// (see ExtraExploitDSCerts' doc comment for why: the SSLv3 exploit ClientHello has no SNI).
+		for _, extra := range config.ExtraExploitDSCerts {
+			extra := extra
+			set, err := loadDSCertSet(extra.CertDerPath, extra.KeyPath, extra.WiiCertDerPath)
+			if err != nil {
+				panic(err)
+			}
+			go listenAndServeTLSExtra(extra.Addr, set)
+		}
 	}
 }
 

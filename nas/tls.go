@@ -221,86 +221,114 @@ func setupExploitWii(config common.Config) {
 	}...)
 }
 
-func setupExploitDS(config common.Config) {
-	certDS, err := os.ReadFile(config.CertPathDS)
+// dsCertSet is everything the DS-exploit (SSLv3) handshake needs to answer a connection: the
+// private key matching the leaf cert, and the pre-built ServerHello+Certificate+ServerHelloDone
+// record (leaf cert followed by the Wii client cert acting as intermediate CA). The main listener
+// keeps using the package-level rsaKeyDS/serverCertsRecordDS directly (via setupExploitDS, unchanged
+// below); an extra listener (see ExtraExploitDSCerts) carries its own *dsCertSet instead.
+type dsCertSet struct {
+	rsaKey      *rsa.PrivateKey
+	certsRecord []byte
+}
+
+// loadDSCertSet reads a leaf cert (raw DER), its PKCS8 PEM private key, and the Wii client cert
+// (raw DER, used as the exploit's intermediate CA) from disk, and builds the ServerHello record
+// setupExploitDS also builds for the main listener. certDerPath/keyPath/wiiCertDerPath are in the
+// same formats as config.CertPathDS/KeyPathDS/WiiCertPathDS.
+func loadDSCertSet(certDerPath, keyPath, wiiCertDerPath string) (*dsCertSet, error) {
+	certDS, err := os.ReadFile(certDerPath)
 	if err != nil {
-		panic(err)
+		return nil, err
 	}
 
-	rsaDataDS, err := os.ReadFile(config.KeyPathDS)
+	rsaDataDS, err := os.ReadFile(keyPath)
 	if err != nil {
-		panic(err)
+		return nil, err
 	}
 
 	rsaBlockDS, _ := pem.Decode(rsaDataDS)
 	if rsaBlockDS == nil {
-		panic("failed to decode DS private key PEM")
+		return nil, errors.New("failed to decode DS private key PEM")
 	}
 	parsedKeyDS, err := x509.ParsePKCS8PrivateKey(rsaBlockDS.Bytes)
 	if err != nil {
-		panic(err)
+		return nil, err
 	}
 
-	var ok bool
-	rsaKeyDS, ok = parsedKeyDS.(*rsa.PrivateKey)
+	rsaKey, ok := parsedKeyDS.(*rsa.PrivateKey)
 	if !ok {
-		panic("unexpected key type")
+		return nil, errors.New("unexpected key type")
 	}
 
-	wiiCertDS, err := os.ReadFile(config.WiiCertPathDS)
+	wiiCertDS, err := os.ReadFile(wiiCertDerPath)
 	if err != nil {
-		panic(err)
+		return nil, err
 	}
 
-	serverCertsRecordDS = []byte{0x16, 0x03, 0x00}
+	certsRecord := []byte{0x16, 0x03, 0x00}
 
 	// Length of the record
 	certLenDS := uint32(len(certDS))
 	wiiCertLenDS := uint32(len(wiiCertDS))
-	serverCertsRecordDS = append(serverCertsRecordDS, []byte{
+	certsRecord = append(certsRecord, []byte{
 		byte((certLenDS + wiiCertLenDS + 13) >> 8),
 		byte(certLenDS + wiiCertLenDS + 13),
 	}...)
 
-	serverCertsRecordDS = append(serverCertsRecordDS, 0xB)
+	certsRecord = append(certsRecord, 0xB)
 
-	serverCertsRecordDS = append(serverCertsRecordDS, []byte{
+	certsRecord = append(certsRecord, []byte{
 		byte((certLenDS + wiiCertLenDS + 9) >> 16),
 		byte((certLenDS + wiiCertLenDS + 9) >> 8),
 		byte(certLenDS + wiiCertLenDS + 9),
 	}...)
 
-	serverCertsRecordDS = append(serverCertsRecordDS, []byte{
+	certsRecord = append(certsRecord, []byte{
 		byte((certLenDS + wiiCertLenDS + 6) >> 16),
 		byte((certLenDS + wiiCertLenDS + 6) >> 8),
 		byte(certLenDS + wiiCertLenDS + 6),
 	}...)
 
-	serverCertsRecordDS = append(serverCertsRecordDS, []byte{
+	certsRecord = append(certsRecord, []byte{
 		byte(certLenDS >> 16),
 		byte(certLenDS >> 8),
 		byte(certLenDS),
 	}...)
 
-	serverCertsRecordDS = append(serverCertsRecordDS, certDS...)
+	certsRecord = append(certsRecord, certDS...)
 
-	serverCertsRecordDS = append(serverCertsRecordDS, []byte{
+	certsRecord = append(certsRecord, []byte{
 		byte(wiiCertLenDS >> 16),
 		byte(wiiCertLenDS >> 8),
 		byte(wiiCertLenDS),
 	}...)
 
-	serverCertsRecordDS = append(serverCertsRecordDS, wiiCertDS...)
+	certsRecord = append(certsRecord, wiiCertDS...)
 
-	serverCertsRecordDS = append(serverCertsRecordDS, []byte{
+	certsRecord = append(certsRecord, []byte{
 		0x16, 0x03, 0x00, 0x00, 0x04, 0x0E, 0x00, 0x00, 0x00,
 	}...)
+
+	return &dsCertSet{rsaKey: rsaKey, certsRecord: certsRecord}, nil
+}
+
+func setupExploitDS(config common.Config) {
+	set, err := loadDSCertSet(config.CertPathDS, config.KeyPathDS, config.WiiCertPathDS)
+	if err != nil {
+		panic(err)
+	}
+	rsaKeyDS = set.rsaKey
+	serverCertsRecordDS = set.certsRecord
 }
 
 type tlsConnection struct {
 	net.Conn
 	handshake bool
 	tlsConn   io.ReadWriter
+	// dsCerts, when set, overrides the package-level rsaKeyDS/serverCertsRecordDS for this
+	// connection's DS-exploit handshake (see ExtraExploitDSCerts). Nil uses the main listener's
+	// cert, matching every connection's previous behavior.
+	dsCerts *dsCertSet
 }
 
 func (c *tlsConnection) Read(b []byte) (int, error) {
@@ -356,7 +384,16 @@ func (c *tlsConnection) handleTLSHandshake() (err error) {
 		}
 	}()
 
-	if rsaKeyDS == nil && rsaKeyWii == nil {
+	// A per-connection override (extra listener) takes its cert/key from there; otherwise fall
+	// back to the main listener's globals, unchanged from before this was added.
+	dsKey := rsaKeyDS
+	dsCertsRecord := serverCertsRecordDS
+	if c.dsCerts != nil {
+		dsKey = c.dsCerts.rsaKey
+		dsCertsRecord = c.dsCerts.certsRecord
+	}
+
+	if dsKey == nil && rsaKeyWii == nil {
 		// Only handle real TLS connections
 		return c.handleRealTLSHandshake(c.Conn)
 	}
@@ -370,12 +407,12 @@ func (c *tlsConnection) handleTLSHandshake() (err error) {
 	// Read client hello
 	var peekMatchWii, peekMatchDS bool
 	consumed := []byte{}
-	if rsaKeyDS != nil {
+	if dsKey != nil {
 		consumed, err = readBytes(c.Conn, dsClientHelloPrefix, consumed)
 		peekMatchDS = err == nil
 	}
 
-	if rsaKeyWii != nil && (rsaKeyDS == nil || err == errUnexpectedBytes) {
+	if rsaKeyWii != nil && (dsKey == nil || err == errUnexpectedBytes) {
 		consumed, err = readBytes(c.Conn, wiiClientHelloPrefix, consumed)
 		peekMatchWii = err == nil
 	}
@@ -392,7 +429,7 @@ func (c *tlsConnection) handleTLSHandshake() (err error) {
 		macFn, cipher, clientCipher, err = handleWiiTLSHandshake(moduleName, c.Conn)
 		version = VersionTLS10
 	case peekMatchDS:
-		macFn, cipher, clientCipher, err = handleDSSSLHandshake(moduleName, c.Conn)
+		macFn, cipher, clientCipher, err = handleDSSSLHandshake(moduleName, c.Conn, dsKey, dsCertsRecord)
 		version = VersionSSL30
 
 	case err == errUnexpectedBytes:
@@ -693,7 +730,7 @@ func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunc
 	return
 }
 
-func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunction, cipher *rc4.Cipher, clientCipher *rc4.Cipher, err error) {
+func handleDSSSLHandshake(moduleName string, conn io.ReadWriter, rsaKey *rsa.PrivateKey, certsRecord []byte) (macFn macFunction, cipher *rc4.Cipher, clientCipher *rc4.Cipher, err error) {
 	clientHello := append(dsClientHelloPrefix, make([]byte, 0x34-len(dsClientHelloPrefix))...)
 	_, err = io.ReadFull(conn, clientHello[len(dsClientHelloPrefix):])
 	if err != nil {
@@ -726,11 +763,11 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 	}...)
 
 	// Append the certs record to the server hello buffer
-	serverHello = append(serverHello, serverCertsRecordDS...)
+	serverHello = append(serverHello, certsRecord...)
 
 	finishHash.Write(serverHello[0x5:0x2F])
-	finishHash.Write(serverHello[0x34 : 0x34+(len(serverCertsRecordDS)-14)])
-	finishHash.Write(serverHello[0x34+(len(serverCertsRecordDS)-14)+5 : 0x34+(len(serverCertsRecordDS)-14)+5+4])
+	finishHash.Write(serverHello[0x34 : 0x34+(len(certsRecord)-14)])
+	finishHash.Write(serverHello[0x34+(len(certsRecord)-14)+5 : 0x34+(len(certsRecord)-14)+5+4])
 
 	_, err = conn.Write(serverHello)
 	if err != nil {
@@ -790,7 +827,7 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 
 	// Decrypt the pre master secret using our RSA key
 	var preMasterSecret []byte
-	preMasterSecret, err = rsa.DecryptPKCS1v15(rand.Reader, rsaKeyDS, encryptedPreMasterSecret)
+	preMasterSecret, err = rsa.DecryptPKCS1v15(rand.Reader, rsaKey, encryptedPreMasterSecret)
 	if err != nil {
 		logging.Error(moduleName, "Failed to decrypt pre master secret:", err)
 		return

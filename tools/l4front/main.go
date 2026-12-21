@@ -217,6 +217,9 @@ func main() {
 	pmdHTTP := flag.String("pmd-http", "", "pmdungeon server HTTP backend (host:port), matched on a pokewii.net Host header")
 	webHTTP := flag.String("web-http", "127.0.0.1:8080", "Caddy HTTP backend (PROXY protocol v1)")
 	webTLS := flag.String("web-tls", "127.0.0.1:8443", "Caddy HTTPS backend (PROXY protocol v1)")
+	nasTLSExtra := flag.String("nas-tls-extra", "", "extra WFC TLS listen address=backend pairs, comma separated "+
+		"(listen:port=host:port,...); each gets its own listener, routed the same as -nas-tls but to its own "+
+		"backend - for a host needing its own cert on the DS-exploit path, which carries no SNI to pick by")
 	flag.Parse()
 	errc := make(chan error, 8)
 	for _, a := range strings.Split(*httpL, ",") {
@@ -228,6 +231,16 @@ func main() {
 		if a = strings.TrimSpace(a); a != "" {
 			go func() { errc <- serve(a, true, *nasTLS, "", *webTLS) }()
 		}
+	}
+	for _, pair := range strings.Split(*nasTLSExtra, ",") {
+		if pair = strings.TrimSpace(pair); pair == "" {
+			continue
+		}
+		listenAddr, backend, ok := strings.Cut(pair, "=")
+		if !ok || listenAddr == "" || backend == "" {
+			log.Fatalf("-nas-tls-extra: bad pair %q, want listen:port=host:port", pair)
+		}
+		go func() { errc <- serve(listenAddr, true, backend, "", *webTLS) }()
 	}
 	log.Fatal(<-errc)
 }
