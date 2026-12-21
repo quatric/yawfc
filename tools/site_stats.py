@@ -62,9 +62,13 @@ def main(out):
             seen = set(f.read().split())
     seen |= {hashlib.sha256((salt + ip).encode()).hexdigest() for ip in ips if ip}
     cfd, ctmp = tempfile.mkstemp(dir=STATE, prefix="clients.")
-    with os.fdopen(cfd, "w") as f:
-        f.write("\n".join(sorted(seen)) + "\n")
-    os.replace(ctmp, clients_path)
+    try:
+        with os.fdopen(cfd, "w") as f:
+            f.write("\n".join(sorted(seen)) + "\n")
+        os.replace(ctmp, clients_path)
+    except Exception:
+        os.unlink(ctmp)
+        raise
 
     stats = {
         "clients": len(seen),
@@ -74,11 +78,15 @@ def main(out):
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(out)), prefix="stats.")
-    with os.fdopen(fd, "w") as f:
-        json.dump(stats, f, separators=(",", ":"))
-        f.write("\n")
-    os.chmod(tmp, 0o644)
-    os.replace(tmp, out)
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(stats, f, separators=(",", ":"))
+            f.write("\n")
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, out)
+    except Exception:
+        os.unlink(tmp)
+        raise
 
 
 if __name__ == "__main__":

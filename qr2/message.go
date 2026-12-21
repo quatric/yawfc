@@ -398,6 +398,10 @@ func sendClientExploit(moduleName string, sessionCopy Session) {
 		logging.Error(moduleName, "Error reading exploit file", aurora.Cyan(sessionCopy.login.GameCode), "-", err.Error())
 		return
 	}
+	if len(exploit) < 0xB {
+		logging.Error(moduleName, "Exploit file too short:", aurora.Cyan(sessionCopy.login.GameCode))
+		return
+	}
 
 	mutex.Lock()
 	session, sessionExists := sessions[makeLookupAddr(sessionCopy.Addr.String())]

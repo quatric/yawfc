@@ -56,16 +56,16 @@ func (session *NATNEGSession) handleInit(conn net.PacketConn, addr net.Addr, buf
 		return
 	}
 
+	for id, other := range session.Clients {
+		if id != clientIndex && other.GameName != gameName {
+			logging.Error(moduleName, "Game name mismatch", aurora.Cyan(other.GameName), "!=", aurora.Cyan(gameName))
+			return
+		}
+	}
+
 	sender, exists := session.Clients[clientIndex]
 	if !exists {
 		logging.Notice(moduleName, "Creating client index", aurora.Cyan(clientIndex))
-
-		for _, other := range session.Clients {
-			if other.GameName != gameName {
-				logging.Error(moduleName, "Game name mismatch", aurora.Cyan(other.GameName), "!=", aurora.Cyan(gameName))
-				return
-			}
-		}
 
 		sender = &NATNEGClient{
 			Cookie:          session.Cookie,
