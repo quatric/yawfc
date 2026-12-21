@@ -277,6 +277,10 @@ func submit(m map[string]string) error {
 		}
 		answers[i] = unsafeText.Replace(a)
 	}
+	author := unsafeText.Replace(utf8Text(m["au"]))
+	if len(author) > 128 {
+		author = author[:128]
+	}
 	level, _ := strconv.Atoi(m["lv"])
-	return store.AddTVShowKingQuestion(m["lg"], m["ct"], unsafeText.Replace(q), answers, level, utf8Text(m["au"]), hidden)
+	return store.AddTVShowKingQuestion(m["lg"], m["ct"], unsafeText.Replace(q), answers, level, author, hidden)
 }

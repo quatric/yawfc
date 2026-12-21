@@ -182,16 +182,17 @@ func dnsAnswer(rq []byte, resolver map[string]string) []byte {
 		}
 		name = append(name, c)
 	}
-	if off >= len(rq) || len(rq) < 8 {
+	qEnd := off + 5 // null terminator + QTYPE (2) + QCLASS (2)
+	if len(rq) < 12 || qEnd > len(rq) {
 		return nil
 	}
 	ip := net.ParseIP(resolver[string(name)]).To4()
 	if ip == nil {
 		ip = net.IPv4(8, 8, 8, 8).To4()
 	}
-	out := append([]byte{}, rq...)
+	out := append([]byte{}, rq[:qEnd]...)
 	copy(out[2:4], []byte{0x85, 0x80})
-	copy(out[6:8], []byte{0x00, 0x01})
+	copy(out[6:12], []byte{0x00, 0x01, 0x00, 0x00, 0x00, 0x00})
 	out = append(out, 0xc0, 0x0c, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x20, 0x00, 0x04)
 	return append(out, ip...)
 }
