@@ -264,8 +264,13 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			qint("theme"), qint("bcount"), qint("ccount"), q("ruleson") == "true", qint("remixof"), time.Now().Unix(), me,
 			data, q("datahash")).Scan(&id)
 		if err != nil {
-			id = -1 // the same datahash again: the game's confirm call then answers "dupe"
-			logging.Warn("BOOMBLOX", "Level not stored:", err)
+			if strings.Contains(err.Error(), "23505") || strings.Contains(err.Error(), "duplicate key") {
+				id = -1 // the same datahash again: the game's confirm call then answers "dupe"
+				logging.Warn("BOOMBLOX", "Level not stored:", err)
+			} else {
+				fail(err)
+				return
+			}
 		}
 		if _, err := d.Exec(`update boomblox_players set lastupload = $1 where playerid = $2`, id, me); err != nil {
 			fail(err)

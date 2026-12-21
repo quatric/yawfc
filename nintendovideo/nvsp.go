@@ -70,6 +70,11 @@ func fixedUTF16(s string, size int) []byte {
 	}
 	if len(raw) > size-2 {
 		raw = raw[:size-2]
+		if len(raw) >= 2 {
+			if u := binary.LittleEndian.Uint16(raw[len(raw)-2:]); u >= 0xD800 && u <= 0xDBFF {
+				raw = raw[:len(raw)-2]
+			}
+		}
 	}
 	return append(raw, make([]byte, size-len(raw))...)
 }
