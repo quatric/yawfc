@@ -106,6 +106,7 @@ func captureError(module, message string) {
 	if !sentryOn.Load() || !sentryCapture.Load() {
 		return
 	}
+	module = scrubSentryText(module) // most modules end in the client's address or profile ID
 	text := scrubSentryText(message)
 	key := module + "\x00" + text
 

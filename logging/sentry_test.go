@@ -108,6 +108,21 @@ func TestCaptureErrorScrubbedAndThrottled(t *testing.T) {
 	}
 }
 
+func TestCaptureErrorScrubsModule(t *testing.T) {
+	ft := startTestSentry(t, SentryConfig{})
+	Error("NAS-TLS:203.0.113.9:64363", "TLS handshake failed: EOF")
+	Error("NAS-TLS:10.0.0.1:1", "TLS handshake failed: EOF") // the same fault from another player
+	sentry.Flush(time.Second)
+
+	got := ft.sent()
+	if len(got) != 1 {
+		t.Fatalf("%d events, want 1 (the repeated line is sent once)", len(got))
+	}
+	if got[0].Tags["module"] != "NAS-TLS:<ip>" || got[0].Fingerprint[0] != "NAS-TLS:<ip>" {
+		t.Errorf("module not scrubbed: tags %v fingerprint %v", got[0].Tags, got[0].Fingerprint)
+	}
+}
+
 func TestCaptureErrorsCanBeTurnedOff(t *testing.T) {
 	off := false
 	ft := startTestSentry(t, SentryConfig{CaptureErrors: &off})
