@@ -43,17 +43,9 @@ type Config struct {
 	KeyPathDS     string `xml:"keyPathDS"`
 
 	// Extra SNI-selected certs served on the same real-TLS fallback path as CertPath/KeyPath above
-	// (e.g. for secure.sake.gs.nintendowifi.net / secure2.sake.gs.nintendowifi.net). Host match is a
+	// (e.g. for gold.gameloft.com). Host match is a
 	// case-insensitive exact match against the ClientHello SNI. Empty = none configured.
 	ExtraSNICerts []SNICertConfig `xml:"extraSNICert"`
-
-	// Extra DS-exploit (SSLv3) listeners, each on its own bind address, with its own cert/key.
-	// Needed because the SSLv3 exploit ClientHello carries no SNI: the only way to show a
-	// different, exact-CN cert for a host like secure.sake.gs.nintendowifi.net (not covered by
-	// the main listener's wildcard cert under a client's own hostname check) is a listener the
-	// DNS for that host alone resolves to. Empty = none configured; the main DS-exploit listener
-	// and its certDerPathDS/keyPathDS/wiiCertDerPathDS are unaffected either way.
-	ExtraExploitDSCerts []ExploitDSCertConfig `xml:"extraExploitDSCert"`
 
 	APISecret string `xml:"apiSecret"`
 
@@ -121,16 +113,6 @@ type SNICertConfig struct {
 	Host     string `xml:"host"`
 	CertPath string `xml:"certPath"`
 	KeyPath  string `xml:"keyPath"`
-}
-
-// ExploitDSCertConfig is one extra DS-exploit (SSLv3) listener: Addr is a host:port to bind
-// ("1.2.3.4:443"), and the three paths are in the same raw-DER/PEM formats as the main listener's
-// certDerPathDS/keyPathDS/wiiCertDerPathDS.
-type ExploitDSCertConfig struct {
-	Addr           string `xml:"addr"`
-	CertDerPath    string `xml:"certDerPath"`
-	KeyPath        string `xml:"keyPath"`
-	WiiCertDerPath string `xml:"wiiCertDerPath"`
 }
 
 type EventReportingConfig struct {

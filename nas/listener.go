@@ -87,9 +87,6 @@ type tlsListener struct {
 	ready    chan net.Conn
 	done     chan struct{}
 	startRun sync.Once
-	// certSet, when set, is used for every connection's DS-exploit handshake on this listener
-	// instead of the main listener's rsaKeyDS/serverCertsRecordDS (see ExtraExploitDSCerts).
-	certSet *dsCertSet
 }
 
 // acceptLoop keeps pulling raw connections off the underlying listener and, for each one, starts
@@ -151,8 +148,7 @@ func (l *tlsListener) acceptLoop() {
 				}
 			}
 			tlsConn := tlsConnection{
-				Conn:    pc,
-				dsCerts: l.certSet,
+				Conn: pc,
 			}
 
 			// Do the crypto handshake here, before this connection is ever handed to net/http's
@@ -210,28 +206,6 @@ func listenAndServeTLS() {
 	l, err := net.Listen("tcp", tlsServer.Addr)
 	common.ShouldNotError(err)
 	listener := &tlsListener{Listener: l}
-
-	defer func() {
-		common.ShouldNotError(listener.Close())
-	}()
-
-	err = tlsServer.Serve(listener)
-	if err != nil && !errors.Is(err, http.ErrServerClosed) {
-		panic(err)
-	}
-}
-
-// listenAndServeTLSExtra serves the same handler as listenAndServeTLS, on its own bind address,
-// with every connection's DS-exploit handshake using certSet instead of the main listener's cert
-// (see ExtraExploitDSCerts). It's safe to call concurrently with listenAndServeTLS and with other
-// calls to this function: http.Server.Serve may be called more than once on the same *http.Server,
-// each with its own net.Listener.
-func listenAndServeTLSExtra(addr string, certSet *dsCertSet) {
-	logging.Notice("NAS", "Starting extra DS-exploit HTTPS listener on", aurora.BrightCyan(addr))
-
-	l, err := net.Listen("tcp", addr)
-	common.ShouldNotError(err)
-	listener := &tlsListener{Listener: l, certSet: certSet}
 
 	defer func() {
 		common.ShouldNotError(listener.Close())

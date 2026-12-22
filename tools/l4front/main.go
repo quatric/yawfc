@@ -169,34 +169,17 @@ func pipe(client net.Conn, backend string, withProxy bool, head []byte) {
 }
 
 func serve(listen string, tlsMode bool, nas, pmd, web string) error {
-	return serveListener(listen, tlsMode, nas, pmd, web, false)
-}
-
-// serveListener is serve with an extra forceNAS option: when true, every connection goes straight
-// to nas with no routing check at all (used by -nas-tls-extra, where simply reaching this
-// listener's own dedicated address already identifies the intended host).
-func serveListener(listen string, tlsMode bool, nas, pmd, web string, forceNAS bool) error {
 	l, err := net.Listen("tcp", listen)
 	if err != nil {
 		return err
 	}
-	log.Printf("listening on %s (tls=%v) nas=%s pmd=%s web=%s forceNAS=%v", listen, tlsMode, nas, pmd, web, forceNAS)
+	log.Printf("listening on %s (tls=%v) nas=%s pmd=%s web=%s", listen, tlsMode, nas, pmd, web)
 	for {
 		c, err := l.Accept()
 		if err != nil {
 			return err
 		}
 		go func() {
-			if forceNAS {
-				// Transparent relay, no peeking: the upstream l4front hop that routed traffic
-				// here already peeked the real client's ClientHello and prepended its own PROXY
-				// v1 header for it (see the main nas-tls routing below, which always does this
-				// for anything bound to nas). Peeking and re-wrapping here would both misparse
-				// that already-prepended PROXY line as if it were the start of a fresh TLS
-				// record, and double-wrap it, corrupting the stream wwfc receives.
-				pipe(c, nas, false, nil)
-				return
-			}
 			var head []byte
 			backend := ""
 			if tlsMode {
@@ -234,9 +217,6 @@ func main() {
 	pmdHTTP := flag.String("pmd-http", "", "pmdungeon server HTTP backend (host:port), matched on a pokewii.net Host header")
 	webHTTP := flag.String("web-http", "127.0.0.1:8080", "Caddy HTTP backend (PROXY protocol v1)")
 	webTLS := flag.String("web-tls", "127.0.0.1:8443", "Caddy HTTPS backend (PROXY protocol v1)")
-	nasTLSExtra := flag.String("nas-tls-extra", "", "extra WFC TLS listen address=backend pairs, comma separated "+
-		"(listen:port=host:port,...); each gets its own listener, routed the same as -nas-tls but to its own "+
-		"backend - for a host needing its own cert on the DS-exploit path, which carries no SNI to pick by")
 	flag.Parse()
 	errc := make(chan error, 8)
 	for _, a := range strings.Split(*httpL, ",") {
@@ -248,16 +228,6 @@ func main() {
 		if a = strings.TrimSpace(a); a != "" {
 			go func() { errc <- serve(a, true, *nasTLS, "", *webTLS) }()
 		}
-	}
-	for _, pair := range strings.Split(*nasTLSExtra, ",") {
-		if pair = strings.TrimSpace(pair); pair == "" {
-			continue
-		}
-		listenAddr, backend, ok := strings.Cut(pair, "=")
-		if !ok || listenAddr == "" || backend == "" {
-			log.Fatalf("-nas-tls-extra: bad pair %q, want listen:port=host:port", pair)
-		}
-		go func() { errc <- serveListener(listenAddr, true, backend, "", *webTLS, true) }()
 	}
 	log.Fatal(<-errc)
 }
