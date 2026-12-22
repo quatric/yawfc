@@ -58,7 +58,7 @@ type Client struct {
 	Player         *Player
 	frag           []byte
 	out            []*outPkt // reliable packets not yet ACKed, oldest first; guarded by Server.mu
-	lastSeq        int
+	lastSeq        int       // of the newest reliable packet taken in, -1 before the first
 	last           time.Time
 }
 
@@ -260,6 +260,9 @@ func (s *Server) handle(p *Packet, from *net.UDPAddr) {
 		if p.Has(FlagACK) {
 			return
 		}
+		if c.IDsend != p.ConnSig { // a new connection numbers its packets afresh
+			c.lastSeq, c.frag = -1, nil
+		}
 		c.IDsend = p.ConnSig
 		r := s.ack(p, c)
 		if len(p.Payload) > 0 {
@@ -280,13 +283,21 @@ func (s *Server) handle(p *Packet, from *net.UDPAddr) {
 			s.acked(c, p.Seq)
 			return
 		}
+		ahead := 1 // how far past the newest packet this one is; the numbers wrap
+		if p.Has(FlagReliable) && c.lastSeq >= 0 {
+			ahead = int(int16(p.Seq - uint16(c.lastSeq)))
+		}
+		if ahead > 1 && len(c.frag) > 0 {
+			return // a fragment before this one was lost: without an ACK the client sends this one again after it
+		}
 		if p.Has(FlagNeedACK) || p.Has(FlagReliable) {
 			s.send(s.ack(p, c), from)
 		}
 		if p.Has(FlagReliable) {
-			if int(p.Seq) == c.lastSeq && p.Part == 0 {
-				return // retransmit of a delivered message
+			if ahead <= 0 {
+				return // sent again because our ACK was lost
 			}
+			c.lastSeq = int(p.Seq)
 			if len(c.frag)+len(p.Payload) > maxInflateSize {
 				s.Logf(1, "[%s] fragment buffer overflow from %v", s.Name, c.Addr)
 				c.frag = nil
@@ -296,7 +307,6 @@ func (s *Server) handle(p *Packet, from *net.UDPAddr) {
 			if p.Part != 0 {
 				return
 			}
-			c.lastSeq = int(p.Seq)
 			p.Payload, c.frag = c.frag, nil
 		}
 		s.dispatch(c, p)

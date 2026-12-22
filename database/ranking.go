@@ -75,6 +75,9 @@ func (c *Connection) scanRankingRows(rows pgx.Rows) ([]RankingRow, error) {
 	return out, rows.Err()
 }
 
+// maxRankingRows bounds the row count a client can ask for.
+const maxRankingRows = 1000
+
 // GetRanking returns the total matching rows and the rows to send. For modes 2 to 5 the first row is the
 // player's own (blank if they have none) with its rank in Order, and the total does not count it.
 func (c *Connection) GetRanking(game string, q RankingQuery) (total uint32, rows []RankingRow, err error) {
@@ -86,6 +89,7 @@ func (c *Connection) GetRanking(game string, q RankingQuery) (total uint32, rows
 	if limit == 0 {
 		limit = 10
 	}
+	limit = min(limit, maxRankingRows)
 	args := []any{game, int64(q.Region), int64(q.Category), int64(q.UpdatedMinutes)}
 	count := func(extra string, extraArgs ...any) (uint32, error) {
 		var n int64

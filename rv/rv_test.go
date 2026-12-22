@@ -327,3 +327,63 @@ func TestSendWindowAndResend(t *testing.T) {
 		t.Fatalf("resent %v, want seq %d first", got, first[0])
 	}
 }
+
+type recorder struct{ got [][]byte }
+
+func (r *recorder) Handle(_ *Client, req *Request) *Result {
+	r.got = append(r.got, append([]byte(nil), req.Params...))
+	return &Result{Skip: true}
+}
+func (r *recorder) Connect(*Client, []byte) []byte { return nil }
+
+// A fragment sent again after a lost ACK is ACKed but not added twice, and one that arrives after a lost fragment is
+// left for the client to send again.
+func TestFragmentsResentAndLost(t *testing.T) {
+	h := &recorder{}
+	s := NewServer("t", 2, 0, "M5Wruj2j", h, func(int, string, ...any) {})
+	if err := s.Listen("127.0.0.1"); err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	peer, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer peer.Close()
+	from := peer.LocalAddr().(*net.UDPAddr)
+	for _, start := range []uint16{2, 0xFFFE} { // the second numbering wraps in mid-message
+		h.got = nil
+		c := &Client{IDrecv: 1, Addr: from, lastSeq: int(start) - 1, last: time.Now()}
+		s.byID[1] = c
+		var m W
+		m.U32(9 + 6)
+		m.U8(0x80 | 24)
+		m.U32(7)
+		m.U32(5)
+		m.Write([]byte("abcdef"))
+		b := m.Bytes()
+		parts := [][]byte{b[:5], b[5:14], b[14:16], b[16:]}
+		send := func(i int) (acked bool) {
+			part := byte(i + 1)
+			if i == len(parts)-1 {
+				part = 0
+			}
+			s.handle(&Packet{Src: 0x3F, Dst: 0x31, Type: TypeDATA, Flags: FlagReliable | FlagNeedACK, Sig: 1, Seq: start + uint16(i),
+				Part: part, Payload: parts[i]}, from)
+			_ = peer.SetReadDeadline(time.Now().Add(30 * time.Millisecond))
+			_, _, err := peer.ReadFromUDP(make([]byte, 2048))
+			return err == nil
+		}
+		for _, step := range []struct {
+			part int
+			ack  bool
+		}{{0, true}, {0, true}, {2, false}, {1, true}, {0, true}, {2, true}, {1, true}, {3, true}, {3, true}, {2, true}} {
+			if got := send(step.part); got != step.ack {
+				t.Fatalf("start %#x: fragment %d ACKed %v, want %v", start, step.part, got, step.ack)
+			}
+		}
+		if len(h.got) != 1 || string(h.got[0]) != "abcdef" {
+			t.Fatalf("start %#x: delivered %q, want one \"abcdef\"", start, h.got)
+		}
+	}
+}
