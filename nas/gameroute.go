@@ -31,6 +31,7 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 	var upstream string
 	var nasBody []byte      // a NAS login's body, kept to replay it here if the upstream refuses it
 	origHost := r.Host      // as the client sent it, before rewriteRMCHost
+	loginPin := ""          // the pin a forwarded NAS login takes again once the upstream accepts it
 	localOnRefusal := false // answer the login here when the upstream says the game needs its patcher
 	httpsNAS := false       // forward a NAS login over TLS, for an upstream whose NAS only answers HTTPS
 	if r.URL.Path == "/ac" || r.URL.Path == "/pr" {
@@ -50,6 +51,9 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 			upstream = common.FallbackPinFor(string(gamecd), isDSClient(r))
 		}
 		common.SetClientUpstream(ip, upstream)
+		if route == nil || !route.DNSDirect {
+			loginPin = upstream
+		}
 		common.NoteClientLoginHost(ip, r.Host) // the client's TLS follows the host it really asked for, so note it before the rewrite
 		rewriteRMCHost(r, string(gamecd))
 		localOnRefusal = strings.HasPrefix(string(gamecd), "RMC")
@@ -135,6 +139,7 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 				if localOnRefusal && resp.StatusCode == statusNeedsPatcher {
 					return errNeedsPatcher
 				}
+				repinAfterLogin(ip, loginPin, resp.StatusCode)
 			}
 			return nil
 		},
@@ -186,6 +191,15 @@ func isConnTestHost(host string) bool {
 		host = h
 	}
 	return strings.EqualFold(host, "conntest.nintendowifi.net")
+}
+
+// repinAfterLogin pins the client again when the upstream accepts its NAS login. Pins are per address, so another
+// console behind the same one can replace or clear the pin while the upstream is still answering, and the game's GPCM
+// connection, which follows this answer, would then be served here and refused for its foreign token (DS error 61800).
+func repinAfterLogin(ip, pin string, status int) {
+	if pin != "" && status == http.StatusOK {
+		common.SetClientUpstream(ip, pin)
+	}
 }
 
 // isDSClient reports whether a request comes from a DS game: its network library is the Nitro WiFi SDK, where a Wii's
