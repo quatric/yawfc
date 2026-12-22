@@ -2,6 +2,7 @@ package nas
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"net/http"
 	"regexp"
@@ -90,6 +91,20 @@ func handleMarioKartChannelRace(w http.ResponseWriter, r *http.Request) {
 	raceMux.ServeHTTP(w, r)
 }
 
+var loginTicketRe = regexp.MustCompile(`<(?:\w+:)?loginTicket(?:\s[^>]*)?>([^<]*)<`)
+
+// hasForeignTicket reports whether a SAKE request carries a login ticket another server issued. An expired ticket of our
+// own is not foreign.
+func hasForeignTicket(body []byte) bool {
+	m := loginTicketRe.FindSubmatch(body)
+	if m == nil {
+		return false
+	}
+	ticket := common.GPCMLoginTicket{}
+	err := ticket.Unmarshal(string(m[1]))
+	return err != nil && !errors.Is(err, common.ErrTokenExpired)
+}
+
 // handleMarioKartChannelSake answers a friend-record request from the server that issued the console's login: the
 // upstream it is pinned to, else this one. A pinned console is never answered here, since the ticket would be refused
 // (LoginTicketInvalid, which the Channel shows as error 60000).
@@ -100,7 +115,12 @@ func handleMarioKartChannelSake(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if pin := common.ClientUpstream(common.HostOf(r.RemoteAddr)); pin != "" {
+	pin := common.ClientUpstream(common.HostOf(r.RemoteAddr))
+	if pin == "" && hasForeignTicket(body) {
+		// Pins run out and are lost on restart, but the ticket outlives them.
+		pin = mkcPin()
+	}
+	if pin != "" {
 		if !proxyMarioKartChannel(w, r, pin, mkcSakeHost, mkcSakeRoute, "friend records", body, false) {
 			replyHTTPError(w, http.StatusBadGateway, "502 Bad Gateway")
 		}

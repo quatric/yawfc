@@ -92,6 +92,11 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		if upstream == "" && isMarioKartMainDL(r.Host, r.URL.Path) {
 			upstream = mkcPin()
 		}
+		// The same for Mario Kart Wii's SAKE requests: without a pin, a ticket the upstream issued would be refused here
+		// (LoginTicketInvalid, error 60000).
+		if upstream == "" && isMarioKartSake(r) {
+			upstream = mkcPin()
+		}
 	}
 	if upstream == "" {
 		return false
@@ -191,6 +196,21 @@ func isConnTestHost(host string) bool {
 		host = h
 	}
 	return strings.EqualFold(host, "conntest.nintendowifi.net")
+}
+
+// isMarioKartSake reports whether r is a Mario Kart Wii SAKE request carrying another server's login ticket. It leaves
+// the body readable.
+func isMarioKartSake(r *http.Request) bool {
+	host, _, err := net.SplitHostPort(r.Host)
+	if err != nil {
+		host = r.Host
+	}
+	if r.Method != http.MethodPost || !strings.HasPrefix(strings.ToLower(host), "mariokartwii.sake.gs.") {
+		return false
+	}
+	body, err := io.ReadAll(io.LimitReader(r.Body, 64<<10))
+	r.Body = io.NopCloser(io.MultiReader(bytes.NewReader(body), r.Body))
+	return err == nil && hasForeignTicket(body)
 }
 
 // repinAfterLogin pins the client again when the upstream accepts its NAS login. Pins are per address, so another
