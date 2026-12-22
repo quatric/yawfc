@@ -49,7 +49,7 @@ def by_prefix(db):
 
 
 def load_gametdb(path, plat, kinds_skip=('GameCube', 'Homebrew', 'CUSTOM')):
-    """`plat` is GameTDB's folder for the platform ('Wii' or 'NDS'), used to build links to its game pages."""
+    """`plat` is GameTDB's folder for the platform ('Wii' or 'DS'), used to build links to its game pages."""
     by_id = collections.defaultdict(list)
     for g in ET.parse(path).getroot().findall('game'):
         kind = g.findtext('type') or ''
@@ -110,7 +110,7 @@ def main():
         cwd='/'.join(a.games.split('/')[:-1]) or '.'))
     ours_prefixes = {p for g in ours for p in g.get('ids', [])}
 
-    wii, ds = load_gametdb(a.wiitdb, 'Wii'), load_gametdb(a.dstdb, 'NDS')
+    wii, ds = load_gametdb(a.wiitdb, 'Wii'), load_gametdb(a.dstdb, 'DS')
     wii3, ds3 = by_prefix(wii), by_prefix(ds)
     rows = parse_wiimmfi(a.wiimmfi)
 

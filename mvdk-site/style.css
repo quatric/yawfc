@@ -116,7 +116,9 @@ dialog.confirm .btn { background: oklch(48% 0.2 27); }
 
 .logo { display: block; width: min(320px, 70%); height: auto; margin: 0 0 20px; }
 .foot a { text-decoration: underline; }
-.foot .copy { font-weight: 900; margin-bottom: 4px; }
+.foot .copy { font-weight: 900; margin-bottom: 4px; color: #d8d3d0; }
+.foot.page-footer a { color: #7fd0ff; }
+.foot.page-footer p { color: #d8d3d0; }
 
 /* flat: no drop shadows anywhere */
 .card, .btn, .btn-large, .btn:hover, .btn-large:hover, .card-panel, nav.bar, dialog.confirm { box-shadow: none; }
