@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -17,7 +18,7 @@ func TestBuildMatchesPython(t *testing.T) {
 	if l.ItemName != "Bowling Pins" || start.Format(time.DateOnly) != "2026-11-23" {
 		t.Fatalf("current letter on 2026-11-30: %s from %s", l.ItemName, start)
 	}
-	got, err := Build(l, 122)
+	got, err := Build(l, "USA", 122)
 	if err != nil || !bytes.Equal(got, want) {
 		t.Fatalf("Build differs from axmail.py output (err %v)", err)
 	}
@@ -38,7 +39,7 @@ func TestCurrentWrapsAround(t *testing.T) {
 
 func TestEveryLetterEncodes(t *testing.T) {
 	for _, l := range schedule {
-		if _, err := Build(l, 1); err != nil {
+		if _, err := Build(l, "USA", 1); err != nil {
 			t.Errorf("%s: %v", l.ItemName, err)
 		}
 	}
@@ -63,5 +64,42 @@ func TestMailboxSerial(t *testing.T) {
 	mb2 := &Mailbox{StatePath: path}
 	if f4, _ := mb2.Letter(day("2026-12-10")); !bytes.Equal(f4, f2) {
 		t.Error("serial not persisted across restarts")
+	}
+}
+
+func TestEveryTranslationFits(t *testing.T) {
+	for lang, tr := range translations {
+		if len(tr.bodies) != len(schedule) {
+			t.Fatal(lang, "has", len(tr.bodies), "letters")
+		}
+		for _, l := range schedule {
+			if _, err := Build(l, lang, 1); err != nil {
+				t.Error(lang, l.Month, l.Day, err)
+			}
+			if _, err := BuildBBS(l, lang, 1); err != nil {
+				t.Error(lang, l.Month, l.Day, err)
+			}
+			x, _ := translate(l, lang)
+			lines := strings.Split(x.body, "\n")
+			if len(lines) > 4 {
+				t.Error(lang, l.Month, l.Day, "too many lines")
+			}
+			for _, line := range lines {
+				if len([]rune(line)) > 28 {
+					t.Error(lang, l.Month, l.Day, "line too wide:", line)
+				}
+			}
+		}
+	}
+}
+
+// The board file is text, serial at 0xC0, then an HMAC over the whole file.
+func TestBuildBBS(t *testing.T) {
+	f, err := BuildBBS(schedule[0], "USA", 0x1234)
+	if err != nil || len(f) != 0xD2 || f[0xC0] != 0x34 || f[0xC1] != 0x12 {
+		t.Fatal(len(f), err)
+	}
+	if !bytes.Equal(sign(bytes.Clone(f), 0xC2), f) {
+		t.Fatal("hash")
 	}
 }

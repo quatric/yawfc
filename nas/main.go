@@ -43,18 +43,19 @@ var (
 var devSakePath = regexp.MustCompile(`^/[^/]+(/Sake(?:Storage|File)Server/.*)$`)
 
 var hostMuxes = map[*regexp.Regexp]http.Handler{
-	regexp.MustCompile(`^(nas|naswii)\.`):                        authMux,
-	regexp.MustCompile(`^dls1\.`):                                dlsMux,
-	regexp.MustCompile(`^jwtb\.`):                                jwtb.Handler(), // the Jam with the Band song site
-	regexp.MustCompile(`^wf001\.wifi\.square-enix\.com(:\d+)?$`): dlsMux,         // Dragon Quest IX's own DLS1 host
-	regexp.MustCompile(`^axing\.nintendowifi\.net(:\d+)?$`):      http.HandlerFunc(handleAxing),
-	regexp.MustCompile(`^gs1\.motoheroz\.com(:\d+)?$`):           http.HandlerFunc(moto.Handler),
-	nintendovideo.HostRe:                                         http.HandlerFunc(nintendovideo.Handler), // Nintendo Video (3DS SpotPass)
-	wdbctl.HostRe:                                                http.HandlerFunc(wdbctl.Handler),        // Nintendo Zone Wireless Distribution Box (DS card)
-	regexp.MustCompile(`^bbxserver\.ea\.com(:\d+)?$`):            http.HandlerFunc(boomblox.Handler),
-	regexp.MustCompile(`^gold\.gameloft\.com(:\d+)?$`):           http.HandlerFunc(gameloft.Handler),
-	regexp.MustCompile(`^blastworksdepot\.com(:\d+)?$`):          http.HandlerFunc(blastworks.Handler),
-	regexp.MustCompile(`^onlineconfigservice\.ubi\.com(:\d+)?$`): http.HandlerFunc(rv.HandleOnlineConfig),
+	regexp.MustCompile(`^(nas|naswii)\.`):                                authMux,
+	regexp.MustCompile(`^dls1\.`):                                        dlsMux,
+	regexp.MustCompile(`^jwtb\.`):                                        jwtb.Handler(), // the Jam with the Band song site
+	regexp.MustCompile(`^wf001\.wifi\.square-enix\.com(:\d+)?$`):         dlsMux,         // Dragon Quest IX's own DLS1 host
+	regexp.MustCompile(`^nwcs\.(wapp\.wii\.com|wii\.rc24\.xyz)(:\d+)?$`): http.HandlerFunc(handleNWCS),
+	regexp.MustCompile(`^axing\.nintendowifi\.net(:\d+)?$`):              http.HandlerFunc(handleAxing),
+	regexp.MustCompile(`^gs1\.motoheroz\.com(:\d+)?$`):                   http.HandlerFunc(moto.Handler),
+	nintendovideo.HostRe:                                                 http.HandlerFunc(nintendovideo.Handler), // Nintendo Video (3DS SpotPass)
+	wdbctl.HostRe:                                                        http.HandlerFunc(wdbctl.Handler),        // Nintendo Zone Wireless Distribution Box (DS card)
+	regexp.MustCompile(`^bbxserver\.ea\.com(:\d+)?$`):                    http.HandlerFunc(boomblox.Handler),
+	regexp.MustCompile(`^gold\.gameloft\.com(:\d+)?$`):                   http.HandlerFunc(gameloft.Handler),
+	regexp.MustCompile(`^blastworksdepot\.com(:\d+)?$`):                  http.HandlerFunc(blastworks.Handler),
+	regexp.MustCompile(`^onlineconfigservice\.ubi\.com(:\d+)?$`):         http.HandlerFunc(rv.HandleOnlineConfig),
 	mkcHostRe: http.HandlerFunc(handleMarioKartChannel),
 	regexp.MustCompile(`(\.|^)gamestats2?\.(gs\.|gamespy\.com$)`): gamestatsMux,
 	regexp.MustCompile(`(\.|^)sake\.(gs\.|gamespy\.com$)`):        sakeMux,

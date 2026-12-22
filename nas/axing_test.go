@@ -13,7 +13,14 @@ import (
 
 func TestAxingForestMail(t *testing.T) {
 	t.Chdir(t.TempDir())
-	for path, want := range map[string]int{"/axmail/forest_mail_USA.bin?brid=ADME30io38k": 200, "/axmail/forest_bbs_USA.bin": 404, "/m.bin": 404} {
+	size := map[string]int{"/axmail/forest_mail_USA.bin?brid=ADME30io38k": 0x108, "/axmail/forest_bbs_USA.bin": 0xD2,
+		"/axmail/EUR/forest_mail_GER.bin?brid=ADMP": 0x108, "/axmail/EUR/forest_bbs_ITA.bin": 0xD2,
+		"/axmail/forest_mail_GER.bin": 0, "/axmail/EUR/forest_bbs_USA.bin": 0, "/m.bin": 0}
+	for path, length := range size {
+		want := 200
+		if length == 0 {
+			want = 404
+		}
 		r := httptest.NewRequest("GET", "http://axing.nintendowifi.net:80"+path, nil)
 		w := httptest.NewRecorder()
 		matched := false
@@ -23,7 +30,7 @@ func TestAxingForestMail(t *testing.T) {
 				matched = true
 			}
 		}
-		if !matched || w.Code != want || (want == 200 && w.Body.Len() != 0x108) {
+		if !matched || w.Code != want || (want == 200 && w.Body.Len() != length) {
 			t.Errorf("%s: matched=%v code=%d len=%d", path, matched, w.Code, w.Body.Len())
 		}
 	}

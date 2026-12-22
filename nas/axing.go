@@ -2,7 +2,7 @@ package nas
 
 import (
 	"net/http"
-	"strings"
+	"regexp"
 	"time"
 	"wwfc/acww"
 	"wwfc/logging"
@@ -10,9 +10,12 @@ import (
 	"github.com/logrusorgru/aurora/v3"
 )
 
-// axing.nintendowifi.net: Animal Crossing: Wild World fetches /axmail/forest_mail_USA.bin for its
-// Nintendo letter. A new letter starts on each scheduled date (acww/schedule.go); the serial that
-// makes the game accept it is kept in axing/state.json.
+// axing.nintendowifi.net: Animal Crossing: Wild World fetches its Nintendo letter and bulletin board notice
+// from /axmail/forest_{mail,bbs}_USA.bin, or /axmail/EUR/forest_{mail,bbs}_<language>.bin in Europe. A new one
+// starts on each scheduled date (acww/schedule.go); the serial that makes the game accept it is kept in
+// axing/state.json. The Japanese and Korean versions use another host and file layout and are not served.
+var acwwPath = regexp.MustCompile(`^/axmail/(?:forest_(mail|bbs)_(USA)|EUR/forest_(mail|bbs)_(ENG|GER|FRA|SPN|ITA))\.bin$`)
+
 var acwwMailbox = &acww.Mailbox{
 	StatePath: "axing/state.json",
 	OnNewLetter: func(l acww.Letter, serial uint16) {
@@ -22,13 +25,14 @@ var acwwMailbox = &acww.Mailbox{
 }
 
 func handleAxing(w http.ResponseWriter, r *http.Request) {
-	if !strings.Contains(r.URL.Path, "forest_mail") {
+	m := acwwPath.FindStringSubmatch(r.URL.Path)
+	if m == nil {
 		http.NotFound(w, r)
 		return
 	}
-	data, err := acwwMailbox.Letter(time.Now())
+	data, err := acwwMailbox.File(m[1]+m[3] == "bbs", m[2]+m[4], time.Now())
 	if err != nil {
-		logging.Error("ACWW", "Failed to build letter:", err)
+		logging.Error("ACWW", "Failed to build", aurora.Cyan(r.URL.Path), err)
 		http.Error(w, "", http.StatusInternalServerError)
 		return
 	}
