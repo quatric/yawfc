@@ -38,7 +38,7 @@ func main() {
 	flag.Parse()
 
 	if dsn := os.Getenv("PMD_SENTRY_DSN"); dsn != "" {
-		if err := sentry.Init(sentry.ClientOptions{Dsn: dsn, SendDefaultPII: true}); err != nil { //nolint:staticcheck // DataCollection has no single switch for this
+		if err := initSentry(sentry.ClientOptions{Dsn: dsn}); err != nil {
 			log.Print("sentry: ", err)
 		}
 		defer sentry.Flush(2 * time.Second)
@@ -95,7 +95,10 @@ func reportError(r *http.Request, msg string) {
 	}
 	hub := sentry.CurrentHub().Clone()
 	if r != nil {
-		hub.Scope().SetRequest(r)
+		// Not SetRequest: the query holds the player's ID, e-mail or Discord name and mail text.
+		path, _ := requestPath(r)
+		hub.Scope().SetTag("method", r.Method)
+		hub.Scope().SetTag("path", path)
 	}
 	hub.CaptureMessage(msg)
 }
