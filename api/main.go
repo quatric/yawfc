@@ -46,6 +46,7 @@ func RegisterHandlers(mux *http.ServeMux) {
 	mux.HandleFunc("/api/ipunban", HandleIPUnban)
 	mux.HandleFunc("/api/ipbans", HandleIPBans)
 	mux.HandleFunc("/api/baninfo", HandleBanInfo)
+	mux.HandleFunc("/api/profile/adopt", HandleAdoptProfile)
 	mux.HandleFunc("/api/levels", HandleLevels)
 	mux.HandleFunc("/api/reports", HandleReports)
 	mux.HandleFunc("/api/level/remove", HandleLevelRemove)

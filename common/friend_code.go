@@ -4,6 +4,7 @@ import (
 	"crypto/md5"
 	"encoding/binary"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -105,4 +106,29 @@ func GetRawFriendCodeString(fc uint64, reverse bool) string {
 	}
 
 	return s[len(s)-12:len(s)-8] + "-" + s[len(s)-8:len(s)-4] + "-" + s[len(s)-4:]
+}
+
+// ProfileIDFromFriendCode reads the profile ID out of a friend code as a game shows it (12 digits, spaces and dashes
+// ignored). gameId is the first four characters of the profile's gsbrcd. It returns false when the check digits do not
+// match, so a mistyped code or one from another game is refused.
+func ProfileIDFromFriendCode(code string, gameId string) (uint32, bool) {
+	digits := []byte(strings.NewReplacer("-", "", " ", "").Replace(code))
+	if len(digits) != 12 || len(gameId) < 4 {
+		return 0, false
+	}
+
+	if _, reverse := getCRCType(gameId); reverse {
+		slices.Reverse(digits)
+	}
+
+	fc := uint64(0)
+	for _, d := range digits {
+		if d < '0' || d > '9' {
+			return 0, false
+		}
+		fc = fc*10 + uint64(d-'0')
+	}
+
+	pid := uint32(fc)
+	return pid, pid != 0 && CalcFriendCode(pid, gameId) == fc
 }

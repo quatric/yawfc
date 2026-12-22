@@ -52,6 +52,9 @@ type GameSpySession struct {
 
 	NeedsExploit bool
 
+	// Set once the game sends anything after its login, which it only does if it accepted its profile ID.
+	UsedProfile bool
+
 	ReadBuffer  []byte
 	WriteBuffer string
 
@@ -132,6 +135,7 @@ func CloseConnection(index uint64) {
 	profileID := session.User.ProfileId
 	qr2IP := session.QR2IP
 	moduleName := session.ModuleName
+	refused := session.refusedProfile()
 	if loggedIn {
 		session.LoggedIn = false
 		delete(sessions, profileID)
@@ -139,6 +143,9 @@ func CloseConnection(index uint64) {
 	mutex.Unlock()
 
 	logging.Notice(moduleName, "Connection closed")
+	if refused {
+		logging.Warn(moduleName, "The game left right after its login. Its save probably holds another server's profile ID (error 60000 on the console); /api/profile/adopt can set profile", aurora.Cyan(profileID), "to that ID")
+	}
 
 	if loggedIn {
 		qr2.Logout(profileID)
@@ -151,6 +158,14 @@ func CloseConnection(index uint64) {
 			"profile_id": profileID,
 		})
 	}
+}
+
+// refusedProfile reports whether a DS game that was logged in most likely turned down the profile ID it was given. The
+// next thing a DS game does after a login it accepts is send its status (a save with a profile) or look up the profile
+// (a new save); when the ID differs from the one in its save, it stops there and disconnects. A connection lost at that
+// moment looks the same.
+func (g *GameSpySession) refusedProfile() bool {
+	return g.LoggedIn && g.UnitCode == UnitCodeDS && !g.UsedProfile
 }
 
 func NewConnection(index uint64, address string) {
@@ -267,6 +282,12 @@ func HandlePacket(index uint64, data []byte) {
 		logging.Error(session.ModuleName, "Attempt to run command before login:", aurora.Cyan(commands[0]))
 		session.replyError(ErrNotLoggedIn)
 		return
+	}
+
+	if len(commands) != 0 {
+		mutex.Lock()
+		session.UsedProfile = true
+		mutex.Unlock()
 	}
 
 	commands = session.handleCommand("wl:report", commands, session.handleWWFCReport)
