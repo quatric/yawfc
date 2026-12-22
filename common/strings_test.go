@@ -12,7 +12,7 @@ func TestRandomStrings(t *testing.T) {
 	if !regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(RandomHexString(64)) {
 		t.Error("RandomHexString must be lowercase hex")
 	}
-	if RandomString(16) == RandomString(16) {
+	if a, b := RandomString(16), RandomString(16); a == b {
 		t.Error("RandomString repeated")
 	}
 	for i := 0; i < 1000; i++ {

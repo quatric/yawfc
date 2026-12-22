@@ -36,7 +36,7 @@ func parseIPBan(w http.ResponseWriter, r *http.Request) (IPBanRequestSpec, bool)
 
 func isAlnum(s string) bool {
 	for _, c := range s {
-		if !(c >= 'A' && c <= 'Z' || c >= '0' && c <= '9') {
+		if (c < 'A' || c > 'Z') && (c < '0' || c > '9') {
 			return false
 		}
 	}

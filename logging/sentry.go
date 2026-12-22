@@ -53,7 +53,7 @@ func (c SentryConfig) initWith(process string, opts sentry.ClientOptions) func()
 	}
 	opts.Release = sentryRelease()
 	opts.AttachStacktrace = true
-	opts.SendDefaultPII = false // no client addresses, headers or cookies
+	// Client addresses, headers and cookies are left out: the SDK only sends them when asked to.
 	opts.BeforeSend = func(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
 		// Console addresses and profile IDs end up in log lines: send the scrubbed text only.
 		event.User = sentry.User{}

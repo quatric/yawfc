@@ -402,7 +402,7 @@ func (c *tlsConnection) handleTLSHandshake() (err error) {
 	// Real DS/Wii hardware doing 1024-bit RSA in software (and possibly several overlapping
 	// connections at once) can easily take longer than that to send its key exchange, so clear
 	// the deadline here - from this point on we own the connection's pacing, not net/http.
-	_ = c.Conn.SetDeadline(time.Time{})
+	_ = c.SetDeadline(time.Time{})
 
 	// Read client hello
 	var peekMatchWii, peekMatchDS bool
@@ -668,7 +668,7 @@ func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunc
 
 	// Decrypt the pre master secret using our RSA key
 	var preMasterSecret []byte
-	preMasterSecret, err = rsa.DecryptPKCS1v15(rand.Reader, rsaKeyWii, encryptedPreMasterSecret)
+	preMasterSecret, err = rsa.DecryptPKCS1v15(rand.Reader, rsaKeyWii, encryptedPreMasterSecret) //nolint:staticcheck // the only key exchange the consoles know
 	if err != nil {
 		logging.Error(moduleName, "Failed to decrypt pre master secret:", err)
 		return
@@ -827,7 +827,7 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter, rsaKey *rsa.Pri
 
 	// Decrypt the pre master secret using our RSA key
 	var preMasterSecret []byte
-	preMasterSecret, err = rsa.DecryptPKCS1v15(rand.Reader, rsaKey, encryptedPreMasterSecret)
+	preMasterSecret, err = rsa.DecryptPKCS1v15(rand.Reader, rsaKey, encryptedPreMasterSecret) //nolint:staticcheck // the only key exchange the consoles know
 	if err != nil {
 		logging.Error(moduleName, "Failed to decrypt pre master secret:", err)
 		return

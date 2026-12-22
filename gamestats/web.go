@@ -182,7 +182,7 @@ func decodeWebData(game *common.GameInfo, b64 string) []byte {
 // webRequest is a decoded get/put request. get.asp and put.asp lack the packet length field of get2/put2.
 type webRequest struct {
 	pid, region, category uint32
-	mode, score           uint32 // get: mode, put: score
+	mode                  uint32 // put: the score
 	extra                 []byte // get: mode data, put: player data
 }
 

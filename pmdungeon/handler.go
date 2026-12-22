@@ -479,8 +479,8 @@ func fgetDefault(data map[string][]byte, k, def string) string {
 func doPOST(w http.ResponseWriter, r *http.Request) {
 	path, _ := requestPath(r)
 	ctype := r.Header.Get("Content-Type")
-	switch {
-	case path == "/pr":
+	switch path {
+	case "/pr":
 		if ctype != formType {
 			statusOnly(w, 404)
 			return
@@ -488,7 +488,7 @@ func doPOST(w http.ResponseWriter, r *http.Request) {
 		data := parseForm(r)
 		words := decodeCodec(fget(data, "wenc"), []byte(fget(data, "words")))
 		sendForm(w, formKV{"returncd", "000"}, formKV{"prwords", strings.Repeat("0", strings.Count(words, "\t")+1)})
-	case path == "/ac":
+	case "/ac":
 		if ctype != formType {
 			statusOnly(w, 404)
 			return
@@ -503,13 +503,13 @@ func doPOST(w http.ResponseWriter, r *http.Request) {
 		default:
 			statusOnly(w, 404)
 		}
-	case path == "/download":
+	case "/download":
 		if ctype != formType {
 			statusOnly(w, 404)
 			return
 		}
 		download(w, parseForm(r))
-	case path == "/rewire":
+	case "/rewire":
 		writeBody(w, "text/html", rewirePost(r, ctype))
 	default:
 		statusOnly(w, 404)

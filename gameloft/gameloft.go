@@ -135,9 +135,9 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		if !langRe.MatchString(lang) {
 			lang = "EN"
 		}
-		w.Write([]byte(packList(lang)))
+		_, _ = w.Write([]byte(packList(lang)))
 	case "5":
-		w.Write(pack(m["p"]))
+		_, _ = w.Write(pack(m["p"]))
 	case "62":
 		if err := submit(m); err != nil {
 			logging.Warn("GAMELOFT", "Question not saved:", err)

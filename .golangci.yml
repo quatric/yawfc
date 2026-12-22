@@ -1,6 +1,12 @@
 version: "2"
 linters:
   exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - errcheck
     paths:
       - "nhttp/ascii.go"
       - "nhttp/buffer.go"
@@ -11,3 +17,9 @@ linters:
       - "nhttp/response.go"
       - "nhttp/server.go"
       - "nhttp/transfer.go"
+  settings:
+    errcheck:
+      exclude-functions:
+        # deferred after a Commit, where it only reports that the transaction is over
+        - (*database/sql.Tx).Rollback
+        - (github.com/jackc/pgx/v4.Tx).Rollback

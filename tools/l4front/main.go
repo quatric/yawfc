@@ -29,7 +29,7 @@ var pmdHost = regexp.MustCompile(`(?i)pokewii\.net$`)
 // peekHTTP reads until the end of the request headers (or limits) and returns what it read.
 func peekHTTP(c net.Conn) []byte {
 	_ = c.SetReadDeadline(time.Now().Add(peekTimeout))
-	defer c.SetReadDeadline(time.Time{})
+	defer func() { _ = c.SetReadDeadline(time.Time{}) }()
 	var buf []byte
 	tmp := make([]byte, 4096)
 	for len(buf) < maxPeek {
@@ -77,7 +77,7 @@ func routeHTTP(head []byte, nas, pmd string) string {
 // peekTLS reads one full TLS record (the ClientHello).
 func peekTLS(c net.Conn) []byte {
 	_ = c.SetReadDeadline(time.Now().Add(peekTimeout))
-	defer c.SetReadDeadline(time.Time{})
+	defer func() { _ = c.SetReadDeadline(time.Time{}) }()
 	hdr := make([]byte, 5)
 	if _, err := io.ReadFull(c, hdr); err != nil {
 		return hdr[:0]

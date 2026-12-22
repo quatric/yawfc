@@ -38,7 +38,7 @@ func main() {
 	flag.Parse()
 
 	if dsn := os.Getenv("PMD_SENTRY_DSN"); dsn != "" {
-		if err := sentry.Init(sentry.ClientOptions{Dsn: dsn, SendDefaultPII: true}); err != nil {
+		if err := sentry.Init(sentry.ClientOptions{Dsn: dsn, SendDefaultPII: true}); err != nil { //nolint:staticcheck // DataCollection has no single switch for this
 			log.Print("sentry: ", err)
 		}
 		defer sentry.Flush(2 * time.Second)

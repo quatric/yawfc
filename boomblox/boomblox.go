@@ -40,7 +40,7 @@ const (
 
 var (
 	db     *sql.DB // PostgreSQL, the same database as the rest of the server
-	dbErr  = errors.New("boomblox: database not started")
+	errDB  = errors.New("boomblox: database not started")
 	connMu sync.Mutex
 	conns  []conn // shortcut: in memory only, a restart makes consoles begin a session again
 )
@@ -74,7 +74,7 @@ create table if not exists boomblox_ratings (
 func Start(config common.Config) {
 	d, err := database.OpenSQL(config)
 	if err != nil {
-		dbErr = err
+		errDB = err
 		return
 	}
 	_ = setDB(d)
@@ -83,11 +83,11 @@ func Start(config common.Config) {
 func setDB(d *sql.DB) error {
 	db = d
 	_, err := d.Exec(schema)
-	dbErr = err
+	errDB = err
 	return err
 }
 
-func getDB() (*sql.DB, error) { return db, dbErr }
+func getDB() (*sql.DB, error) { return db, errDB }
 
 // player finds the console behind a request from its address (0 when no session was begun).
 func player(r *http.Request) int64 {

@@ -36,7 +36,7 @@ func TestAnswers(t *testing.T) {
 			t.Errorf("%s: %d %q, want 200 %q", tc.target, res.StatusCode, body, tc.body)
 		}
 		// The card looks the header up by exactly this name.
-		if v := res.Header[responseHeader]; len(v) != 1 || v[0] != tc.response {
+		if v := res.Header[responseHeader]; len(v) != 1 || v[0] != tc.response { //nolint:staticcheck // not canonical on purpose
 			t.Errorf("%s: %s %q, want %q", tc.target, responseHeader, v, tc.response)
 		}
 		if res.Header.Get("Content-Length") != strconv.Itoa(len(tc.body)) {

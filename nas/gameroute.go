@@ -272,7 +272,7 @@ func (c *proxiedConn) RemoteAddr() net.Addr {
 func withProxyHeader(conn net.Conn) *proxiedConn {
 	c := &proxiedConn{Conn: conn, r: bufio.NewReader(conn)}
 	peer, ok := conn.RemoteAddr().(*net.TCPAddr)
-	if !ok || !(peer.IP.IsPrivate() || peer.IP.IsLoopback()) {
+	if !ok || (!peer.IP.IsPrivate() && !peer.IP.IsLoopback()) {
 		return c
 	}
 	if b, err := c.r.Peek(6); err != nil || string(b) != "PROXY " {

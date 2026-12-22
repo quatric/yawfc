@@ -102,7 +102,7 @@ func pyB64Decode(s string) ([]byte, error) {
 		quad = (quad + 1) % 4
 	}
 	if quad != 0 {
-		return nil, errors.New("Incorrect padding")
+		return nil, errors.New("Incorrect padding") //nolint:staticcheck // Python's own wording
 	}
 	return out, nil
 }
@@ -135,7 +135,7 @@ func pyInt(s string) (int64, error) {
 		n.Neg(n)
 	}
 	if !ok || !n.IsInt64() {
-		return 0, errors.New("Python int too large to convert to bigint")
+		return 0, errors.New("Python int too large to convert to bigint") //nolint:staticcheck // Python's own wording
 	}
 	return n.Int64(), nil
 }

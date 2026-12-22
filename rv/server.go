@@ -63,18 +63,18 @@ type Client struct {
 }
 
 type Server struct {
-	Name    string
-	PID     uint32
-	Port    uint16
-	Key     string
-	Handler Handler
-	Logf    func(level int, format string, a ...any)
-	conn    *net.UDPConn
-	mu      sync.Mutex
-	byID    map[uint32]*Client
-	byAddr  map[string]*Client
-	next    uint32
-	keySum  byte
+	Name      string
+	PID       uint32
+	Port      uint16
+	Key       string
+	Handler   Handler
+	Logf      func(level int, format string, a ...any)
+	conn      *net.UDPConn
+	mu        sync.Mutex
+	byID      map[uint32]*Client
+	byAddr    map[string]*Client
+	next      uint32
+	keySum    byte
 	done      chan struct{}
 	closeOnce sync.Once
 }
@@ -183,7 +183,9 @@ func (s *Server) send(p *Packet, to *net.UDPAddr) {
 	b := p.Marshal(s.keySum)
 	s.Logf(5, "[%s] -> %v type=%d flags=%02x seq=%d len=%d", s.Name, to, p.Type, p.Flags, p.Seq, len(p.Payload))
 	s.Logf(10, "[%s] -> %x", s.Name, b)
-	s.conn.WriteToUDP(b, to)
+	if _, err := s.conn.WriteToUDP(b, to); err != nil {
+		s.Logf(5, "[%s] send to %v: %v", s.Name, to, err)
+	}
 }
 
 func (s *Server) ack(p *Packet, c *Client) *Packet {

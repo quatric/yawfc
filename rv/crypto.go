@@ -37,8 +37,8 @@ func RC4(key, data []byte) []byte {
 func zip(b []byte) []byte {
 	var buf bytes.Buffer
 	w := zlib.NewWriter(&buf)
-	w.Write(b)
-	w.Close()
+	_, _ = w.Write(b) // a bytes.Buffer takes everything
+	_ = w.Close()
 	return buf.Bytes()
 }
 

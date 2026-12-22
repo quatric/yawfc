@@ -212,8 +212,8 @@ func serveSongPages(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
-	switch {
-	case p == "/":
+	switch p {
+	case "/":
 		var players, official []song
 		for _, s := range songs {
 			if s.Official {
@@ -236,7 +236,7 @@ func serveSongPages(w http.ResponseWriter, r *http.Request) {
 					"isPartOf":    map[string]any{"@type": "WebSite", "name": "YAWFC", "url": "https://yawfc.com/"}}),
 				ldJSON(map[string]any{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": qa}),
 			}}, "home", data)
-	case p == "/songs/" || p == "/songs":
+	case "/songs/", "/songs":
 		sorted := append([]song(nil), songs...)
 		sort.Slice(sorted, func(i, j int) bool { return strings.ToLower(sorted[i].Display) < strings.ToLower(sorted[j].Display) })
 		var items []map[string]any
@@ -248,7 +248,7 @@ func serveSongPages(w http.ResponseWriter, r *http.Request) {
 			Script: true,
 			JSONLD: []template.HTML{ldJSON(map[string]any{"@context": "https://schema.org", "@type": "ItemList", "name": "Jam with the Band songs", "numberOfItems": len(songs), "itemListElement": items})}},
 			"songs", map[string]any{"Songs": sorted, "SiteName": siteName})
-	case p == "/sitemap.xml":
+	case "/sitemap.xml":
 		w.Header().Set("Content-Type", "application/xml; charset=utf-8")
 		fmt.Fprint(w, `<?xml version="1.0" encoding="UTF-8"?>`+"\n"+`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`+"\n")
 		fmt.Fprintf(w, "<url><loc>%s/</loc></url>\n<url><loc>%s/songs/</loc></url>\n", SiteURL, SiteURL)
@@ -256,7 +256,7 @@ func serveSongPages(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprintf(w, "<url><loc>%s/songs/%d/</loc></url>\n", SiteURL, s.ID)
 		}
 		fmt.Fprint(w, "</urlset>\n")
-	case p == "/llms.txt":
+	case "/llms.txt":
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		fmt.Fprintf(w, "# %s\n\n> Every song available online for %s on the Nintendo DS, from Nintendo and from players, with ratings. A fan-run site, not affiliated with Nintendo, and part of YAWFC (https://yawfc.com), a revival of the game's online song sharing.\n\n## Pages\n\n- [All songs](%s/songs/): the full list, searchable\n", siteName, gameName, SiteURL)
 		for _, s := range songs {
