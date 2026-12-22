@@ -64,3 +64,12 @@ func TestMarioKartSakeWithoutPinFollowsTheTicket(t *testing.T) {
 		t.Errorf("answered here too: %q", *got)
 	}
 }
+
+func TestMarioKartChannelSakeKeepsOurTicketHereDespiteAPin(t *testing.T) {
+	got := mkcLocal(t, "127.0.0.1:1")
+	mkcPinClient(t, "127.0.0.1:1") // nothing listening
+	body := ticketBody(common.GPCMLoginTicket{ProfileID: 1000000001}.Marshal())
+	if w := mkcPost(t, "mkc.rc24.xyz", "/SakeIDService", body); w.Code != http.StatusOK || len(*got) != 1 {
+		t.Errorf("got %d, local handler saw %q, want the request answered here", w.Code, *got)
+	}
+}

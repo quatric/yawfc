@@ -93,21 +93,27 @@ func handleMarioKartChannelRace(w http.ResponseWriter, r *http.Request) {
 
 var loginTicketRe = regexp.MustCompile(`<(?:\w+:)?loginTicket(?:\s[^>]*)?>([^<]*)<`)
 
-// hasForeignTicket reports whether a SAKE request carries a login ticket another server issued. An expired ticket of our
-// own is not foreign.
-func hasForeignTicket(body []byte) bool {
+// ticketOrigin reports who issued the login ticket in a SAKE request: this server (an expired ticket included),
+// another one, or neither when the request carries none.
+func ticketOrigin(body []byte) (ours, foreign bool) {
 	m := loginTicketRe.FindSubmatch(body)
 	if m == nil {
-		return false
+		return false, false
 	}
 	ticket := common.GPCMLoginTicket{}
 	err := ticket.Unmarshal(string(m[1]))
-	return err != nil && !errors.Is(err, common.ErrTokenExpired)
+	ours = err == nil || errors.Is(err, common.ErrTokenExpired)
+	return ours, !ours
 }
 
-// handleMarioKartChannelSake answers a friend-record request from the server that issued the console's login: the
-// upstream it is pinned to, else this one. A pinned console is never answered here, since the ticket would be refused
-// (LoginTicketInvalid, which the Channel shows as error 60000).
+func hasForeignTicket(body []byte) bool {
+	_, foreign := ticketOrigin(body)
+	return foreign
+}
+
+// handleMarioKartChannelSake answers a friend-record request from the server that issued the console's login ticket,
+// since any other refuses it (LoginTicketInvalid, which the Channel shows as error 60000). Without a ticket to go by,
+// the console's pin decides.
 func handleMarioKartChannelSake(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(io.LimitReader(r.Body, 64<<10))
 	if err != nil {
@@ -115,8 +121,13 @@ func handleMarioKartChannelSake(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ours, foreign := ticketOrigin(body)
 	pin := common.ClientUpstream(common.HostOf(r.RemoteAddr))
-	if pin == "" && hasForeignTicket(body) {
+	switch {
+	case ours:
+		// The pin belongs to the address, so another game or console may have set it; our ticket is only good here.
+		pin = ""
+	case pin == "" && foreign:
 		// Pins run out and are lost on restart, but the ticket outlives them.
 		pin = mkcPin()
 	}
