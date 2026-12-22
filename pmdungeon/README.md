@@ -24,7 +24,7 @@ Optional integrations are configured through the environment:
 
 | Variable | Use |
 | --- | --- |
-| `PMD_SENTRY_DSN` | Report request errors to Sentry |
+| `PMD_SENTRY_DSN` | Report request errors to Sentry: the error text with player details replaced, plus the method and path. The rest of the request (address, query, headers) is never sent |
 | `PMD_DISCORD_TOKEN`, `PMD_DISCORD_CHANNEL_ID` | Discord DMs and the public rescue feed |
 | `PMD_SMTP_SERVER` (`host:port`), `PMD_SMTP_USER`, `PMD_SMTP_PASSWORD` | E-mail notifications (STARTTLS) |
 

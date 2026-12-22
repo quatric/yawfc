@@ -354,7 +354,8 @@ func sendThankYouNotifications(c Conn, prf, aok, thk Rec) {
 		defer cancel()
 		uid := discordUser(ctx, id)
 		if uid == "" {
-			logErr("thank-you", errors.New("Failed to find user: "+id))
+			log.Print("Failed to find user: " + id) // the name stays in the local log
+			logErr("thank-you", errors.New("failed to find user"))
 			return
 		}
 		e := discordEmbedT{Title: "New Thank-You Mail", Description: "You've received a Thank-You Mail!", Color: 0x0000FF}
