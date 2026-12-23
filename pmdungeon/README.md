@@ -17,7 +17,8 @@ go build -o pmdungeon ./pmdungeon
 
 Flags: `-http` (comma-separated addresses), `-tls` with `-cert`/`-key` for an HTTPS listener, `-dns` with `-public`
 for the small resolver for `*.pokewii.net`, `-capture` (request/response capture directory, empty disables) and
-`-server-addr`. An empty database is created with the dungeon names on first start. `pmdungeon.service` is the
+`-server-addr`. `-internal` (default `127.0.0.1:8181`) is a second listener with the login lookup `wwfc` uses (set `PMD_URL`
+to it); never route the Internet to it. An empty database is created with the dungeon names on first start. `pmdungeon.service` is the
 systemd unit used in production.
 
 Optional integrations are configured through the environment:

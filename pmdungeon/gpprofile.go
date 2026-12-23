@@ -8,8 +8,18 @@ import (
 	"net/url"
 )
 
-// serveGPProfile lets wwfc's GPCM check a login token that this server issued. Only the container network may ask:
-// the same port is reachable from the Internet, and the reply holds the login challenge.
+// internalHandler serves the lookups wwfc needs. It gets its own listener: behind l4front every request on the
+// public port arrives from a private address, so an address check there cannot tell wwfc from a stranger.
+func internalHandler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/internal/gpprofile", func(w http.ResponseWriter, r *http.Request) {
+		serveGPProfile(w, r, r.URL.RawQuery)
+	})
+	return mux
+}
+
+// serveGPProfile lets wwfc's GPCM check a login token that this server issued. The reply holds the login
+// challenge, so only loopback and private addresses may ask.
 func serveGPProfile(w http.ResponseWriter, r *http.Request, rawq string) {
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
 	if ip := net.ParseIP(host); ip == nil || !ip.IsPrivate() && !ip.IsLoopback() {

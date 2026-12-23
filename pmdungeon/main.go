@@ -33,6 +33,7 @@ func main() {
 	dnsAddr := flag.String("dns", "", "optional DNS listen address (e.g. 10.0.0.2:53)")
 	publicIP := flag.String("public", "", "public address the DNS server answers for pokewii.net names")
 	dbURL := flag.String("db", os.Getenv("PMD_DATABASE_URL"), "PostgreSQL URL (postgres://user:pass@host/db); tables go in the pmdungeon schema")
+	internalAddr := flag.String("internal", "127.0.0.1:8181", "address of the login lookup for wwfc; never expose it (empty disables)")
 	flag.StringVar(&captureDir, "capture", "capture", "directory for request/response captures (empty disables)")
 	flag.StringVar(&serverAddr, "server-addr", "", "address shown on the index page")
 	flag.Parse()
@@ -63,6 +64,10 @@ func main() {
 	}
 	if *tlsAddr != "" {
 		go func() { log.Fatal(newServer(*tlsAddr).ListenAndServeTLS(*certFile, *keyFile)) }()
+	}
+	if *internalAddr != "" {
+		internal := &http.Server{Addr: *internalAddr, Handler: internalHandler(), ReadHeaderTimeout: 15 * time.Second}
+		go func() { log.Fatal(internal.ListenAndServe()) }()
 	}
 	addrs := strings.Split(*httpAddrs, ",")
 	for _, a := range addrs[1:] {

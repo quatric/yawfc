@@ -119,9 +119,6 @@ func doGET(w http.ResponseWriter, r *http.Request) {
 		}
 		writeBody(w, "text/html", buf)
 		return
-	case "/internal/gpprofile":
-		serveGPProfile(w, r, rawq)
-		return
 	case "/favicon.ico":
 		writeBody(w, "image/x-icon", staticFile("static/favicon.ico"))
 		return
