@@ -104,6 +104,8 @@ type NintendoVideoConfig struct {
 }
 
 type PMDungeonConfig struct {
+	// The games ask for port 81 (naswii.pokewii.net:81), so the NAS listens there too. Empty means 81; 0 disables.
+	Port string `xml:"port"`
 	// Public address: shown on the index page, and requests naming it as their host are PMD's.
 	ServerAddress string `xml:"serverAddress"`
 	// Directory for request/response captures; empty disables them.

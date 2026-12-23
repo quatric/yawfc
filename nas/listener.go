@@ -82,6 +82,32 @@ func listenAndServe() {
 	}
 }
 
+// pmdAddress is where the NAS also listens for Pokémon Mystery Dungeon, or "" when that is turned off. The games
+// name the port themselves (naswii.pokewii.net:81).
+func pmdAddress(host, port, nasPort string) string {
+	if port == "" {
+		port = "81"
+	}
+	if port == "0" || port == nasPort {
+		return ""
+	}
+	return net.JoinHostPort(strings.Trim(host, "[]"), port)
+}
+
+// listenAndServePMD serves the NAS on the games' port as well. A port that cannot be taken is reported and left, so
+// that it does not stop the other games.
+func listenAndServePMD(srv *http.Server) {
+	l, err := net.Listen("tcp", srv.Addr)
+	if err != nil {
+		logging.Error("NAS", "Pokemon Mystery Dungeon port:", err)
+		return
+	}
+	logging.Notice("NAS", "Starting HTTP server on", aurora.BrightCyan(srv.Addr))
+	if err := srv.Serve(&httpListener{Listener: l}); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		logging.Error("NAS", "Pokemon Mystery Dungeon port:", err)
+	}
+}
+
 type tlsListener struct {
 	net.Listener
 	ready    chan net.Conn

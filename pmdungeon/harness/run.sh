@@ -24,7 +24,7 @@ psql -q -v ON_ERROR_STOP=1 "$URL" -f "$ROOT/schema.sql" >/dev/null
 mkdir "$W/go"
 (cd "$ROOT" && go build -o "$W/go/wwfc" .)
 cp "$ROOT/game_list.tsv" "$W/go/"
-sed -e "s|<nasPort>80</nasPort>|<nasPort>18081</nasPort>|" -e "s|<username>username</username>|<username>wwfc</username>|" \
+sed -e "s|<nasPort>80</nasPort>|<nasPort>18081</nasPort>|" -e "s|<port>81</port>|<port>18082</port>|" -e "s|<username>username</username>|<username>wwfc</username>|" \
 	-e "s|<password>password</password>|<password>wwfc</password>|" \
 	-e "s|<databaseAddress>127.0.0.1</databaseAddress>|<databaseAddress>127.0.0.1:$PGPORT</databaseAddress>|" \
 	-e "s|<payloadServerAddress>127.0.0.1:29997</payloadServerAddress>|<payloadServerAddress></payloadServerAddress>|" \

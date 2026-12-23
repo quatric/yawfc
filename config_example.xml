@@ -245,6 +245,7 @@
      -->
      <!-- Pokémon Mystery Dungeon: Adventure Squad (pmdungeon/README.md) -->
     <pmdungeon>
+        <port>81</port>
         <serverAddress></serverAddress>
         <captureDir></captureDir>
         <dnsAddress></dnsAddress>

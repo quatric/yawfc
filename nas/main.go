@@ -28,9 +28,9 @@ import (
 )
 
 var (
-	serverName           string
-	server, tlsServer    *http.Server
-	payloadServerAddress string
+	serverName                   string
+	server, tlsServer, pmdServer *http.Server
+	payloadServerAddress         string
 )
 
 var (
@@ -123,6 +123,11 @@ func StartServer(reload bool) {
 	raceMux.HandleFunc("/", handleUnknown)
 
 	go listenAndServe()
+	pmdServer = nil
+	if addr := pmdAddress(*config.NASAddress, config.PMDungeon.Port, config.NASPort); addr != "" {
+		pmdServer = &http.Server{Addr: addr, Handler: server.Handler, IdleTimeout: server.IdleTimeout, ReadTimeout: server.ReadTimeout}
+		go listenAndServePMD(pmdServer)
+	}
 	if config.EnableHTTPS {
 		tlsServer = &http.Server{
 			Addr:        *config.NASAddressHTTPS + ":" + config.NASPortHTTPS,
@@ -145,6 +150,11 @@ func Shutdown() {
 	if server != nil {
 		if err := server.Shutdown(ctx); err != nil {
 			logging.Error("NAS", "Error on HTTP shutdown:", err)
+		}
+	}
+	if pmdServer != nil {
+		if err := pmdServer.Shutdown(ctx); err != nil {
+			logging.Error("NAS", "Error on port 81 HTTP shutdown:", err)
 		}
 	}
 	if tlsServer != nil {
