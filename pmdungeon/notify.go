@@ -28,6 +28,7 @@ var (
 	smtpServer     = os.Getenv("PMD_SMTP_SERVER") // host:port, STARTTLS
 	smtpUser       = os.Getenv("PMD_SMTP_USER")
 	smtpPass       = os.Getenv("PMD_SMTP_PASSWORD")
+	discordBase    = "https://discord.com/api/v10"
 	emailTransco   = strings.NewReplacer("@wii.com", "@rc24.xyz")
 )
 
@@ -102,7 +103,7 @@ func discordAPI(ctx context.Context, method, path string, body, out any) error {
 		b, _ := json.Marshal(body)
 		rd = bytes.NewReader(b)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, "https://discord.com/api/v10"+path, rd)
+	req, err := http.NewRequestWithContext(ctx, method, discordBase+path, rd)
 	if err != nil {
 		return err
 	}
