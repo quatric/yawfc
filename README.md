@@ -71,6 +71,8 @@ You will need:
    `pmdungeon/pmdungeon.service`. It keeps its tables in the `pmdungeon` schema of a PostgreSQL database (`-db postgres://...` or `PMD_DATABASE_URL`) and creates them on first start.
     For the PMD: Adventure Squad WiiWare events (`nwcs.wapp.wii.com/wpf/`), put `pkmndungeon.bin` (AES key) and
     `pkmndungeon.pem` (RSA key) in `wpf-keys/`, and send that path to the NAS port.
+    Animal Crossing: Wild World's letters and board notices need no setup: point `axing.nintendowifi.net` (USA and
+    Europe) and `www.nintendo.co.jp` (Japan and Korea, only `/ds/admj/oidydm/`) at the NAS port.
 12. DLS1 (game update downloads) is served from `dlc/<gamecd>/`; Wii games send gamecd as `RVL-XXXX`. Games without a
    folder are passed to Billy's (InternalLoss) DLS1. For And-Kensaku's English update, run `tools/andkensaku_quiz.py`
    on the disc's `.tr2` files, then `tools/andkensaku_dls.py --notes tools/andkensaku_en/update_notes.txt`, and copy

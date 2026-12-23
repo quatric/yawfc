@@ -68,9 +68,17 @@ func TestMailboxSerial(t *testing.T) {
 }
 
 func TestEveryTranslationFits(t *testing.T) {
+	langs := map[string]int{"JPN": 16, "KOR": 16} // widest line, in characters
+	for lang := range translations {
+		langs[lang] = 28
+	}
+	bodies := map[string][]string{"JPN": asian["JPN"].bodies, "KOR": asian["KOR"].bodies}
 	for lang, tr := range translations {
-		if len(tr.bodies) != len(schedule) {
-			t.Fatal(lang, "has", len(tr.bodies), "letters")
+		bodies[lang] = tr.bodies
+	}
+	for lang, width := range langs {
+		if len(bodies[lang]) != len(schedule) {
+			t.Fatal(lang, "has", len(bodies[lang]), "letters")
 		}
 		for _, l := range schedule {
 			if _, err := Build(l, lang, 1); err != nil {
@@ -85,7 +93,7 @@ func TestEveryTranslationFits(t *testing.T) {
 				t.Error(lang, l.Month, l.Day, "too many lines")
 			}
 			for _, line := range lines {
-				if len([]rune(line)) > 28 {
+				if len([]rune(line)) > width {
 					t.Error(lang, l.Month, l.Day, "line too wide:", line)
 				}
 			}
@@ -93,13 +101,19 @@ func TestEveryTranslationFits(t *testing.T) {
 	}
 }
 
-// The board file is text, serial at 0xC0, then an HMAC over the whole file.
-func TestBuildBBS(t *testing.T) {
-	f, err := BuildBBS(schedule[0], "USA", 0x1234)
-	if err != nil || len(f) != 0xD2 || f[0xC0] != 0x34 || f[0xC1] != 0x12 {
-		t.Fatal(len(f), err)
-	}
-	if !bytes.Equal(sign(bytes.Clone(f), 0xC2), f) {
-		t.Fatal("hash")
+// Every version's files are a fixed size, with the serial and an HMAC over the whole file near the end.
+func TestSizesAndHashes(t *testing.T) {
+	for lang, want := range map[string][2]int{"USA": {0x108, 0xD2}, "GER": {0x108, 0xD2}, "JPN": {0xA0, 0x72}, "KOR": {0x114, 0xD2}} {
+		mail, err := Build(schedule[0], lang, 0x1234)
+		if err != nil || len(mail) != want[0] || mail[want[0]-0x14] != 0x34 || mail[want[0]-0x13] != 0x12 {
+			t.Fatal(lang, "mail", len(mail), err)
+		}
+		bbs, err := BuildBBS(schedule[0], lang, 0x1234)
+		if err != nil || len(bbs) != want[1] || bbs[want[1]-0x12] != 0x34 {
+			t.Fatal(lang, "bbs", len(bbs), err)
+		}
+		if !bytes.Equal(sign(bytes.Clone(mail), want[0]-0x12), mail) || !bytes.Equal(sign(bytes.Clone(bbs), want[1]-0x10), bbs) {
+			t.Fatal(lang, "hash")
+		}
 	}
 }

@@ -2,8 +2,8 @@ package acww
 
 import "fmt"
 
-// Translations of schedule for the European version, in the same order. These are our own translations
-// of the English letters; ENG and USA use the English text.
+// Translations of schedule for the European, Japanese and Korean versions, in the same order. These are
+// our own translations of the English letters; ENG and USA use the English text.
 type translation struct {
 	greeting, nintendo, friend, cornimer string
 	bodies                               []string // by index in schedule
@@ -144,26 +144,111 @@ var translations = map[string]translation{
 	}},
 }
 
-type text struct{ greeting, body, closing string }
+// The Japanese and Korean greetings go after the player's name, so it is inserted at position 0.
+var asian = map[string]struct {
+	greeting, town, sender string
+	translation
+}{
+	"JPN": {"さんへ", "レドモンド", "ニンテンドー", translation{"", "にんてんどうより", "ともだちのにんてんどうより", "なぞのドングリおじさんより", []string{
+		"ドッカーン!8がつは\nまいしゅうどようび\nはなびたいかいです!",
+		"もうすぐしんがっき!\nあたらしいがらで\nげんきをだしてね!",
+		"むしとりたいかい!\nいちばんおおきい\nむしがゆうしょう!",
+		"れんきゅうは\nともだちのむらへ\nおでかけしよう!",
+		"スターフォックスの\nきろくこうかい!\nこれをあげます!",
+		"べんきょうのあいまに\nいきぬきも\nわすれずに!",
+		"もうすぐほめあいのひ\nほめられなければ\nおもしろいことを!",
+		"ドングリまつりじゃ!\nみなのもの\nささげるのじゃぞ!",
+		"きょうはフリマ!\nいらないものを\nうりさばこう!",
+		"まつりはあと1にち!\nドングリが\nまだまだたりぬぞ!",
+		"はつばいはにちようび!\nこれでもながめて\nまっていてね!",
+		"Wii Sports\nはつばいを\nおいわいします!",
+		"ポンポンぼうしは\nふつうのぼうしより\nあったかいんです!",
+		"おへやでたきび!\nたのしい\nホリデーを!",
+		"あけましておめでとう\nおともだちに\nてがみをかこう!",
+		"おへやにトロフィー!\nもうすぐ\nつりたいかいです!",
+		"もうすぐほめあいのひ\nみんなに\nやさしくしようね!",
+		"Clubhouse\nのページができたよ\nあそびにきてね!",
+		"ふゆのゆううつには\nひかりがいちばん!\nらいしゅうはよるへ!",
+		"バラもチョコもいい\nでもともだちは\nもっとすてき!",
+		"カーニバルだ!\nぼうしをかぶって\nおおさわぎしよう!",
+		"ガラクタも\nかほうといえば\nよくうれますよ!",
+		"もうすぐサマータイム\nエネルギーを\nたいせつに!",
+		"つりたいかいで\nようせいがつれたら\nにがしてあげてね!",
+		"はるですよ\nそろそろおそうじ\nいかがですか?",
+		"はなにはみずと\nしずけさが\nひつようですよ!",
+		"だれかのゴミは\nだれかのたから!\nフリマをおたのしみに",
+		"5がつはきれいな\nくうきのつき\nはなをうえよう!",
+		"あつくなってきたね\nこれですずんで\nぼうしもわすれずに!",
+		"アイスはおいしい!\nでもたべすぎて\nキーンにちゅうい!",
+		"あたらしいあつさ\nたいさくです!\nそばにたってみてね",
+	}}},
+	"KOR": {"님에게", "레드먼드", "닌텐도", translation{"", "닌텐도에서", "친구 닌텐도가", "수수께끼의 도토리 아저씨", []string{
+		"펑！ ８월에는\n매주 토요일 밤에\n불꽃놀이가 있어요！",
+		"곧 새 학기！\n새 무늬로\n기운을 내 보세요！",
+		"곤충 대회！\n제일 큰 곤충만\n우승할 수 있어요！",
+		"연휴에는\n친구네 마을에\n놀러 가 보세요！",
+		"스타폭스 기록\n공개 기념！\n이걸 드릴게요！",
+		"공부도 좋지만\n가끔은 스트레스도\n풀어 주세요！",
+		"곧 칭찬의 날！\n칭찬이 어려우면\n재치 있는 말을！",
+		"도토리 축제다！\n모두들 나에게\n도토리를 바쳐라！",
+		"오늘은 벼룩시장！\n안 쓰는 물건을\n팔아 보세요！",
+		"축제는 앞으로 하루！\n아직 도토리가\n한참 모자라다！",
+		"발매는 일요일！\n이걸 보면서\n기다려 주세요！",
+		"Ｗｉｉ Ｓｐｏｒｔｓ\n발매를\n축하합니다！",
+		"방울 모자는\n다른 모자보다\n훨씬 따뜻해요！",
+		"방 안의 모닥불！\n즐거운\n연휴 보내세요！",
+		"새해 복 많이！\n친구에게\n편지를 써 보세요！",
+		"집에는 트로피！\n곧 낚시 대회가\n열려요！",
+		"곧 칭찬의 날！\n모두에게\n친절하게 대해요！",
+		"클럽하우스 게임\n페이지가 열렸어요\n놀러 오세요！",
+		"겨울의 우울에는\n빛이 최고！\n빛 축제에 오세요！",
+		"장미도 초콜릿도\n좋지만 친구가\n제일 좋아요！",
+		"카니발이다！\n모자를 쓰고\n신나게 떠들어요！",
+		"고물도 가보라고\n하면 더\n잘 팔려요！",
+		"곧 서머타임！\n에너지를\n아껴 주세요！",
+		"낚시하다 요정이\n잡히면\n놓아 주세요！",
+		"이제 봄이에요\n슬슬 청소를\n해 볼까요？",
+		"꽃에는 물과\n조용함이\n필요해요！",
+		"누군가의 쓰레기는\n누군가의 보물！\n벼룩시장에 오세요",
+		"５월은 맑은 공기의\n달！ 나무와 꽃을\n심어 보세요！",
+		"더워졌어요\n이걸로 식히고\n모자도 잊지 마세요",
+		"아이스크림은 최고！\n하지만 급히 먹으면\n머리가 띵！",
+		"새로운 더위\n대책이에요！\n옆에 서 보세요",
+	}}},
+}
+
+type text struct {
+	greeting, body, closing string
+	nameAt                  int
+	town, sender            string // only for the versions without a template letter
+}
 
 func translate(l Letter, lang string) (text, error) {
 	if lang == "USA" || lang == "ENG" {
-		return text{"Dear", l.Body, l.Closing}, nil
+		return text{greeting: "Dear ,", body: l.Body, closing: l.Closing, nameAt: len("Dear ")}, nil
 	}
+	var x text
 	t, ok := translations[lang]
+	if a, isAsian := asian[lang]; isAsian {
+		t, ok = a.translation, true
+		x = text{greeting: a.greeting, town: a.town, sender: a.sender}
+	} else if ok {
+		x = text{greeting: t.greeting + " ,", nameAt: len([]rune(t.greeting)) + 1}
+	}
 	if !ok {
 		return text{}, fmt.Errorf("unknown language %q", lang)
 	}
-	closing := t.nintendo
+	x.closing = t.nintendo
 	switch l.Closing {
 	case "Your friend, Nintendo":
-		closing = t.friend
+		x.closing = t.friend
 	case "Cornimer the Mysterious":
-		closing = t.cornimer
+		x.closing = t.cornimer
 	}
 	for i, s := range schedule {
 		if s.Month == l.Month && s.Day == l.Day && i < len(t.bodies) {
-			return text{t.greeting, t.bodies[i], closing}, nil
+			x.body = t.bodies[i]
+			return x, nil
 		}
 	}
 	return text{}, fmt.Errorf("no %s translation for the %d/%d letter", lang, l.Month, l.Day)
