@@ -34,3 +34,4 @@ __pycache__/
 # PMD: Adventure Squad signing keys (wpf/)
 wpf-keys/
 jwtb-fonts/
+jwtb-sounds/

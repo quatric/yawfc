@@ -1,4 +1,5 @@
-// Plays a song in the browser. The server sends it as notes (score.json); the instruments are FluidR3 General MIDI
+// Plays a song in the browser. The server sends it as notes (score.json). Where it has the game's sound archive, parts
+// play the DS's own samples with the DS's envelopes (/sounds/). Otherwise the instruments are FluidR3 General MIDI
 // recordings, fetched only for the pitches a song uses, and the drums are synthesised here.
 const player = document.querySelector("[data-player]");
 if (player) {
@@ -42,6 +43,46 @@ if (player) {
     }
   }
 
+  // The DS sound driver updates envelopes every 5.2 ms, counting attenuation in 1/1280 dB down to -72.3 dB.
+  const FRAME = (64 * 2728) / 33513982, SILENT = -92544;
+  const amplitude = (level) => 10 ** (level / 25600);
+  const SLOW_ATTACKS = [0, 1, 5, 14, 26, 38, 51, 63, 73, 84, 92, 100, 109, 116, 123, 127, 132, 137, 143];
+  const attackRate = (a) => (a < 109 ? 255 - a : SLOW_ATTACKS[127 - a]);
+  const fallRate = (r) => (r >= 127 ? 0xffff : r === 126 ? 15360 : r < 50 ? 2 * r + 1 : Math.floor(7680 / (126 - r)));
+  // Volumes on the DS go by the square: half is -12 dB.
+  const sustainLevel = (s) => (s <= 0 ? SILENT : Math.max(SILENT, Math.round(400 * Math.log10(s / 127)) * 128));
+
+  // The bank's index and the samples the song's parts need.
+  async function romSounds(parts) {
+    const found = { programs: {}, waves: {} };
+    if (!parts.some((part) => part.bank != null)) return found;
+    try {
+      const res = await fetch("/sounds/bank.json");
+      if (!res.ok) return found;
+      const bank = await res.json();
+      const wanted = new Set();
+      for (const part of parts) {
+        for (const n of part.notes) {
+          const r = bank.programs[part.bank]?.find((r) => n[2] >= r.lo && n[2] <= r.hi);
+          if (r) wanted.add(r.wave);
+        }
+      }
+      await Promise.all([...wanted].map(async (id) => {
+        try {
+          const file = await fetch(`/sounds/${id}.wav`);
+          if (file.ok) found.waves[id] = { ...bank.waves[id], buffer: await ctx.decodeAudioData(await file.arrayBuffer()) };
+        } catch {} // General MIDI stands in
+      }));
+      found.programs = bank.programs;
+    } catch {}
+    return found;
+  }
+
+  const romRegion = (rom, part, pitch) => {
+    const region = rom.programs[part.bank]?.find((r) => pitch >= r.lo && pitch <= r.hi);
+    return region && rom.waves[region.wave] ? { ...region, ...rom.waves[region.wave] } : null;
+  };
+
   async function load() {
     status.textContent = "Loading the song…";
     const res = await fetch(player.dataset.player);
@@ -49,19 +90,20 @@ if (player) {
     const score = await res.json();
     const seconds = timing(score.tempo);
     status.textContent = "Loading instruments…";
-    names = await fetch(`${BANK}names.json`).then((r) => r.json()).catch(() => []);
+    const rom = await romSounds(score.parts);
     const wanted = new Map();
     for (const part of score.parts) {
       if (part.drum) continue;
-      for (const n of part.notes) wanted.set(`${part.program}:${n[2]}`, [part.program, n[2]]);
+      for (const n of part.notes) if (!romRegion(rom, part, n[2])) wanted.set(`${part.program}:${n[2]}`, [part.program, n[2]]);
     }
+    if (wanted.size) names = await fetch(`${BANK}names.json`).then((r) => r.json()).catch(() => []);
     const samples = new Map();
     await Promise.all([...wanted].map(async ([key, [program, pitch]]) => samples.set(key, await sample(program, pitch))));
     events = [];
     score.parts.forEach((part, p) => {
       for (const [tick, length, pitch, velocity] of part.notes) {
         const at = seconds(tick);
-        events.push({ at, length: seconds(tick + length) - at, pitch, velocity: velocity / 127, part: p, sample: samples.get(`${part.program}:${pitch}`) });
+        events.push({ at, length: seconds(tick + length) - at, pitch, velocity: velocity / 127, part: p, sample: samples.get(`${part.program}:${pitch}`), rom: romRegion(rom, part, pitch) });
       }
     });
     events.sort((a, b) => a.at - b.at);
@@ -72,12 +114,15 @@ if (player) {
     status.textContent = "";
   }
 
+  // The game's instruments are quieter by design than the General MIDI ones, so parts using them are not turned down.
+  const level = (part) => (part.bank != null ? (part.volume * song.master) ** 2 : part.volume * song.master * 0.6);
+
   function setUp() {
     const out = ctx.createDynamicsCompressor();
     out.connect(ctx.destination);
     buses = song.parts.map((part, p) => {
       const gain = ctx.createGain();
-      gain.gain.value = muted.has(p) ? 0 : part.volume * song.master * 0.6;
+      gain.gain.value = muted.has(p) ? 0 : level(part);
       const pan = ctx.createStereoPanner();
       pan.pan.value = part.pan || 0;
       gain.connect(pan).connect(out);
@@ -132,7 +177,55 @@ if (player) {
     else hiss("bandpass", 1800, 0.08, 0.8);
   }
 
+  // A note on the game's sample: the envelope rises, falls to its sustain level and, once let go, falls to silence.
+  // A note picked up part-way (after a seek) starts again from its attack.
+  function romVoice(e, when, length) {
+    const r = e.rom, drums = song.parts[e.part].drum;
+    const node = ctx.createBufferSource();
+    node.buffer = r.buffer;
+    node.playbackRate.value = 2 ** ((e.pitch - r.root) / 12);
+    if (r.loop) Object.assign(node, { loop: true, loopStart: r.loopStart, loopEnd: r.loopEnd });
+
+    const peak = e.velocity ** 2;
+    const gain = ctx.createGain();
+    const points = []; // [seconds, level]
+    let at = 0, level = SILENT;
+    const rate = attackRate(r.a);
+    if (rate > 0) {
+      while (level < -128) {
+        level = Math.trunc((level * rate) / 255);
+        at += FRAME;
+        points.push([at, level]);
+      }
+    } else points.push([0, 0]);
+    level = 0;
+    const sustain = sustainLevel(r.s);
+    if (sustain < 0) points.push([at + (-sustain / fallRate(r.d)) * FRAME, sustain]);
+
+    gain.gain.setValueAtTime(rate > 0 ? peak * amplitude(SILENT) : peak, when);
+    let last = [0, SILENT], stopped = false;
+    // Drum hits ring out whatever the note's length.
+    const off = drums ? r.buffer.duration / node.playbackRate.value : length;
+    for (const [t, l] of points) {
+      if (t > off) {
+        level = last[1] + ((l - last[1]) * (off - last[0])) / (t - last[0]);
+        stopped = true;
+        break;
+      }
+      gain.gain.exponentialRampToValueAtTime(peak * amplitude(l), when + t);
+      last = [t, l];
+    }
+    if (!stopped) level = last[1];
+    const end = when + off;
+    const release = Math.max(0.005, ((level - SILENT) / fallRate(r.r)) * FRAME);
+    gain.gain.exponentialRampToValueAtTime(Math.max(peak * amplitude(level), 1e-6), end);
+    gain.gain.exponentialRampToValueAtTime(Math.max(peak * amplitude(SILENT), 1e-7), end + release);
+    node.connect(gain).connect(buses[e.part]);
+    source(node, when, end + release);
+  }
+
   function voice(e, when, length) {
+    if (e.rom && e.velocity > 0) return romVoice(e, when, length);
     if (song.parts[e.part].drum) return drum(e, when);
     const gain = ctx.createGain();
     const end = when + length;
@@ -206,7 +299,7 @@ if (player) {
       chip.addEventListener("click", () => {
         muted.has(p) ? muted.delete(p) : muted.add(p);
         chip.setAttribute("aria-pressed", String(!muted.has(p)));
-        if (playing) buses[p].gain.value = muted.has(p) ? 0 : part.volume * song.master * 0.6;
+        if (playing) buses[p].gain.value = muted.has(p) ? 0 : level(part);
       });
       return chip;
     }));

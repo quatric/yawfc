@@ -15,6 +15,12 @@ and `public/assets/player.js` plays them with FluidR3 General MIDI recordings fr
 [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts). The format and chord tables follow
 [Degausser](https://github.com/AdibSurani/Degausser) (MIT).
 
+## Sounds
+
+Copy `Snd/sound_data.sdat` from your own Jam with the Band cartridge dump (`ndstool -x game.nds -d files`) to
+`jwtb-sounds/` beside wwfc, then restart it. The player then uses the game's samples and envelopes. The archive is
+Nintendo's and is not committed; without it the player uses General MIDI.
+
 ## Fonts
 
 FOT-Rodin NTLG Pro is licensed and not committed. Put `rodin-ntlg-M.woff2`, `-B` and `-UB` in `jwtb-fonts/` beside wwfc.

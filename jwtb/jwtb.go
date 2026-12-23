@@ -186,6 +186,9 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		http.ServeFileFS(w, r, web, "web/assets/"+strings.TrimPrefix(p, "/assets/"))
 		return
+	case strings.HasPrefix(p, "/sounds/"):
+		serveSound(w, r, strings.TrimPrefix(p, "/sounds/"))
+		return
 	case strings.HasPrefix(p, "/fonts/"):
 		serveFont(w, r, strings.TrimPrefix(p, "/fonts/"))
 		return

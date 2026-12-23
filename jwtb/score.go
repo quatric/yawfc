@@ -48,6 +48,7 @@ type note [4]int
 type part struct {
 	Name    string  `json:"name"`
 	Program int     `json:"program"`
+	Bank    *int    `json:"bank,omitempty"` // the game's own instrument, when the server has its sounds
 	Drum    bool    `json:"drum,omitempty"`
 	Volume  float64 `json:"volume"`
 	Pan     float64 `json:"pan,omitempty"`
@@ -376,8 +377,15 @@ func readScore(song []byte) (score, error) {
 		if !known {
 			ins = instrument{Name: "Instrument", Program: 0}
 		}
+		var bank *int
+		if n, ok := romProgram(id); ok && sounds() != nil {
+			bank = &n
+			if len(ins.Drums) > 0 {
+				ins.Drums = romDrumKeys
+			}
+		}
 		notes := song[offNotes+partNoteBytes*c : offNotes+partNoteBytes*(c+1)]
-		p := part{Name: ins.Name, Program: ins.Program, Volume: float64(min(volume, 127)) / 127,
+		p := part{Name: ins.Name, Program: ins.Program, Bank: bank, Volume: float64(min(volume, 127)) / 127,
 			Pan: max(-1, min(1, float64(int8(info[4]))/64))}
 		switch {
 		case play == playDrum || len(ins.Drums) > 0:
