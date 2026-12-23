@@ -180,3 +180,7 @@ AGPL-3.0, the same as the upstream WiiLink WFC server. See `LICENSE`.
 
 - Email: quatricsoftware@gmail.com
 - Discord: https://discord.gg/GDsUqK498S
+
+---
+
+More open-source projects from [quatric software](https://quatricsoftware.com/).
