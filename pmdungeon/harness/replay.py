@@ -1,6 +1,6 @@
-"""Differential test: replay the same requests against the Python reference and the Go port.
+"""Differential test: replay the same requests against the Python reference and wwfc's pmdungeon.
 
-Usage: replay.py <py_port> <go_port> <py_db> <go_db> <capture_dir> [count]
+Usage: replay.py <py_port> <wwfc_port> <py_db> <wwfc_db_url> <capture_dir> [count]
 
 Both servers must run with the same PMD_DETERMINISTIC seed on identical copies of a database.
 Requests are built from recorded game payloads (capture/*_in.bin) plus NAS, download, rewire and
@@ -13,12 +13,14 @@ import http.client
 import os
 import random
 import sqlite3
+import subprocess
 import sys
+import tempfile
 
 SALT = b"zjzrhOVXZKLHNspYpGoR"
 CHECKMASK = 0x20556356
 PY, GO = int(sys.argv[1]), int(sys.argv[2])
-PYDB, GODB, CAPDIR = sys.argv[3], sys.argv[4], sys.argv[5]
+PYDB, GO_DB, CAPDIR = sys.argv[3], sys.argv[4], sys.argv[5]
 COUNT = int(sys.argv[6]) if len(sys.argv) > 6 else 3000
 R = random.Random(1)
 mismatches = []
@@ -28,7 +30,8 @@ stats = {}
 def call(port, method, path, body=None, headers=None):
     c = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
     try:
-        c.request(method, path, body=body, headers=headers or {})
+        # wwfc picks the game services by host
+        c.request(method, path, body=body, headers={"Host": "naswii.pokewii.net", **(headers or {})})
         r = c.getresponse()
         return r.status, r.read()
     except (http.client.RemoteDisconnected, ConnectionResetError, http.client.IncompleteRead):
@@ -227,25 +230,22 @@ for i in range(COUNT):
         print("progress", i, "mismatches", len(mismatches), flush=True)
 
 
-def dump(path):
-    con = sqlite3.connect(path)
-    out = {}
-    for (t,) in con.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"):
-        out[t] = sorted(map(repr, con.execute("SELECT * FROM %s" % t)))
-    con.close()
-    return out
+# The final databases must match too; the migration tool knows how to compare them.
+CONVERT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../tools/pmd_sqlite_to_postgres.py")
 
 
-a, b = dump(PYDB), dump(GODB)
-dbdiff = 0
-for t in sorted(set(a) | set(b)):
-    ra, rb = a.get(t, []), b.get(t, [])
-    if ra != rb:
-        dbdiff += 1
-        sa, sb = set(ra), set(rb)
-        print("DB MISMATCH", t, "py-only:", list(sa - sb)[:3], "go-only:", list(sb - sa)[:3])
+def convert(*args):
+    return subprocess.run([sys.executable, CONVERT, PYDB, *args], capture_output=True, text=True)
+
+
+with tempfile.NamedTemporaryFile("w") as copy:
+    query = convert("--export-query").stdout
+    copy.write(subprocess.run(["psql", "-Atc", query, GO_DB], capture_output=True, text=True, check=True).stdout)
+    copy.flush()
+    verified = convert("--verify", copy.name)
+print(verified.stdout + verified.stderr)
+dbdiff = verified.returncode
 for k in sorted(stats, key=str):
     print("  %-45s %s %d" % (k[0], k[1], stats[k]))
-print("tables:", {t: len(v) for t, v in a.items()})
-print("RESULT requests=%d response_mismatches=%d db_table_mismatches=%d" % (COUNT, len(mismatches), dbdiff))
+print("RESULT requests=%d response_mismatches=%d db_mismatch=%d" % (COUNT, len(mismatches), dbdiff))
 sys.exit(1 if mismatches or dbdiff else 0)

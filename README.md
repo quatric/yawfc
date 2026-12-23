@@ -27,7 +27,7 @@ Currently this covers the online modes of:
 | Petz: Dogz Talent Show, Hamsterz Superstars, Nursery | DS | Sake tables for the `petz09ds` game (pet status, pictures, unlock bitmask) | ⚠️ Connects, but the features that tie into the Petz website don't work yet; not confirmed to be set up right |
 | Personal Trainer: Cooking | DS | The Wi-Fi popular dish ranking (web gamestats), built from the dishes players upload | ✅ Tested, working (Japanese version only, "Sekai no Gohan - Shaberu! DS Oryouri Navi"; the game has no online features in other regions) |
 | Personal Trainer: Walking | DS | Online ranking and the everyone's-steps journey to Neptune (web gamestats) | ✅ Tested, working (journey totals not yet tested on a console) |
-| Pokémon Mystery Dungeon: Adventure Squad | WiiWare | Game services served by [`pmdungeon/`](pmdungeon/), a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0) | ✅ Tested, working |
+| Pokémon Mystery Dungeon: Adventure Squad | WiiWare | Game services served by [`pmdungeon/`](pmdungeon/), a Go port, built into `wwfc`, of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0) | ✅ Tested, working |
 | Rabbids Channel | Wii | Through Ubisoft's Quazal Rendez-Vous ([`rv/`](rv/)) | ⚠️ Implemented, not tested on a console |
 | Raving Rabbids: Travel in Time | Wii | Login only; friends and matchmaking are not done | ⚠️ Partial, not tested on a console |
 | Spectrobes: Origins | Wii | Sake: dig times, battle time and screenshots (`PlayInfo`) | ✅ Tested, working |
@@ -67,12 +67,9 @@ You will need:
 10. Raving Rabbids: Travel in Time (Wii) asks `onlineconfigservice.ubi.com` (plain HTTP) for its Rendez-Vous server,
    which listens on UDP 21170 and 21171: point that host here and open those ports. Login works; its friends and
    matchmaking calls are only logged so far.
-11. For PMD: Adventure Squad, build `pmdungeon` with `go build ./pmdungeon` and run it with the flags shown in
-   `pmdungeon/pmdungeon.service`. It keeps its tables in the `pmdungeon` schema of a PostgreSQL database (`-db postgres://...` or `PMD_DATABASE_URL`) and creates them on first start.
-    For the PMD: Adventure Squad WiiWare events (`nwcs.wapp.wii.com/wpf/`), put `pkmndungeon.bin` (AES key) and
-    `pkmndungeon.pem` (RSA key) in `wpf-keys/`, and send that path to the NAS port.
-    Animal Crossing: Wild World's letters and board notices need no setup: point `axing.nintendowifi.net` (USA and
-    Europe) and `www.nintendo.co.jp` (Japan and Korea, only `/ds/admj/oidydm/`) at the NAS port.
+11. PMD: Adventure Squad is part of `wwfc` (`pmdungeon/`): point `*.pokewii.net` here. It keeps its tables in the
+    `pmdungeon` schema of the server's database and creates them on first start; `<pmdungeon>` in `config.xml` sets the
+    public address, capture directory and optional resolver (see [`pmdungeon/README.md`](pmdungeon/README.md)).
 12. DLS1 (game update downloads) is served from `dlc/<gamecd>/`; Wii games send gamecd as `RVL-XXXX`. Games without a
    folder are passed to Billy's (InternalLoss) DLS1. For And-Kensaku's English update, run `tools/andkensaku_quiz.py`
    on the disc's `.tr2` files, then `tools/andkensaku_dls.py --notes tools/andkensaku_en/update_notes.txt`, and copy
@@ -172,7 +169,7 @@ Set `<sentry><dsn>` in `config.xml` (or the `WWFC_SENTRY_DSN` environment variab
 with IP addresses and long numbers (profile and session IDs) replaced by `<ip>` and `<n>` so a line groups into one issue, and the same
 line is sent at most once every five minutes. Client addresses, headers and cookies are never attached (`SendDefaultPII` is off).
 A panic in a backend server goroutine or in either `main` is sent before the process exits; panics inside HTTP handlers are caught by
-`net/http` and only logged. `pmdungeon/` is a separate program with its own `PMD_SENTRY_DSN`.
+`net/http` and only logged. `pmdungeon/` reports to its own project, set by `PMD_SENTRY_DSN`.
 
 ## License
 AGPL-3.0, the same as the upstream WiiLink WFC server. See `LICENSE`.

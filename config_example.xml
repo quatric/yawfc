@@ -243,7 +243,15 @@
           Quazal Rendez-Vous for Ubisoft's Rabbids Channel (UDP). Off unless <host> is set; that is the public
           address of this server, and rgh-wii-sbx.ubisoft.com must resolve to it.
      -->
-     <rendezvous>
+     <!-- Pokémon Mystery Dungeon: Adventure Squad (pmdungeon/README.md) -->
+    <pmdungeon>
+        <serverAddress></serverAddress>
+        <captureDir></captureDir>
+        <dnsAddress></dnsAddress>
+        <publicIP></publicIP>
+    </pmdungeon>
+
+    <rendezvous>
           <host></host>
           <authPort>21005</authPort>
           <securePort>21006</securePort>

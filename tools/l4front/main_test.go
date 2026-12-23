@@ -64,19 +64,15 @@ func wait(t *testing.T, ch chan string) string {
 
 func TestHTTPRouting(t *testing.T) {
 	nas, nasGot := capture(t)
-	pmd, pmdGot := capture(t)
 	web, webGot := capture(t)
 	front := freeAddr(t)
-	go serve(front, false, nas, pmd, web)
+	go serve(front, false, nas, web)
 	time.Sleep(200 * time.Millisecond)
 
-	// a pokewii.net host goes to the pmd backend, not nas
-	pmdReq := "GET /ac HTTP/1.1\r\nHost: nas.pokewii.net\r\n\r\n"
+	// Pokémon Mystery Dungeon's hosts are the NAS's too
 	c, _ := net.Dial("tcp", front)
-	io.WriteString(c, pmdReq)
-	if got := wait(t, pmdGot); got != pmdReq {
-		t.Errorf("pmd must get the bytes untouched, got %q", got)
-	}
+	io.WriteString(c, "GET /ac HTTP/1.1\r\nHost: naswii.pokewii.net:81\r\n\r\n")
+	wait(t, nasGot)
 	c.Close()
 
 	dwc := "GET /SakeFileServer/download.aspx?fileid=1 HTTP/1.1\r\nHost: x.sake.gs.nintendowifi.net\r\nHost: x.sake.gs.nintendowifi.net\r\n\r\n"
@@ -150,7 +146,7 @@ func TestTLSRouting(t *testing.T) {
 	nas, nasGot := capture(t)
 	web, webGot := capture(t)
 	front := freeAddr(t)
-	go serve(front, true, nas, "", web)
+	go serve(front, true, nas, web)
 	time.Sleep(200 * time.Millisecond)
 
 	hello := func(sni string) {

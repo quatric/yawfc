@@ -1,4 +1,4 @@
-package main
+package pmdungeon
 
 // A port of structure/database.py and structure/models.py: records are column maps, and each
 // model lists its columns (in the original attribute order), primary key and defaults.
@@ -57,7 +57,7 @@ var (
 		"birthday", nil, "sex", nil, "pmask", nil, "aim", nil, "pic", nil, "occ", nil, "ind", nil,
 		"mar", nil, "chc", nil, "i1", nil, "o1", nil, "conn", nil, "sig", "d41d8cd98f00b204e9800998ecf8427e")
 	Profile = model("profile", true, []string{"pid"},
-		"currenthash", nil, "pid", i64(0), "game", "", "lang", i64(8), "email", "", "flags", i64(0),
+		"currenthash", nil, "pid", i64(0), "game", i64(0), "lang", i64(8), "email", "", "flags", i64(0),
 		"team", "", "devname", "", "ccode", i64(0), "scode", i64(0), "unified", i64(1))
 	TeamData = model("teamdata", false, []string{"pid"},
 		"pid", i64(0), "tid", i64(0), "rank", i64(0), "lang", i64(8), "team", "", "pkmn", make([]byte, 256), "private", i64(0))
@@ -320,7 +320,8 @@ func (c Conn) Get(m *Model, q Query) []Rec {
 		sqlq += " WHERE " + strings.Join(where, " AND ")
 	}
 	if q.Ordering != nil {
-		sqlq += " ORDER BY " + strings.Join(q.Ordering, ",")
+		// Break ties by key: PostgreSQL otherwise returns rows that share a timestamp in no particular order.
+		sqlq += " ORDER BY " + strings.Join(append(q.Ordering, m.Key...), ",")
 	}
 	if q.Limit != nil {
 		sqlq += fmt.Sprintf(" LIMIT %d", *q.Limit)

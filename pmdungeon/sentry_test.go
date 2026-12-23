@@ -1,4 +1,4 @@
-package main
+package pmdungeon
 
 import (
 	"context"
@@ -35,7 +35,7 @@ func startTestSentry(t *testing.T) *fakeTransport {
 	if err := initSentry(sentry.ClientOptions{Dsn: "https://public@example.invalid/1", Transport: ft}); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { sentry.CurrentHub().BindClient(nil) })
+	t.Cleanup(func() { sentryHub = nil })
 	return ft
 }
 
@@ -85,7 +85,7 @@ func TestReportsCarryNoPlayerData(t *testing.T) {
 
 	notify(func() { abort("550 <some.player@example.com> rejected") })
 	logErr("sos", errors.New("discord GET /users/some.player: 404 Not Found"))
-	sentry.Flush(time.Second)
+	sentryHub.Flush(time.Second)
 
 	ft.mu.Lock()
 	defer ft.mu.Unlock()

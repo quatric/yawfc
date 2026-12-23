@@ -43,5 +43,10 @@ func (c *Connection) Close() {
 // OpenSQL opens a database/sql handle on the same database, for packages that keep their own tables
 // (boomblox/, moto/, pmdungeon/).
 func OpenSQL(config common.Config) (*sql.DB, error) {
-	return sql.Open("pgx", fmt.Sprintf("postgres://%s:%s@%s/%s", config.Username, config.Password, config.DatabaseAddress, config.DatabaseName))
+	return sql.Open("pgx", URL(config))
+}
+
+// URL is the connection URL of the server's database.
+func URL(config common.Config) string {
+	return fmt.Sprintf("postgres://%s:%s@%s/%s", config.Username, config.Password, config.DatabaseAddress, config.DatabaseName)
 }

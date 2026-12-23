@@ -4,22 +4,23 @@ The game services of Pokémon Mystery Dungeon: Adventure Squad (WiiWare) for YAW
 (SOS / A-OK / Thank-You) mail, Wonder Mail downloads, notification sign-up, and the NAS login the game uses.
 
 It is a Go port of irdkwia's [Pelipper Test](https://github.com/irdkwia/pelipper-test) (GPL-3.0, see `LICENSE`)
-in its Wii mode, including the local changes it had in YAWFC. Player logins (GPCM/QR2) go through the main `wwfc`
-server, and `tools/l4front` routes HTTP for `*.pokewii.net` here. The DS games (Explorers of Time/Darkness/Sky) are
-served by SkyTemple's revival and are routed there by `wwfc`.
+in its Wii mode, including the local changes it had in YAWFC. It is part of the `wwfc` server: the NAS hands it every
+request for a `*.pokewii.net` host (or the configured server address), and GPCM checks its login tokens. The DS games
+(Explorers of Time/Darkness/Sky) are served by SkyTemple's revival and are routed there by `wwfc`.
 
-## Running
+## Configuration
 
+Tables live in the `pmdungeon` schema of the server's database and are created, with the dungeon names, on first
+start. In `config.xml`, all optional:
+
+```xml
+<pmdungeon>
+    <serverAddress>203.0.113.1</serverAddress>   <!-- shown on the index page; requests naming it are PMD's -->
+    <captureDir>pmdungeon-capture</captureDir>   <!-- request/response captures; empty disables -->
+    <dnsAddress>10.0.0.2:53</dnsAddress>         <!-- small resolver for *.pokewii.net -->
+    <publicIP>203.0.113.1</publicIP>             <!-- what that resolver answers -->
+</pmdungeon>
 ```
-go build -o pmdungeon ./pmdungeon
-./pmdungeon -http :80 -db postgres://user:pass@localhost/db
-```
-
-Flags: `-http` (comma-separated addresses), `-tls` with `-cert`/`-key` for an HTTPS listener, `-dns` with `-public`
-for the small resolver for `*.pokewii.net`, `-capture` (request/response capture directory, empty disables) and
-`-server-addr`. `-internal` (default `127.0.0.1:8181`) is a second listener with the login lookup `wwfc` uses (set `PMD_URL`
-to it); never route the Internet to it. An empty database is created with the dungeon names on first start. `pmdungeon.service` is the
-systemd unit used in production.
 
 Optional integrations are configured through the environment:
 
@@ -31,11 +32,11 @@ Optional integrations are configured through the environment:
 
 ## Differential testing
 
-`harness/` replays recorded game traffic against the original Python server and this port and requires identical
-responses and identical final databases:
+`harness/` replays recorded game traffic against the original Python server and a running `wwfc` and requires identical
+responses and identical final databases. It needs `python3`, a local PostgreSQL (`psql`, `createdb`) and `go`:
 
 ```
-harness/run.sh <pelipper-test checkout with database/ and capture/> <pmdungeon binary> [requests]
+harness/run.sh <pelipper-test checkout with database/ and capture/> [requests]
 ```
 
 Both sides run with a fixed random seed and a frozen clock (`PMD_DETERMINISTIC`), and with notifications off.

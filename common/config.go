@@ -87,6 +87,8 @@ type Config struct {
 
 	// Quazal Rendez-Vous for Ubisoft's Rabbids Channel; off unless Host is set.
 	Rendezvous RendezvousConfig `xml:"rendezvous"`
+	// Pokémon Mystery Dungeon: Adventure Squad's game services (pmdungeon/).
+	PMDungeon PMDungeonConfig `xml:"pmdungeon"`
 
 	// The Nintendo Video SpotPass server (package nintendovideo); off unless a data directory is set.
 	NintendoVideo NintendoVideoConfig `xml:"nintendoVideo"`
@@ -99,6 +101,16 @@ type NintendoVideoConfig struct {
 	BossKeyFile string `xml:"bossKeyFile"`
 	// Base URL the policylist gives the console for the task downloads (default https://video.mariocube.com)
 	PublicURL string `xml:"publicURL"`
+}
+
+type PMDungeonConfig struct {
+	// Public address: shown on the index page, and requests naming it as their host are PMD's.
+	ServerAddress string `xml:"serverAddress"`
+	// Directory for request/response captures; empty disables them.
+	CaptureDir string `xml:"captureDir"`
+	// Optional resolver for *.pokewii.net, answering with PublicIP.
+	DNSAddress string `xml:"dnsAddress"`
+	PublicIP   string `xml:"publicIP"`
 }
 
 type RendezvousConfig struct {

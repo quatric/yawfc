@@ -1,4 +1,4 @@
-package main
+package pmdungeon
 
 // Helpers that reproduce the Python standard library behaviour the original server relied on
 // (parse_qs, b64decode, int(), html.escape, slicing), so responses stay byte-for-byte identical.

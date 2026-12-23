@@ -18,6 +18,7 @@ import (
 	"wwfc/logging"
 	"wwfc/moto"
 	"wwfc/nintendovideo"
+	"wwfc/pmdungeon"
 	"wwfc/race"
 	"wwfc/rv"
 	"wwfc/sake"
@@ -75,6 +76,7 @@ func StartServer(reload bool) {
 	blastworks.Start(config)
 	boomblox.Start(config)
 	moto.Start(config)
+	pmdungeon.Start(config)
 	nintendovideo.Start(config)
 
 	err := CacheProfanityFile()
@@ -153,6 +155,19 @@ func Shutdown() {
 }
 
 func handleRequest(w http.ResponseWriter, r *http.Request) {
+	// PMD's hosts include naswii.pokewii.net, so this comes before the NAS muxes, and before per-game routing: a game
+	// patched to ask for these hosts is ours whatever its client is pinned to.
+	if pmdungeon.MatchHost(r.Host) {
+		if r.URL.Path == "/ac" {
+			// Its GPCM login comes here too, so a pin left by another game must not carry it away.
+			ip := common.HostOf(r.RemoteAddr)
+			common.SetClientUpstream(ip, "")
+			common.SetClientHost(ip, "")
+		}
+		pmdungeon.Handler.ServeHTTP(w, r)
+		return
+	}
+
 	if forwardRoutedGame(w, r) {
 		return
 	}

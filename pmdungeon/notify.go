@@ -1,4 +1,4 @@
-package main
+package pmdungeon
 
 // A port of handlers/notifhandler.py, mail/discord_bot.py, mail/plain.py and mail/type.py.
 // Discord is used over its REST API (no gateway session): user names are resolved through the

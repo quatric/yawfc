@@ -5,6 +5,7 @@ randrange/choice use the same LCG as the Go server, time is frozen, and Sentry, 
 e-mail are disabled.
 """
 import datetime as _dt
+import gc
 import os
 import random
 import sys
@@ -32,6 +33,19 @@ C.DISCORD_TOKEN = None
 C.EMAIL_ACCOUNT = None
 
 import handlers.httphandler as H  # noqa: E402
+from structure.database import Connection as Database  # noqa: E402
+
+# SQL leaves rows with equal sort values in no order; break ties by key, as pmdungeon does.
+_get_elements = Database.get_elements
+
+
+def get_elements(self, cls, conditions=None, ordering=None, limit=None, include=None, mutual=None):
+    if ordering:
+        ordering = list(ordering) + list(cls.key)
+    return _get_elements(self, cls, conditions, ordering, limit, include, mutual)
+
+
+Database.get_elements = get_elements
 
 
 class FrozenDateTime(_dt.datetime):
@@ -48,6 +62,12 @@ from socketserver import ThreadingMixIn  # noqa: E402
 
 class Server(ThreadingMixIn, HTTPServer):
     daemon_threads = True
+
+    def shutdown_request(self, request):
+        # A handler that raised leaves its SQLite transaction open until its traceback is collected, which locks
+        # every later request out. Collect it before the client sees the connection close.
+        gc.collect()
+        super().shutdown_request(request)
 
 
 Server(("127.0.0.1", int(sys.argv[1])), H.CustomHandler).serve_forever()

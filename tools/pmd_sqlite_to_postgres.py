@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Copy pmdungeon's old SQLite database into its PostgreSQL schema.
 
-Start the new pmdungeon once first so the schema exists, stop writing to the old database, then:
+Start wwfc once first so the schema exists, stop writing to the old database, then:
 
-    pmd_sqlite_to_postgres.py pelipper.db | psql -v ON_ERROR_STOP=1 pmdungeon
+    pmd_sqlite_to_postgres.py pelipper.db | psql -v ON_ERROR_STOP=1 wwfc
 
 It replaces every table's contents in one transaction. To check the copy, export each table from PostgreSQL as
 {"table": [row, ...]} with the query printed by --export-query, and compare it:
 
-    psql -Atc "$(pmd_sqlite_to_postgres.py --export-query pelipper.db)" pmdungeon > copy.json
+    psql -Atc "$(pmd_sqlite_to_postgres.py --export-query pelipper.db)" wwfc > copy.json
     pmd_sqlite_to_postgres.py --verify copy.json pelipper.db
 """
 import argparse

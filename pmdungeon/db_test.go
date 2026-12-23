@@ -1,4 +1,4 @@
-package main
+package pmdungeon
 
 import (
 	"os"
@@ -22,7 +22,7 @@ func TestRecordLayer(t *testing.T) {
 	}
 	c := Conn{}
 	r := Profile.New()
-	r["pid"], r["team"], r["game"] = int64(7), "Rescue", int64(gameSky) // Profile.game defaults to "" but is an integer column
+	r["pid"], r["team"] = int64(7), "Rescue" // a new profile must insert with its default game
 	if n := c.Insert(Ins{Profile, r}); n != 1 {
 		t.Fatalf("insert: %d rows", n)
 	}

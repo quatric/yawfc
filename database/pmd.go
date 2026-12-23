@@ -1,18 +1,13 @@
 package database
 
 import (
-	"encoding/json"
-	"net/http"
-	"net/url"
-	"os"
-	"strconv"
-	"time"
+	"errors"
+
+	"github.com/jackc/pgx/v4"
 )
 
-// PMDProfile holds the fields from the migrated pelipper-test (pmdungeon)
-// globalprofile table needed to verify a GPCM login for Pokemon Mystery
-// Dungeon. The rest of that game's data (missions, rescues, Wonder Mail)
-// stays in its own NAS server; this is only what GPCM needs.
+// PMDProfile holds the fields of pmdungeon's globalprofile table needed to verify a GPCM login for Pokemon Mystery
+// Dungeon.
 type PMDProfile struct {
 	Challenge  string
 	UserId     uint64
@@ -24,58 +19,17 @@ type PMDProfile struct {
 	LastName   string
 }
 
-// LookupPMDProfile finds a pmdungeon profile by its NAS-issued token.
+// LookupPMDProfile finds the profile pmdungeon's NAS login issued a token to.
 func (c *Connection) LookupPMDProfile(token string) (PMDProfile, bool, error) {
 	var p PMDProfile
-	var challenge, uniqueNick, email, firstName, lastName *string
 	err := c.pool.QueryRow(c.ctx,
-		`SELECT challenge, user_id, gbsr, profile_id, unique_nick, email, firstname, lastname
-		 FROM pmd_profiles WHERE token = $1`, token,
-	).Scan(&challenge, &p.UserId, &p.Gbsr, &p.ProfileId, &uniqueNick, &email, &firstName, &lastName)
-	if err != nil {
-		return lookupPMDProfileLive(token)
-	}
-	if challenge != nil {
-		p.Challenge = *challenge
-	}
-	if uniqueNick != nil {
-		p.UniqueNick = *uniqueNick
-	}
-	if email != nil {
-		p.Email = *email
-	}
-	if firstName != nil {
-		p.FirstName = *firstName
-	}
-	if lastName != nil {
-		p.LastName = *lastName
-	}
-	return p, true, nil
-}
-
-// lookupPMDProfileLive asks the running pmdungeon, which issues the tokens of new logins, about a token.
-func lookupPMDProfileLive(token string) (PMDProfile, bool, error) {
-	base := os.Getenv("PMD_URL")
-	if base == "" {
-		base = "http://10.126.200.113"
-	}
-	client := http.Client{Timeout: 3 * time.Second}
-	resp, err := client.Get(base + "/internal/gpprofile?token=" + url.QueryEscape(token))
-	if err != nil || resp.StatusCode != http.StatusOK {
-		if resp != nil {
-			resp.Body.Close()
-		}
+		`SELECT coalesce(challenge, ''), userid, gbsr, profileid, coalesce(uniquenick, ''), coalesce(email, ''),
+		 coalesce(firstname, ''), coalesce(lastname, '') FROM pmdungeon.globalprofile WHERE token = $1`, token,
+	).Scan(&p.Challenge, &p.UserId, &p.Gbsr, &p.ProfileId, &p.UniqueNick, &p.Email, &p.FirstName, &p.LastName)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return PMDProfile{}, false, nil
 	}
-	defer resp.Body.Close()
-	var j map[string]string
-	if json.NewDecoder(resp.Body).Decode(&j) != nil {
-		return PMDProfile{}, false, nil
-	}
-	uid, _ := strconv.ParseUint(j["userid"], 10, 64)
-	pid, _ := strconv.ParseUint(j["profileid"], 10, 32)
-	return PMDProfile{Challenge: j["challenge"], UserId: uid, Gbsr: j["gbsr"], ProfileId: uint32(pid),
-		UniqueNick: j["uniquenick"], Email: j["email"], FirstName: j["firstname"], LastName: j["lastname"]}, true, nil
+	return p, err == nil, err
 }
 
 // EnsurePMDUser creates the wwfc account of a PMD profile whose ID pmdungeon chose itself. Those IDs are random 31-bit

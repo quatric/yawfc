@@ -23,8 +23,7 @@ const (
 	maxPeek     = 16 << 10
 )
 
-var nasHost = regexp.MustCompile(`(?i)((^|\.)nintendowifi\.net|(^|\.)gamespy\.com|nas\.quatricsoftware\.com|nas\.yawfc\.com|naswii\.wiimmfi\.de|(^|\.)onlineconfigservice\.ubi\.com|(^|\.)gs1\.motoheroz\.com|(^|\.)bbxserver\.ea\.com|(^|\.)wf001\.wifi\.square-enix\.com|(^|\.)gold\.gameloft\.com|(^|\.)blastworksdepot\.com|(^|\.)mkc\.rc24\.xyz|(^|\.)mariokartwii\.race\.gs\.wiimmfi\.de)$`)
-var pmdHost = regexp.MustCompile(`(?i)pokewii\.net$`)
+var nasHost = regexp.MustCompile(`(?i)((^|\.)nintendowifi\.net|(^|\.)pokewii\.net|(^|\.)gamespy\.com|nas\.quatricsoftware\.com|nas\.yawfc\.com|naswii\.wiimmfi\.de|(^|\.)onlineconfigservice\.ubi\.com|(^|\.)gs1\.motoheroz\.com|(^|\.)bbxserver\.ea\.com|(^|\.)wf001\.wifi\.square-enix\.com|(^|\.)gold\.gameloft\.com|(^|\.)blastworksdepot\.com|(^|\.)mkc\.rc24\.xyz|(^|\.)mariokartwii\.race\.gs\.wiimmfi\.de)$`)
 
 // peekHTTP reads until the end of the request headers (or limits) and returns what it read.
 func peekHTTP(c net.Conn) []byte {
@@ -42,12 +41,11 @@ func peekHTTP(c net.Conn) []byte {
 	return buf
 }
 
-// routeHTTP returns the raw backend to send this HTTP request to ("nas", "pmd",
-// or "" for Caddy): pmd wins on a pokewii.net Host match, nas wins on a
-// Nintendo/GameSpy Host match, and an unrecognized duplicated Host header
+// routeHTTP returns the raw backend to send this HTTP request to ("nas" or "" for
+// Caddy): nas wins on a Nintendo/GameSpy Host match, and an unrecognized duplicated Host header
 // (only DWC sends that, Go's HTTP server rejects it) falls back to nas, the
 // original single-backend behavior, to avoid changing it for existing clients.
-func routeHTTP(head []byte, nas, pmd string) string {
+func routeHTTP(head []byte, nas string) string {
 	hosts := 0
 	for _, line := range strings.Split(string(head), "\n")[1:] {
 		line = strings.TrimRight(line, "\r")
@@ -59,9 +57,6 @@ func routeHTTP(head []byte, nas, pmd string) string {
 			h := strings.TrimSpace(line[5:])
 			if i := strings.LastIndex(h, ":"); i > 0 && !strings.Contains(h[i:], "]") {
 				h = h[:i]
-			}
-			if pmd != "" && pmdHost.MatchString(h) {
-				return pmd
 			}
 			if nas != "" && nasHost.MatchString(h) {
 				return nas
@@ -168,12 +163,12 @@ func pipe(client net.Conn, backend string, withProxy bool, head []byte) {
 	wg.Wait()
 }
 
-func serve(listen string, tlsMode bool, nas, pmd, web string) error {
+func serve(listen string, tlsMode bool, nas, web string) error {
 	l, err := net.Listen("tcp", listen)
 	if err != nil {
 		return err
 	}
-	log.Printf("listening on %s (tls=%v) nas=%s pmd=%s web=%s", listen, tlsMode, nas, pmd, web)
+	log.Printf("listening on %s (tls=%v) nas=%s web=%s", listen, tlsMode, nas, web)
 	for {
 		c, err := l.Accept()
 		if err != nil {
@@ -188,19 +183,17 @@ func serve(listen string, tlsMode bool, nas, pmd, web string) error {
 				// A real DS/Wii SSLv3 ClientHello has no SNI extension at all, but it's
 				// identifiable by its record-layer version (0x03 0x00 = SSLv3); every
 				// modern client negotiates at least TLS 1.0 (0x03 0x01+). Route that case
-				// to the NAS exploit TLS even with no SNI match. There's no pmd-tls backend
-				// yet: a pokewii.net SNI falls through to nas below if it's empty, same as
-				// before this routed anything beyond a single NAS backend.
+				// to the NAS exploit TLS even with no SNI match.
 				isSSLv3 := len(head) >= 3 && ((head[1] == 0x03 && head[2] == 0x00) || head[0] == 0x80) // 0x80 = SSLv2-framed hello, as Wii games like Call of Duty send
 				if nas != "" && (nasHost.MatchString(sni) || (sni == "" && isSSLv3)) {
 					backend = nas
 				}
 			} else {
 				head = peekHTTP(c)
-				backend = routeHTTP(head, nas, pmd)
+				backend = routeHTTP(head, nas)
 			}
 			if backend != "" {
-				// wwfc reads the PROXY header for the real client IP (per-game routing); pmdungeon can't.
+				// wwfc reads the PROXY header for the real client IP (per-game routing).
 				pipe(c, backend, backend == nas, head)
 			} else {
 				pipe(c, web, true, head)
@@ -214,19 +207,18 @@ func main() {
 	httpsL := flag.String("https", ":443", "TLS listen address(es), comma separated")
 	nasHTTP := flag.String("nas-http", "", "WFC server HTTP backend (host:port)")
 	nasTLS := flag.String("nas-tls", "", "WFC server TLS backend (host:port), empty = send all TLS to Caddy")
-	pmdHTTP := flag.String("pmd-http", "", "pmdungeon server HTTP backend (host:port), matched on a pokewii.net Host header")
 	webHTTP := flag.String("web-http", "127.0.0.1:8080", "Caddy HTTP backend (PROXY protocol v1)")
 	webTLS := flag.String("web-tls", "127.0.0.1:8443", "Caddy HTTPS backend (PROXY protocol v1)")
 	flag.Parse()
 	errc := make(chan error, 8)
 	for _, a := range strings.Split(*httpL, ",") {
 		if a = strings.TrimSpace(a); a != "" {
-			go func() { errc <- serve(a, false, *nasHTTP, *pmdHTTP, *webHTTP) }()
+			go func() { errc <- serve(a, false, *nasHTTP, *webHTTP) }()
 		}
 	}
 	for _, a := range strings.Split(*httpsL, ",") {
 		if a = strings.TrimSpace(a); a != "" {
-			go func() { errc <- serve(a, true, *nasTLS, "", *webTLS) }()
+			go func() { errc <- serve(a, true, *nasTLS, *webTLS) }()
 		}
 	}
 	log.Fatal(<-errc)

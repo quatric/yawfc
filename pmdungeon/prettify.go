@@ -1,4 +1,4 @@
-package main
+package pmdungeon
 
 // A port of prettifier/prettify.py. Strings are handled as code points, like Python str.
 

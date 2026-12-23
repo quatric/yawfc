@@ -1,4 +1,4 @@
-package main
+package pmdungeon
 
 import (
 	"regexp"
@@ -21,12 +21,18 @@ func initSentry(opts sentry.ClientOptions) error {
 		}
 		return event
 	}
-	if err := sentry.Init(opts); err != nil {
+	client, err := sentry.NewClient(opts)
+	if err != nil {
 		return err
 	}
-	sentry.ConfigureScope(func(scope *sentry.Scope) { scope.SetTag("process", "pmdungeon") })
+	// A hub of its own: the main server reports to another project.
+	scope := sentry.NewScope()
+	scope.SetTag("process", "pmdungeon")
+	sentryHub = sentry.NewHub(client, scope)
 	return nil
 }
+
+var sentryHub *sentry.Hub
 
 var sentryScrubs = []struct {
 	re   *regexp.Regexp

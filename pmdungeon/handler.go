@@ -1,4 +1,4 @@
-package main
+package pmdungeon
 
 // A port of handlers/httphandler.py (MODE_WII).
 

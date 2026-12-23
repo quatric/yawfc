@@ -1,20 +1,22 @@
-// pmdungeon serves the HTTP services of Pokémon Mystery Dungeon: Explorers and PMD: WiiWare
+// Package pmdungeon serves the HTTP services of Pokémon Mystery Dungeon: Explorers and PMD: WiiWare
 // (team trading, rescue mail, Wonder Mail, profile setup), plus the NAS login the games use. It
-// is a Go port of irdkwia's Pelipper Test server in Wii mode; logins to GameSpy go through wwfc.
-package main
+// is a Go port of irdkwia's Pelipper Test server in Wii mode; GameSpy logins go through GPCM.
+package pmdungeon
 
 import (
 	"crypto/rand"
 	"embed"
-	"flag"
 	"log"
 	"math/big"
 	"net"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
-	"time"
+	"sync"
 	"unicode/utf8"
+	"wwfc/common"
+	"wwfc/database"
 
 	"github.com/getsentry/sentry-go"
 	"golang.org/x/text/encoding/japanese"
@@ -25,56 +27,54 @@ var staticFS embed.FS
 
 var serverAddr string
 
-func main() {
-	httpAddrs := flag.String("http", ":80", "comma-separated HTTP listen addresses")
-	tlsAddr := flag.String("tls", "", "optional HTTPS listen address (e.g. :8686)")
-	certFile := flag.String("cert", "cert/other/cert.pem", "TLS certificate for -tls")
-	keyFile := flag.String("key", "cert/other/key.pem", "TLS key for -tls")
-	dnsAddr := flag.String("dns", "", "optional DNS listen address (e.g. 10.0.0.2:53)")
-	publicIP := flag.String("public", "", "public address the DNS server answers for pokewii.net names")
-	dbURL := flag.String("db", os.Getenv("PMD_DATABASE_URL"), "PostgreSQL URL (postgres://user:pass@host/db); tables go in the pmdungeon schema")
-	internalAddr := flag.String("internal", "127.0.0.1:8181", "address of the login lookup for wwfc; never expose it (empty disables)")
-	flag.StringVar(&captureDir, "capture", "capture", "directory for request/response captures (empty disables)")
-	flag.StringVar(&serverAddr, "server-addr", "", "address shown on the index page")
-	flag.Parse()
+var hostRe = regexp.MustCompile(`(?i)pokewii\.net(:\d+)?$`)
+
+// MatchHost reports whether a request's Host belongs to these services: a pokewii.net name, or the configured server
+// address, which is what a console that was sent here by IP asks for.
+func MatchHost(host string) bool {
+	if hostRe.MatchString(host) {
+		return true
+	}
+	h, _, err := net.SplitHostPort(host)
+	if err != nil {
+		h = host
+	}
+	return serverAddr != "" && h == serverAddr
+}
+
+// Handler answers every request for a host MatchHost accepts.
+var Handler http.Handler = http.HandlerFunc(serveHTTP)
+
+var startDNS sync.Once
+
+// Start connects to the server's PostgreSQL database (tables live in the "pmdungeon" schema, created on first start)
+// and starts the optional DNS resolver. Until the database is up every game request fails.
+func Start(config common.Config) {
+	cfg := config.PMDungeon
+	serverAddr, captureDir = cfg.ServerAddress, cfg.CaptureDir
 
 	if dsn := os.Getenv("PMD_SENTRY_DSN"); dsn != "" {
 		if err := initSentry(sentry.ClientOptions{Dsn: dsn}); err != nil {
 			log.Print("sentry: ", err)
 		}
-		defer sentry.Flush(2 * time.Second)
-	}
-	if err := openDB(*dbURL); err != nil {
-		log.Fatal(err)
-	}
-	if err := initDB(); err != nil {
-		log.Fatal(err)
 	}
 	if captureDir != "" {
-		if err := os.MkdirAll(captureDir, 0o755); err != nil {
-			log.Fatal(err)
+		if err := os.MkdirAll(captureDir, 0o700); err != nil {
+			log.Print("pmdungeon: ", err)
 		}
 	}
-	if *dnsAddr != "" {
-		go func() { log.Fatal(serveDNS(*dnsAddr, *publicIP)) }()
+	if cfg.DNSAddress != "" {
+		startDNS.Do(func() {
+			go func() { log.Print("pmdungeon DNS: ", serveDNS(cfg.DNSAddress, cfg.PublicIP)) }()
+		})
 	}
-	handler := http.HandlerFunc(serveHTTP)
-	newServer := func(addr string) *http.Server {
-		return &http.Server{Addr: addr, Handler: handler, ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
+	if err := openDB(database.URL(config)); err != nil {
+		log.Print("pmdungeon: ", err)
+		return
 	}
-	if *tlsAddr != "" {
-		go func() { log.Fatal(newServer(*tlsAddr).ListenAndServeTLS(*certFile, *keyFile)) }()
+	if err := initDB(); err != nil {
+		log.Print("pmdungeon: ", err)
 	}
-	if *internalAddr != "" {
-		internal := &http.Server{Addr: *internalAddr, Handler: internalHandler(), ReadHeaderTimeout: 15 * time.Second}
-		go func() { log.Fatal(internal.ListenAndServe()) }()
-	}
-	addrs := strings.Split(*httpAddrs, ",")
-	for _, a := range addrs[1:] {
-		go func() { log.Fatal(listenAndServe(newServer(a))) }()
-	}
-	log.Printf("pmdungeon listening on %s", *httpAddrs)
-	log.Fatal(listenAndServe(newServer(addrs[0])))
 }
 
 // initDB creates the tables and dungeon names on an empty database.
@@ -98,7 +98,10 @@ func reportError(r *http.Request, msg string) {
 	} else {
 		log.Print(msg)
 	}
-	hub := sentry.CurrentHub().Clone()
+	if sentryHub == nil {
+		return
+	}
+	hub := sentryHub.Clone()
 	if r != nil {
 		// Not SetRequest: the query holds the player's ID, e-mail or Discord name and mail text.
 		path, _ := requestPath(r)

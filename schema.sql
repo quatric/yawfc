@@ -188,22 +188,8 @@ CREATE TABLE IF NOT EXISTS public.sake_ratings (
 );
 
 --
--- Pokémon Mystery Dungeon GPCM profiles (pmdungeon/ game services, logins through wwfc)
+-- Pokémon Mystery Dungeon buddies (GPCM); the rest of its data is in the "pmdungeon" schema (pmdungeon/seed.sql)
 --
-
-CREATE TABLE IF NOT EXISTS public.pmd_profiles (
-    profile_id bigint NOT NULL PRIMARY KEY,
-    user_id bigint NOT NULL,
-    gbsr character varying NOT NULL,
-    game character varying NOT NULL,
-    token character varying UNIQUE,
-    challenge character varying,
-    nick character varying,
-    unique_nick character varying,
-    email character varying,
-    firstname character varying,
-    lastname character varying
-);
 
 CREATE TABLE IF NOT EXISTS public.pmd_buddies (
     pid bigint NOT NULL,
