@@ -47,7 +47,7 @@ if (player) {
   const FRAME = (64 * 2728) / 33513982, SILENT = -92544;
   const amplitude = (level) => 10 ** (level / 25600);
   const SLOW_ATTACKS = [0, 1, 5, 14, 26, 38, 51, 63, 73, 84, 92, 100, 109, 116, 123, 127, 132, 137, 143];
-  const attackRate = (a) => (a < 109 ? 255 - a : SLOW_ATTACKS[127 - a]);
+  const attackRate = (a) => (a < 109 ? 255 - Math.max(1, a) : SLOW_ATTACKS[127 - a]);
   const fallRate = (r) => (r >= 127 ? 0xffff : r === 126 ? 15360 : r < 50 ? 2 * r + 1 : Math.floor(7680 / (126 - r)));
   // Volumes on the DS go by the square: half is -12 dB.
   const sustainLevel = (s) => (s <= 0 ? SILENT : Math.max(SILENT, Math.round(400 * Math.log10(s / 127)) * 128));
