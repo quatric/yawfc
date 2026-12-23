@@ -129,3 +129,8 @@ dialog.confirm .btn { background: oklch(48% 0.2 27); }
 .lv .card, .card-panel { border: 2px solid var(--sky); }
 
 .badge-official { display: inline-block; background: var(--accent); color: var(--on-accent); font-weight: 900; font-size: 0.8rem; padding: 2px 10px; border-radius: 999px; }
+.hero .lead a { color: inherit; text-decoration: underline; }
+#connect li { margin-bottom: 6px; }
+#connect h3 { font-size: 1.4rem; margin: 28px 0 8px; }
+#connect a { text-decoration: underline; }
+strong, b { font-weight: 900; }

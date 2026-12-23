@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/rc4"
 	"encoding/binary"
+	"strings"
 	"testing"
 )
 
@@ -74,5 +75,20 @@ func TestBandBrosDownload(t *testing.T) {
 	}
 	if !bytes.Equal(got[:len(song)], song) {
 		t.Fatal("round trip mismatch")
+	}
+}
+
+func TestBandBrosOpen(t *testing.T) {
+	song := []byte(strings.Repeat("band brothers ", 200))
+	file, ok := bandBrosDownload(song, 1282)
+	if !ok {
+		t.Fatal("no download")
+	}
+	got, ok := bandBrosOpen(file, 1282)
+	if !ok || !bytes.Equal(got, song) {
+		t.Fatal("song changed in the round trip", ok, len(got))
+	}
+	if _, ok := bandBrosOpen(file[:200], 1282); ok {
+		t.Fatal("opened a cut off file")
 	}
 }

@@ -13,3 +13,7 @@
 - Which Mario vs. Donkey Kong games have levels to browse? March of the Minis and Mini-Land Mayhem! on the Nintendo DS, and Minis March Again! on the Nintendo DSi as DSiWare.
 - Is this Nintendo’s site? No. This is a fan-run site. The levels come from YAWFC (yawfc.com), a fan-run replacement for Nintendo Wi-Fi Connection, which Nintendo shut down on 20 May 2014. This site is part of YAWFC, which revives these games' online levels.
 - What does a level preview show? The terrain of the level: the ground, platforms and walls. Objects such as enemies, Mini-Marios and items aren’t drawn.
+
+## Connecting
+
+Set the DS/DSi primary DNS to 95.217.72.119 and the secondary to 1.1.1.1. Mini-Land Mayhem! also needs a patch: WfcPatcher (https://github.com/AdmiralCurtiss/WfcPatcher/releases) or WfcReplay (https://github.com/Prof9/WfcReplay/releases).

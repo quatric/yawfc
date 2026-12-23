@@ -14,6 +14,8 @@ import (
 	"io/fs"
 	"net/http"
 	"path"
+	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -23,6 +25,7 @@ import (
 	"wwfc/common"
 	"wwfc/database"
 	"wwfc/logging"
+	"wwfc/sake"
 )
 
 const (
@@ -38,6 +41,8 @@ var web embed.FS
 var (
 	Songs      = func() ([]database.SakeSong, error) { return api.ListSongs("newest", 1000, 0) }
 	RemoveSong = api.RemoveSong
+	// RawSong reads a song file for the player.
+	RawSong = func(id int32) ([]byte, bool) { return sake.BandBrosRawSong(id, "dlc/UXBP") }
 	// AdminLogin is the user and password for /admin/ from config.xml; blank turns the page off.
 	AdminLogin = func() (string, string) { c := common.GetConfig(); return c.JWTBAdminUser, c.JWTBAdminPassword }
 )
@@ -181,6 +186,9 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		http.ServeFileFS(w, r, web, "web/assets/"+strings.TrimPrefix(p, "/assets/"))
 		return
+	case strings.HasPrefix(p, "/fonts/"):
+		serveFont(w, r, strings.TrimPrefix(p, "/fonts/"))
+		return
 	case p == "/favicon.ico":
 		http.ServeFileFS(w, r, web, "web/favicon.ico")
 		return
@@ -271,7 +279,8 @@ func serveSongPages(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprintf(w, "- %s %s\n", f[0], f[1])
 		}
 	default:
-		id, err := strconv.Atoi(strings.Trim(strings.TrimPrefix(p, "/songs/"), "/"))
+		rest, isScore := strings.CutSuffix(strings.TrimPrefix(p, "/songs/"), "/score.json")
+		id, err := strconv.Atoi(strings.Trim(rest, "/"))
 		var found *song
 		for i := range songs {
 			if err == nil && int(songs[i].ID) == id {
@@ -280,6 +289,10 @@ func serveSongPages(w http.ResponseWriter, r *http.Request) {
 		}
 		if found == nil {
 			notFound(w)
+			return
+		}
+		if isScore {
+			serveScore(w, found.ID)
 			return
 		}
 		serveSong(w, *found, songs)
@@ -316,8 +329,40 @@ func serveSong(w http.ResponseWriter, s song, songs []song) {
 		{"@type": "ListItem", "position": 2, "name": "All songs", "item": SiteURL + "/songs/"},
 		{"@type": "ListItem", "position": 3, "name": s.Display, "item": url}}}
 	render(w, http.StatusOK, layout{Path: fmt.Sprintf("/songs/%d/", s.ID), Title: s.Display + by + " - " + gameName + " Song", Desc: desc,
-		JSONLD: []template.HTML{ldJSON(work), ldJSON(crumbs)}},
+		Script: true, JSONLD: []template.HTML{ldJSON(work), ldJSON(crumbs)}},
 		"song", map[string]any{"Song": s, "Desc": desc, "Same": same, "SiteName": siteName})
+}
+
+// The site's typeface, FOT-Rodin NTLG Pro, is licensed, so it is not in the repository: the server keeps the three
+// subsets in jwtb-fonts beside wwfc.
+var fontDir = "jwtb-fonts"
+
+var fontName = regexp.MustCompile(`^rodin-ntlg-(M|B|UB)\.woff2$`)
+
+func serveFont(w http.ResponseWriter, r *http.Request, name string) {
+	if !fontName.MatchString(name) {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	http.ServeFile(w, r, filepath.Join(fontDir, name))
+}
+
+func serveScore(w http.ResponseWriter, id int32) {
+	raw, ok := RawSong(id)
+	if !ok {
+		http.Error(w, "this song has no file", http.StatusNotFound)
+		return
+	}
+	sc, err := readScore(raw)
+	if err != nil {
+		logging.Warn("JWTB", "Reading song", id, ":", err)
+		http.Error(w, "this song can't be played", http.StatusUnprocessableEntity)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	_ = json.NewEncoder(w).Encode(sc)
 }
 
 func removeToken(password string, id int) string {

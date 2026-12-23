@@ -61,6 +61,81 @@ func BandBrosSongFile(name string) ([]byte, bool) {
 	return bandBrosDownload(data, int32(id))
 }
 
+// BandBrosRawSong returns a song as the game saves it, for the song site's player. Players' uploads are in the
+// file store; Nintendo's songs are the encrypted downloads under dlcDir.
+func BandBrosRawSong(id int32, dlcDir string) ([]byte, bool) {
+	records, err := db.GetSakeRecords(common.GetGameIDOrPanic("bandbrosEUds"), nil, "bbdx_scores", []int32{id}, nil, "")
+	if err != nil || len(records) == 0 {
+		return nil, false
+	}
+	if fileID := strings.TrimSpace(records[0].Fields["filestore"].Value); fileID != "" {
+		if _, err := strconv.ParseUint(fileID, 10, 32); err == nil {
+			if data, err := os.ReadFile(filepath.Join(mvdkFileDir, fileID)); err == nil {
+				return data, true
+			}
+		}
+	}
+	data, err := os.ReadFile(filepath.Join(dlcDir, fmt.Sprintf("S%010d.bin", id)))
+	if err != nil {
+		return nil, false
+	}
+	return bandBrosOpen(data, id)
+}
+
+// bandBrosOpen undoes bandBrosDownload.
+func bandBrosOpen(data []byte, id int32) ([]byte, bool) {
+	if len(data) < 4+128+4 {
+		return nil, false
+	}
+	body := append([]byte(nil), data[4:len(data)-128]...)
+	c, err := rc4.NewCipher([]byte(fmt.Sprintf("%010d", id)))
+	if err != nil {
+		return nil, false
+	}
+	c.XORKeyStream(body, body)
+	return lz10Decompress(body)
+}
+
+func lz10Decompress(src []byte) ([]byte, bool) {
+	if len(src) < 4 || src[0] != 0x10 {
+		return nil, false
+	}
+	n := int(src[1]) | int(src[2])<<8 | int(src[3])<<16
+	if n > 1<<16 {
+		return nil, false
+	}
+	out := make([]byte, 0, n)
+	for i := 4; len(out) < n; {
+		if i >= len(src) {
+			return nil, false
+		}
+		flags := src[i]
+		i++
+		for bit := 0; bit < 8 && len(out) < n; bit++ {
+			if flags&(0x80>>bit) == 0 {
+				if i >= len(src) {
+					return nil, false
+				}
+				out = append(out, src[i])
+				i++
+				continue
+			}
+			if i+1 >= len(src) {
+				return nil, false
+			}
+			length, back := int(src[i]>>4)+3, (int(src[i]&0x0F)<<8|int(src[i+1]))+1
+			i += 2
+			if back > len(out) {
+				return nil, false
+			}
+			for range length {
+				out = append(out, out[len(out)-back])
+			}
+		}
+	}
+	return out[:n], true
+}
+
 // bandBrosDownload turns an uploaded song into the file the game downloads: [u32 length][RC4(LZ10(song))][128 byte
 // signature slot]. The game keys RC4 with the record id as ten digits. A real signature needs the original server's
 // private key, so the slot is zeroed and the game needs a patched signature check.

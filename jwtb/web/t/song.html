@@ -3,13 +3,26 @@
 <h1>{{.Song.Display}}</h1>
 <p class="lead">{{.Desc}}</p>
 </div></section>
-<section class="sec"><div class="container"><div class="card-panel">
+<section class="sec"><div class="container">
+<div class="card-panel player" data-player="/songs/{{.Song.ID}}/score.json" hidden>
+<h2>Listen</h2>
+<div class="transport"><button type="button" class="btn btn-large" data-play>Play</button>
+<input type="range" data-seek min="0" max="1" step="0.1" value="0" disabled aria-label="Position in the song">
+<span class="clock" data-clock>0:00</span></div>
+<p data-status role="status"></p>
+<div class="parts" data-parts></div>
+<p class="note">Your browser plays this with General MIDI instruments, so it sounds a little different from the DS. Tap a part to mute it.</p>
+<noscript><p>The player needs JavaScript.</p></noscript>
+</div>
+<script src="/assets/player.js" defer></script>
+<div class="card-panel">
 <h2>About this song</h2>
 <dl class="facts">
 <div><dt>Game</dt><dd>Jam with the Band (Nintendo DS)</dd></div>
 {{if .Song.Creator}}<div><dt>Creator</dt><dd>{{.Song.Creator}}</dd></div>{{end}}<div><dt>From</dt><dd>{{if .Song.Official}}Nintendo{{else}}A player{{end}}</dd></div>{{if not .Song.Official}}<div><dt>Added</dt><dd>{{.Song.Created.Format "2 January 2006"}}</dd></div>{{end}}{{if .Song.Stars}}<div><dt>Rating</dt><dd>{{.Song.Stars}}</dd></div>{{end}}
 </dl>
 <p>To play it, connect your game to YAWFC and download it from the game's online song list. Songs here match that list.</p>
+<p>Downloading needs a cheat code. Add the one for your version in your DS's or emulator's cheat settings and enable it: European <code>0215B6C8 E1A00000</code>, Japanese Rev 0 <code>0214ABAC E1A00000</code>, Japanese Rev 1 <code>0214AC2C E1A00000</code>.</p>
 <p><a class="btn btn-large" href="/songs/">Back to all songs</a></p>
 </div></div></section>
 {{if .Same}}<section class="sec"><div class="container"><h2>More from {{.Song.Creator}}</h2><ul class="songs">{{range .Same}}{{template "row" .}}{{end}}</ul></div></section>{{end}}
