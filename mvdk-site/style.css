@@ -134,3 +134,7 @@ dialog.confirm .btn { background: oklch(48% 0.2 27); }
 #connect h3 { font-size: 1.4rem; margin: 28px 0 8px; }
 #connect a { text-decoration: underline; }
 strong, b { font-weight: 900; }
+
+/* ---- play page ---- */
+.player { height: min(85vh, 760px); margin-top: 16px; background: #000; }
+.player #game { width: 100%; height: 100%; }

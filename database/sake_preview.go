@@ -59,14 +59,19 @@ const (
 // MvdkFileLevelPreview draws a March of the Minis or Minis March Again! level from its file in mvdk-files (fileID is
 // the record's mapid). It returns "" if there is no such file or it holds no tiles.
 func MvdkFileLevelPreview(fileID string) string {
+	return MvdkLevelPreview(readMvdkFile(fileID))
+}
+
+// readMvdkFile returns the stored level file named by a record's mapid, or nil if there is none.
+func readMvdkFile(fileID string) []byte {
 	if n, err := strconv.ParseUint(fileID, 10, 32); err != nil || strconv.FormatUint(n, 10) != fileID {
-		return ""
+		return nil
 	}
 	blob, err := os.ReadFile(filepath.Join(mvdkDir, fileID))
 	if err != nil {
-		return ""
+		return nil
 	}
-	return MvdkLevelPreview(blob)
+	return blob
 }
 
 // MvdkLevelPreview draws the terrain of a March of the Minis / Minis March Again! level file as 48 rows of 32
