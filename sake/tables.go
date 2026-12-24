@@ -10,7 +10,7 @@ import (
 
 const (
 	MaxSakeRecordsPerProfile = 96
-	MaxSakeFieldsPerRecord   = 64
+	MaxSakeFieldsPerRecord   = 128 // Fossil Fighters Champions' team records have 86
 	MaxSakeFieldValueLength  = 4096
 )
 

@@ -1,5 +1,7 @@
 package database
 
+import "wwfc/logging"
+
 func (c *Connection) UpdateTables() {
 	c.createRankingTable()
 	c.createStorageTable()
@@ -7,6 +9,7 @@ func (c *Connection) UpdateTables() {
 	c.createBlastWorksTable()
 	c.createIPBanTable()
 	c.createConsoleFriendCodeColumn()
+	c.raiseSakeFieldLimit()
 
 	_, _ = c.pool.Exec(c.ctx, `
 
@@ -45,4 +48,25 @@ func (c *Connection) UpdateTables() {
 		ADD IF NOT EXISTS upload_time timestamp without time zone;
 	
 	`)
+}
+
+// raiseSakeFieldLimit lets databases made with the 64-field limit on sake_records hold 128 fields
+// (sake.MaxSakeFieldsPerRecord).
+func (c *Connection) raiseSakeFieldLimit() {
+	_, err := c.pool.Exec(c.ctx, `
+	DO $$
+	DECLARE
+		old record;
+	BEGIN
+		FOR old IN SELECT conname FROM pg_constraint WHERE conrelid = 'public.sake_records'::regclass AND contype = 'c'
+			AND pg_get_constraintdef(oid) LIKE '%jsonb_array_length%<= 64%' LOOP
+			EXECUTE 'ALTER TABLE public.sake_records DROP CONSTRAINT ' || quote_ident(old.conname);
+			ALTER TABLE public.sake_records ADD CONSTRAINT sake_records_fields_check
+				CHECK (jsonb_typeof(fields) = 'object' AND jsonb_array_length(jsonb_path_query_array(fields, '$.keyvalue().key')) <= 128);
+		END LOOP;
+	END $$;
+	`)
+	if err != nil {
+		logging.Error("DATABASE", "Failed to raise the sake_records field limit:", err)
+	}
 }
