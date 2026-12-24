@@ -18,6 +18,7 @@ import (
 	"wwfc/logging"
 	"wwfc/moto"
 	"wwfc/nintendovideo"
+	"wwfc/pkmngts"
 	"wwfc/pmdungeon"
 	"wwfc/race"
 	"wwfc/rv"
@@ -77,6 +78,7 @@ func StartServer(reload bool) {
 	boomblox.Start(config)
 	moto.Start(config)
 	pmdungeon.Start(config)
+	pkmngts.Start(config, pmdungeon.SendMail)
 	nintendovideo.Start(config)
 
 	err := CacheProfanityFile()
@@ -144,6 +146,8 @@ func StartServer(reload bool) {
 }
 
 func Shutdown() {
+	pkmngts.Stop()
+
 	ctx, release := context.WithTimeout(context.Background(), 10*time.Second)
 	defer release()
 
@@ -175,6 +179,12 @@ func handleRequest(w http.ResponseWriter, r *http.Request) {
 			common.SetClientHost(ip, "")
 		}
 		pmdungeon.Handler.ServeHTTP(w, r)
+		return
+	}
+
+	// The Pokemon GTS relay, when configured, takes its requests whatever the client is pinned to.
+	if pkmngts.Match(r) {
+		pkmngts.Handler(w, r)
 		return
 	}
 

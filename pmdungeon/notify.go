@@ -213,6 +213,19 @@ func mailBody(head string, fields [][2]string, title, message string, lang int64
 	return body
 }
 
+// SendMail sends a plain text message from this server's notification address, for the other packages that write
+// to players. A Wii address is delivered through rc24.xyz.
+func SendMail(to, subject string, lines []string) error {
+	if smtpUser == "" {
+		return errors.New("e-mail is not set up (PMD_SMTP_SERVER, PMD_SMTP_USER, PMD_SMTP_PASSWORD)")
+	}
+	body := make([][2]string, len(lines))
+	for i, line := range lines {
+		body[i] = [2]string{"", line}
+	}
+	return sendSMTP(emailTransco.Replace(to), subject, body)
+}
+
 // --- notification flows ---
 
 // sendSignupCode reports whether the code went out. A Discord failure is reported as not sent;

@@ -90,6 +90,8 @@ type Config struct {
 	// Pokémon Mystery Dungeon: Adventure Squad's game services (pmdungeon/).
 	PMDungeon PMDungeonConfig `xml:"pmdungeon"`
 
+	PokemonGTS PokemonGTSConfig `xml:"pokemonGTS"`
+
 	// The Nintendo Video SpotPass server (package nintendovideo); off unless a data directory is set.
 	NintendoVideo NintendoVideoConfig `xml:"nintendoVideo"`
 }
@@ -101,6 +103,14 @@ type NintendoVideoConfig struct {
 	BossKeyFile string `xml:"bossKeyFile"`
 	// Base URL the policylist gives the console for the task downloads (default https://video.mariocube.com)
 	PublicURL string `xml:"publicURL"`
+}
+
+// PokemonGTSConfig relays the Generation IV Pokemon GTS to another server and sends trade notices (pkmngts).
+type PokemonGTSConfig struct {
+	// Where the GTS is, such as "http://192.0.2.1". Empty leaves the relay off.
+	Upstream string `xml:"upstream"`
+	// How often to look for trades; 15 when left out.
+	PollMinutes int `xml:"pollMinutes"`
 }
 
 type PMDungeonConfig struct {
