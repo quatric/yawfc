@@ -43,7 +43,7 @@ const (
 
 var (
 	hostPattern    = regexp.MustCompile(`(?i)^gamestats2?\.gs\.nintendowifi\.net(:\d+)?$`)
-	addressPattern = regexp.MustCompile(`^w\d{16}@wii\.com$`)
+	addressPattern = regexp.MustCompile(`^w\d{16}@rc24\.xyz$`)
 )
 
 // Mailer sends a plain text message.
@@ -169,6 +169,10 @@ func (s *relay) setProfile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	address := string(bytes.TrimRight(body[offAddress:offAddress+addressLen], "\x00"))
+	// The game builds w<Wii number>@wii.com; Wii mail is delivered through rc24.xyz.
+	if name, ok := strings.CutSuffix(address, "@wii.com"); ok {
+		address = name + "@rc24.xyz"
+	}
 	client := int(int16(binary.LittleEndian.Uint16(body[offClient:])))
 	password := int(int16(binary.LittleEndian.Uint16(body[offPassword:])))
 

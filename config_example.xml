@@ -253,10 +253,10 @@
     </pmdungeon>
 
     <!-- Pokemon Platinum, HeartGold and SoulSilver GTS (pkmngts/README.md): relayed to <upstream>, with a Wii message
-         when a deposited Pokemon is traded. Empty leaves it off. The mail account is the Mystery Dungeon one
+         when a deposited Pokemon is traded. The GTS itself is pkmnclassic.net's; an empty <upstream> leaves this off. The mail account is the Mystery Dungeon one
          (PMD_SMTP_SERVER, PMD_SMTP_USER, PMD_SMTP_PASSWORD). -->
     <pokemonGTS>
-        <upstream></upstream>
+        <upstream>http://pkmnclassic.net</upstream>
         <pollMinutes>15</pollMinutes>
     </pokemonGTS>
 

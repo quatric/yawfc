@@ -1,12 +1,12 @@
 # Pokemon GTS relay
 
-Set `<pokemonGTS><upstream>` to the server that runs the Generation IV GTS, and point
+Set `<pokemonGTS><upstream>` to the server that runs the Generation IV GTS (`http://pkmnclassic.net`), and point
 `gamestats2.gs.nintendowifi.net` here. Requests under `/pokemondpds/` are then passed on to it.
 
 Added on the way, for Platinum, HeartGold and SoulSilver:
 
 * **Wii message registration.** `setProfile.asp` with password `0xFFFF` mails a four-digit code to
-  `w<Wii number>@wii.com`; the next one carries the digits typed in. The upstream is never sent the Wii number.
+  `w<Wii number>@rc24.xyz` (the game says `@wii.com`); the next one carries the digits typed in. The upstream is never sent the Wii number.
 * **Trade messages.** Every `<pollMinutes>`, `result.asp` is asked about each confirmed player with a deposit.
   A 292-byte answer means a trade, and one message is sent.
 

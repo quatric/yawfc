@@ -167,7 +167,11 @@ func (g *rig) call(path string, body []byte) []byte {
 	return get(q)
 }
 
-const wii = "w1234567890123456@wii.com"
+// The address the game sends, and the one mail goes to.
+const (
+	wii       = "w1234567890123456@wii.com"
+	delivered = "w1234567890123456@rc24.xyz"
+)
 
 func profile(address string, notify byte, client, password int) []byte {
 	b := make([]byte, profileLen)
@@ -203,7 +207,7 @@ func TestRegistrationThenTradeNotice(t *testing.T) {
 		t.Fatalf("first step: %d", got)
 	}
 	code := g.mailedCode()
-	if g.mails[0].to != wii {
+	if g.mails[0].to != delivered {
 		t.Errorf("code sent to %s", g.mails[0].to)
 	}
 	if got := g.auth(wii, 123, code+1); got != authWrongCode {
@@ -232,7 +236,7 @@ func TestRegistrationThenTradeNotice(t *testing.T) {
 	g.relay.poll(context.Background(), 0)
 	g.auth(wii, 123, 4321) // watched again, but it is the same Pokemon
 	g.relay.poll(context.Background(), 0)
-	if len(g.mails) != 2 || g.mails[1].to != wii {
+	if len(g.mails) != 2 || g.mails[1].to != delivered {
 		t.Fatalf("want one trade notice, have %d messages", len(g.mails))
 	}
 }
