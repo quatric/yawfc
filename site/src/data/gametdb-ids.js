@@ -10,6 +10,7 @@ export const oursTdb = {
   'Wii|Call of Duty: Modern Warfare 3': { USA: 'Wii/SM8E52', Europe: 'Wii/SM8D52' },
   'Wii|Call of Duty: Modern Warfare: Reflex Edition': { USA: 'Wii/RJAE52', Europe: 'Wii/RJAD52' },
   'Wii|Call of Duty: World at War': { USA: 'Wii/RVYE52', Europe: 'Wii/RVYD52', Korea: 'Wii/RVYK52' },
+  'DS|Fossil Fighters Champions': { USA: 'DS/VDEE', Japan: 'DS/VDEJ' },
   'Wii|Fishing Resort': { USA: 'Wii/SFVEXJ', Japan: 'Wii/S22JAF', Korea: 'Wii/S22K01' },
   'DSiWare|Flipnote Studio': { USA: 'DS/KGUE', Europe: 'DS/KGUV', Japan: 'DS/KGUJ' },
   'Wii|GoldenEye 007': { USA: 'Wii/SJBE52', Europe: 'Wii/SJBP52', Japan: 'Wii/SJBJ01' },

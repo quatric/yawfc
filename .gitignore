@@ -35,3 +35,6 @@ __pycache__/
 wpf-keys/
 jwtb-fonts/
 jwtb-sounds/
+
+# go build output
+/wwfc

@@ -189,8 +189,8 @@ func handleAuthProfanityEndpoint(w http.ResponseWriter, r *http.Request) {
 		"prwords":  prwords,
 	}
 
-	// Only known value of this field that works this way
-	if wordsRegion == "A" {
+	// "A" asks for every region. A DS game can send its own region instead (e.g. "E") and then reads prwords<region>.
+	if wordsRegion != "" {
 		// TODO - The real server seems to handle the input words differently per region? These values are supposed to differ from prwords
 		reply["prwordsA"] = prwords
 		reply["prwordsC"] = prwords

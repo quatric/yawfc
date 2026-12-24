@@ -19,6 +19,7 @@ export const servers = {
   mh3sp: 'MH3SP',
   ge007: 'GoldenEye Wii',
   wiimmfi: 'Wiimmfi',
+  fossil: 'Fossil Fighters',
   moh2: 'MoH Heroes 2 server',
 };
 
@@ -35,6 +36,7 @@ export const serverLinks = {
   codn: 'https://codn.live/',
   codw: 'https://codw.online/',
   ge007: 'https://discord.gg/uhPxkkAjSC',
+  fossil: 'https://discord.gg/Qrtjxj4',
 };
 
 export const games = [
@@ -44,6 +46,7 @@ export const games = [
   { name: 'Blast Works: Build, Trade, Destroy', platform: 'Wii', server: 'yawfc', status: 'unconfirmed', note: 'Edit-data depot', regions: ['Europe', 'USA'], ids: ['RBR'] },
   { name: 'Boom Blox Bash Party', platform: 'Wii', server: 'yawfc', status: 'unconfirmed', note: 'Level sharing', regions: ['Europe', 'USA'], ids: ['RYB'] },
   { name: 'Fishing Resort', platform: 'Wii', server: 'yawfc', status: 'unconfirmed', note: 'Bonus fish', regions: ['Japan', 'USA'], ids: ['SFV', 'S22'] },
+  { name: 'Fossil Fighters Champions', platform: 'DS', server: 'fossil', status: 'unconfirmed', note: 'Game is region locked', regions: ['Japan', 'USA'], ids: ['VDE'] },
   { name: 'Guinness World Records: The Video Game', platform: 'DS', server: 'yawfc', status: 'working', note: 'Online record boards', regions: ['Europe', 'USA'], ids: ['CGN'] },
   { name: 'Guinness World Records: The Video Game', platform: 'Wii', server: 'yawfc', status: 'working', note: 'Online record boards', regions: ['Europe', 'USA'], ids: ['RG5'] },
   { name: 'Jam with the Band', platform: 'DS', server: 'yawfc', status: 'working', note: 'Needs a cheat code: European 0215B6C8 E1A00000, Japanese Rev 0 0214ABAC E1A00000, Japanese Rev 1 0214AC2C E1A00000', regions: ['Europe', 'Japan', 'USA'], ids: ['UXB', 'AXB'] },

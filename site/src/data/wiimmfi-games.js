@@ -114,7 +114,6 @@ export const wiimmfiGames = [
   { name: 'Fire Emblem: Shin Monshou no Nazo: Hikari to Kage no Eiyuu', platform: 'DS', server: 'wiimmfi', status: 'unconfirmed', regions: ['Japan'], tdb: { Japan: 'DS/VI2J' } },
   { name: 'Fishing Master: World Tour', platform: 'Wii', server: 'wiimmfi', status: 'unconfirmed', regions: ['Japan', 'USA'], tdb: { USA: 'Wii/RTLE18', Japan: 'Wii/RTLJ18' } },
   { name: 'Fortune Street', platform: 'Wii', server: 'wiimmfi', status: 'working', link: 'https://forum.wii-homebrew.com/index.php?page=Thread&postID=599918', regions: ['Europe', 'Japan', 'USA'], tdb: { USA: 'Wii/ST7E01', Europe: 'Wii/ST7P01', Japan: 'Wii/ST7JGD' } },
-  { name: 'Fossil Fighters Champions', platform: 'DS', server: 'wiimmfi', status: 'partial', note: 'Team Plaza and Bonus Data do not work. Game is region locked.', regions: ['Japan', 'USA'], tdb: { USA: 'DS/VDEE', Japan: 'DS/VDEJ' } },
   { name: 'Fullmetal Alchemist: Trading Card Game', platform: 'DS', server: 'wiimmfi', status: 'unconfirmed', regions: ['USA'], tdb: { USA: 'DS/AL9E' } },
   { name: 'Fushigi no Dungeon: Fuurai no Shiren 5: Fortune Tower to Unmei no Dice', platform: 'DS', server: 'wiimmfi', status: 'unconfirmed', regions: ['Japan'], tdb: { Japan: 'DS/B5FJ' } },
   { name: 'Fushigi no Dungeon: Fuurai no Shiren DS 2: Sabaku no Majou', platform: 'DS', server: 'wiimmfi', status: 'unconfirmed', regions: ['Japan'], tdb: { Japan: 'DS/YWFJ' } },
