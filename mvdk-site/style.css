@@ -136,5 +136,7 @@ dialog.confirm .btn { background: oklch(48% 0.2 27); }
 strong, b { font-weight: 900; }
 
 /* ---- play page ---- */
-.player { height: min(85vh, 760px); margin-top: 16px; background: #000; }
+.player { position: relative; height: min(85vh, 760px); margin-top: 16px; background: #000; }
+.player .cover { position: absolute; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; background: #000; color: #fff; }
+.player .cover[hidden] { display: none; }
 .player #game { width: 100%; height: 100%; }
