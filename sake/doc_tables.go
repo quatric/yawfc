@@ -77,22 +77,6 @@ var docTables = map[string]SakeTable{
 			"stat": database.SakeFieldTypeInt,
 		},
 	},
-	"dental2ds/tbl_main": {
-		Fields: map[string]SakeFieldDefinition{
-			"player_name": {Type: database.SakeFieldTypeUnicodeString},
-		},
-		MissingFieldTypes: map[string]database.SakeFieldType{
-			"player_name": database.SakeFieldTypeUnicodeString,
-		},
-	},
-	"dental2ds/tbl_main_na": {
-		Fields: map[string]SakeFieldDefinition{
-			"player_name": {Type: database.SakeFieldTypeUnicodeString},
-		},
-		MissingFieldTypes: map[string]database.SakeFieldType{
-			"player_name": database.SakeFieldTypeUnicodeString,
-		},
-	},
 	"girlsds/EUNewMannequin": {
 		// Created empty; the game lists them with GetMyRecords("recordid", "num_ratings"), and a record
 		// missing a requested field is dropped, which left the game with no mannequins.
