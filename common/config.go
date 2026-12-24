@@ -109,6 +109,9 @@ type NintendoVideoConfig struct {
 type PokemonGTSConfig struct {
 	// Where the GTS is, such as "http://192.0.2.1". Empty leaves the relay off.
 	Upstream string `xml:"upstream"`
+	// A DNS server to look the upstream's name up with, for a GTS that is reached by one revival's DNS. Empty
+	// uses this machine's own.
+	DNS string `xml:"dns"`
 	// How often to look for trades; 15 when left out.
 	PollMinutes int `xml:"pollMinutes"`
 }

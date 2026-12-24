@@ -41,6 +41,9 @@ func Start(config common.Config, mail Mailer) {
 	}
 
 	r := newRelay(upstream, store, mail)
+	if cfg.DNS != "" {
+		r.useDNS(cfg.DNS)
+	}
 	ctx, stop := context.WithCancel(context.Background())
 	lock.Lock()
 	active, cancel = r, stop

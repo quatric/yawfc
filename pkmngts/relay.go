@@ -91,6 +91,25 @@ func (s *relay) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.proxy.ServeHTTP(w, r)
 }
 
+// useDNS looks the upstream up with the given DNS server, so that a name this server answers for (such as
+// gamestats2.gs.nintendowifi.net) leads to the other revival and not back here.
+func (s *relay) useDNS(server string) {
+	if _, _, err := net.SplitHostPort(server); err != nil {
+		server = net.JoinHostPort(server, "53")
+	}
+	dialer := &net.Dialer{Timeout: 5 * time.Second, Resolver: &net.Resolver{
+		PreferGo: true,
+		Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
+			return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, network, server)
+		},
+	}}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.Proxy = nil
+	transport.DialContext = dialer.DialContext
+	s.client.Transport = transport
+	s.proxy.Transport = transport
+}
+
 // update changes one player's record. change returns false to leave it alone.
 func (s *relay) update(pid uint32, change func(r *Record, found bool) bool) {
 	s.mu.Lock()

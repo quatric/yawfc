@@ -1,6 +1,6 @@
 # Pokemon GTS relay
 
-Set `<pokemonGTS><upstream>` to the server that runs the Generation IV GTS (`http://pkmnclassic.net`), and point
+Set `<pokemonGTS><upstream>` to the server that runs the Generation IV GTS (for pkmnclassic.net: `http://gamestats2.gs.nintendowifi.net` with `<dns>178.62.43.212</dns>`), and point
 `gamestats2.gs.nintendowifi.net` here. Requests under `/pokemondpds/` are then passed on to it.
 
 Added on the way, for Platinum, HeartGold and SoulSilver:
