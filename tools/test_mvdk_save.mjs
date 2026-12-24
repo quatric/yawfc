@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const { buildSave } = new Function(readFileSync(new URL("../mvdk-site/save.js", import.meta.url), "utf8") + "\nreturn { buildSave };")();
+const { buildSave, buildMlmSave } = new Function(readFileSync(new URL("../mvdk-site/save.js", import.meta.url), "utf8") + "\nreturn { buildSave, buildMlmSave };")();
 
 const level = new Uint8Array(60 + 4 * 2);
 level.set([1, 2, 3, 4]);
@@ -28,4 +28,13 @@ expected.fill(0, 0, 32).set(new TextEncoder().encode("MUNCHKIN_SAVE_DATA"));
 for (const o of formatted) expected.fill(0, o, o + 4);
 for (const slot of [0x14000, 0x14000 + 25 * 0x700]) expected.set(save.subarray(slot, slot + 0x700), slot);
 assert.ok(Buffer.from(save.subarray(0, 262144)).equals(Buffer.from(expected)), "save differs from a formatted one");
+// Mini-Land Mayhem!: the player record and slot the game accepted.
+const mlm = buildMlmSave(new Uint8Array(2000).fill(1));
+assert.equal(mlm.length, 524288 + 122);
+assert.equal(new TextDecoder().decode(mlm.subarray(0, 9)), "PROTOTYPE");
+assert.deepEqual([...mlm.subarray(0x2200, 0x2204)], [0xd9, 0x32, 0x01, 0x00]);
+assert.equal(new DataView(mlm.buffer).getUint32(0x4d00, true), (2001 + 0x101 * 998) >>> 0);
+assert.deepEqual([...mlm.subarray(0x4d08, 0x4d0a)], [1, 1]);
+assert.deepEqual([...mlm.subarray(0x5500, 0x5506)], [0, 0, 0, 0, 255, 255]);
+assert.throws(() => buildMlmSave(new Uint8Array(1999)));
 console.log("save.js ok");

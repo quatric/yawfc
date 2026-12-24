@@ -12,6 +12,7 @@ const (
 	mlmPreviewCols = 32
 	mlmPreviewRows = 24
 	mlmTilesOffset = 0x1d0 // 464
+	mlmLevelSize   = 2000
 )
 
 // MlmLevelPreview draws the terrain of a Mini-Land Mayhem level (its 2000-byte map_data, base64) as
@@ -55,6 +56,15 @@ const (
 	mvdkDir        = "mvdk-files"
 	mvdkTilesStart = 0x38
 )
+
+// mlmLevelData decodes a Mini-Land Mayhem level's map_data, or returns nil if it is not a whole level.
+func mlmLevelData(mapDataB64 string) []byte {
+	blob, err := base64.StdEncoding.DecodeString(mapDataB64)
+	if err != nil || len(blob) != mlmLevelSize {
+		return nil
+	}
+	return blob
+}
 
 // MvdkFileLevelPreview draws a March of the Minis or Minis March Again! level from its file in mvdk-files (fileID is
 // the record's mapid). It returns "" if there is no such file or it holds no tiles.

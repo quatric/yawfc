@@ -58,8 +58,8 @@ document.querySelectorAll("[data-levels]").forEach((levels) => {
       l.official ? el("p", {}, el("span", { class: "badge-official" }, "Nintendo course")) : el("p", {}, l.author ? "by " + l.author : "Author unknown"),
       el("p", { class: "stars" }, l.ratings ? `${l.average.toFixed(1)} from ${l.ratings} rating${l.ratings === 1 ? "" : "s"}` : "No ratings yet"),
       el("p", {}, day.format(new Date(l.created)))));
-    if (game === "march-of-the-minis")
-      card.append(el("div", { class: "card-action" }, el("a", { href: `/play/?id=${l.id}`, "aria-label": `Play ${l.name || "this level"}` }, "Play")));
+    if (game === "march-of-the-minis" || game === "mini-land-mayhem")
+      card.append(el("div", { class: "card-action" }, el("a", { href: `/play/?game=${game}&id=${l.id}`, "aria-label": `Play ${l.name || "this level"}` }, "Play")));
     return el("div", { class: "col s6 m4 l3 lv" }, card);
   };
 
