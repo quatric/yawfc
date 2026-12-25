@@ -79,6 +79,7 @@ func StartServer(reload bool) {
 	moto.Start(config)
 	pmdungeon.Start(config)
 	pkmngts.Start(config, pmdungeon.SendMail)
+	common.SetGameSync(config.GameSyncUpstream)
 	nintendovideo.Start(config)
 
 	err := CacheProfanityFile()

@@ -92,6 +92,9 @@ type Config struct {
 
 	PokemonGTS PokemonGTSConfig `xml:"pokemonGTS"`
 
+	// The Global Link that Pokemon Black/White Game Sync is relayed to (common/gamesync.go); empty leaves it off.
+	GameSyncUpstream string `xml:"gameSyncUpstream"`
+
 	// The Nintendo Video SpotPass server (package nintendovideo); off unless a data directory is set.
 	NintendoVideo NintendoVideoConfig `xml:"nintendoVideo"`
 }

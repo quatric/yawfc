@@ -152,6 +152,14 @@ func (l *tlsListener) acceptLoop() {
 			// so use the last one the client asked for over HTTP (ca.nas.wiimmfi.de, then main.nas.wiimmfi.de on the same
 			// server). A DS handed to Wiimmfi is terminated here instead, see TLSPassthroughHost.
 			clientIP := common.HostOf(pc.RemoteAddr().String())
+			// Game Sync goes where this console's service token request went, see common/gamesync.go.
+			if up := common.GameSyncTarget(clientIP); up != "" {
+				module := "NAS-TLS:" + pc.RemoteAddr().String()
+				logging.Info(module, "Relaying Game Sync to", aurora.Cyan(up))
+				sent, received, err := common.PipeTCPStats(pc, up)
+				logging.Info(module, "Game Sync relay ended:", sent, "bytes sent,", received, "received, error:", err)
+				return
+			}
 			if common.ClientUpstream(clientIP) == "" {
 				// The pin is gone (the game ran on past its 30 minutes and retried its login without another CA download),
 				// but the DNS server just saw the console look up a Wiimmfi NAS name: its TLS is Wiimmfi's.

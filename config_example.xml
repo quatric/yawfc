@@ -263,6 +263,11 @@
         <pollMinutes>15</pollMinutes>
     </pokemonGTS>
 
+    <!-- Pokemon Black/White Game Sync: a console that asked for a service token through this server has its next
+         TLS connections relayed to the Global Link, so it sees one address for both. The DNS must send
+         *-ds.pokemon-gl.com here. Dream World Reawakened is at 178.62.43.212. Empty leaves it off. -->
+    <gameSyncUpstream></gameSyncUpstream>
+
     <rendezvous>
           <host></host>
           <authPort>21005</authPort>

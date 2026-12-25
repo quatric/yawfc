@@ -64,6 +64,10 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 			upstream = common.FallbackPinFor(string(gamecd), isDSClient(r))
 		}
 		common.SetClientUpstream(ip, upstream)
+		action, _ := common.Base64DwcEncoding.DecodeString(form.Get("action"))
+		if upstream != "" && (route == nil || !route.LocalNAS) && common.ExpectGameSync(ip, string(gamecd), string(action)) {
+			logging.Info(getModuleName(r), "Relaying this console's Game Sync")
+		}
 		if route == nil || !route.DNSDirect {
 			loginPin = upstream
 		}
