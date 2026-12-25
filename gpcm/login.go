@@ -344,7 +344,7 @@ func (g *GameSpySession) login(command common.GameSpyCommand) {
 
 	// The console friend code is part of the NAS token, which the device signature covers. Only a signed Wii login
 	// that passed the challenge can bind it, and only once, so an unauthenticated NAS login cannot claim a code.
-	if deviceAuth && g.UnitCode == UnitCodeWii && g.ConsoleFriendCode != 0 {
+	if deviceAuth && g.UnitCode == UnitCodeWii && common.ValidWiiNumber(g.ConsoleFriendCode) {
 		bound, err := db.BindConsoleFriendCode(g.User.ProfileId, g.User.UserId, g.User.GsbrCode, g.ConsoleFriendCode)
 		if err != nil {
 			logging.Error(g.ModuleName, "Failed to bind console friend code:", err)

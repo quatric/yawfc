@@ -169,8 +169,8 @@ func (g *rig) call(path string, body []byte) []byte {
 
 // The address the game sends, and the one mail goes to.
 const (
-	wii       = "w1234567890123456@wii.com"
-	delivered = "w1234567890123456@rc24.xyz"
+	wii       = "w3297743448498112@wii.com"
+	delivered = "w3297743448498112@rc24.xyz"
 )
 
 func profile(address string, notify byte, client, password int) []byte {

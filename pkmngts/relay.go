@@ -21,6 +21,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"wwfc/common"
 	"wwfc/logging"
 )
 
@@ -254,8 +255,8 @@ func (s *relay) allow(address, client string) bool {
 }
 
 func (s *relay) register(pid uint32, clientIP, address string, client int) uint32 {
-	// Only a Wii number: anything else would let a forged request mail a stranger.
-	if !addressPattern.MatchString(address) || !s.allow(address, clientIP) {
+	// Only a real Wii number (checksum included): anything else would let a forged request mail a stranger.
+	if !addressPattern.MatchString(address) || common.BadWiiAddress(address) || !s.allow(address, clientIP) {
 		return authSendFailed
 	}
 	n, err := rand.Int(rand.Reader, big.NewInt(9000))

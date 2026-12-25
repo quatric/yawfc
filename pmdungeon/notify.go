@@ -20,6 +20,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"wwfc/common"
 )
 
 var (
@@ -231,6 +232,9 @@ func SendMail(to, subject string, lines []string) error {
 // sendSignupCode reports whether the code went out. A Discord failure is reported as not sent;
 // an e-mail failure aborts the request, as in the original.
 func sendSignupCode(email, code string) bool {
+	if common.BadWiiAddress(email) {
+		return false
+	}
 	ty, id := intoParts(email)
 	switch {
 	case ty == profileDiscord && discordToken != "":

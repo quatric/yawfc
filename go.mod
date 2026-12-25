@@ -3,6 +3,7 @@ module wwfc
 go 1.26.0
 
 require (
+	github.com/RiiConnect24/wiino v0.0.0-20210419165641-a2614cecbcca
 	github.com/getsentry/sentry-go v0.50.0
 	github.com/jackc/pgx/v4 v4.18.3
 	github.com/logrusorgru/aurora/v3 v3.0.0
