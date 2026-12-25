@@ -152,6 +152,6 @@ func HandlePacket(index uint64, data []byte, address string) {
 		logging.Info(moduleName, "Command:", aurora.Yellow("PLAYER_SEARCH_REQUEST"))
 
 	default:
-		logging.Error(moduleName, "Unknown command:", aurora.Cyan(packet[2]))
+		logging.Warn(moduleName, "Unknown command:", aurora.Cyan(packet[2]))
 	}
 }
