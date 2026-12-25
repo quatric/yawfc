@@ -157,7 +157,7 @@ func TestHTTPSRouteForwardsLoginOverTLS(t *testing.T) {
 		sawHost = r.Host
 		b, _ := io.ReadAll(r.Body)
 		sawBody = string(b)
-		_, _ = io.WriteString(w, "sudomemo says hi")
+		_, _ = io.WriteString(w, "reximemo says hi")
 	}))
 	noLocalNAS(t)
 	r, body := nasLogin("203.0.113.60", "KGUE")
@@ -166,7 +166,7 @@ func TestHTTPSRouteForwardsLoginOverTLS(t *testing.T) {
 	if !forwardRoutedGame(rec, r) {
 		t.Fatal("login not forwarded")
 	}
-	if rec.Code != 200 || rec.Body.String() != "sudomemo says hi" {
+	if rec.Code != 200 || rec.Body.String() != "reximemo says hi" {
 		t.Errorf("reply = %d %q", rec.Code, rec.Body.String())
 	}
 	if !sawTLS {

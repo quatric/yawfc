@@ -163,8 +163,8 @@
           <!-- <route gamecd="UOR" upstream="3.22.166.69" /> -->
           <!-- localnas="true": this server answers the NAS login, only the client's other traffic goes upstream -->
           <!-- https="true": the NAS login is forwarded over TLS (TLS 1.0, certificate unchecked), for a revival whose NAS only answers HTTPS -->
-          <!-- dnsdirect="true": the console is also listed in <dnsHintsFile> so the DNS sends its next NAS lookup straight to the upstream (Sudomemo needs to see the console itself) -->
-          <!-- <route gamecd="KGU" upstream="104.248.0.110" https="true" dnsdirect="true" /> -->
+          <!-- dnsdirect="true": the console is also listed in <dnsHintsFile> so the DNS sends its next NAS lookup straight to the upstream (RexiMemo needs to see the console itself) -->
+          <!-- <route gamecd="KGU" upstream="141.147.76.115" https="true" dnsdirect="true" /> -->
           <!-- dns="...": that revival's own DNS server says where each host lives (NAS, GameSpy, Demonware) -->
           <!-- Call of Duty: World at War and Modern Warfare: Reflex -->
           <route gamecd="RVY" dns="67.222.156.250" />
@@ -232,7 +232,7 @@
           <game>WTK</game> <!-- TV Show King 2 -->
           <game>RBR</game> <!-- Blast Works -->
           <game>WA4</game> <!-- WarioWare: D.I.Y. Showcase (DLS) -->
-          <game>KGU</game> <!-- Flipnote Studio (Sudomemo) -->
+          <game>KGU</game> <!-- Flipnote Studio (RexiMemo) -->
      </localGames>
 
      <!-- Wii games (GameSpy game names) that may log in over plain DNS without a WWFC signature, e.g. discs patched

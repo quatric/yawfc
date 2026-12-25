@@ -86,7 +86,7 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 		}
 	} else {
 		upstream = common.ClientUpstream(ip)
-		// A fixed-IP upstream is one game's server (Sudomemo), not a full revival: it answers the console's connection
+		// A fixed-IP upstream is one game's server (RexiMemo), not a full revival: it answers the console's connection
 		// test with a redirect, failing the system's own test (3DS/DSi error 003-3101). Serve that here.
 		if !strings.HasPrefix(upstream, "dns=") && isConnTestHost(r.Host) {
 			return false

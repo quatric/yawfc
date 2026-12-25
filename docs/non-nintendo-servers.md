@@ -498,7 +498,7 @@ resolves is not proof the server works (`wf001.wifi.square-enix.com` still resol
 | Server | Games | Revival found |
 |---|---|---|
 | `*.pokemon-gl.com` | Pokemon Black/White, Black 2/White 2 (24 builds) | Wiimmfi and AltWFC DNS both point it at their own servers (Dream World restoration is also a Project Pokemon effort) |
-| `*.hatena.ne.jp`, `flipnote.hatena.com` | Flipnote Studio, Ugoku Memochou | Sudomemo (and Wiimmfi DNS) |
+| `*.hatena.ne.jp`, `flipnote.hatena.com` | Flipnote Studio, Ugoku Memochou | RexiMemo (`141.147.76.115`) |
 | Demonware, Call of Duty | Call of Duty: World at War, Modern Warfare Reflex Edition | Other people's revival; needs its DNS (`67.222.156.250`, already a `gameRoutes` entry) |
 | Demonware, Call of Duty | Call of Duty: Black Ops, Modern Warfare 3 | Other people's revivals (codn.live, codw.online) that need no DNS, so no route is needed |
 | `bbxserver.ea.com` (`bbxserver.foci.com` is the test host) | Boom Blox Bash Party | yawfc (`boomblox/`, a Go port of geigerowl's `bbxserver`); no host is hijacked by any DNS above |

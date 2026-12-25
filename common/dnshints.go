@@ -22,7 +22,7 @@ var (
 )
 
 // NoteDirectDNS records that the client at ip just logged in to a game whose server needs to see the console itself
-// (Sudomemo ties its login to the console's address, so a proxy can't stand in for it). The IP goes into the file named
+// (RexiMemo ties its login to the console's address, so a proxy can't stand in for it). The IP goes into the file named
 // by <dnsHintsFile>, one "ip expiry-unix-seconds" line each, which the DNS server reads to answer that console's NAS
 // lookup with the game's own server for the next DirectDNSTTL, so the console's retry goes there directly.
 func NoteDirectDNS(ip string) {

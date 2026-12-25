@@ -9,7 +9,7 @@ export const servers = {
   altwfc: 'AltWFC',
   wiilink: 'WiiLink WFC',
   diyfi: 'DIY-Fi',
-  sudomemo: 'Sudomemo',
+  reximemo: 'RexiMemo',
   reeos: 'SkyTemple',
   pokewii: 'PokéWii',
   codwii: 'WaW Online',
@@ -27,7 +27,7 @@ export const serverLinks = {
   codwii: 'https://github.com/primetime43/waw-crossplay-guide',
   gocentral: 'https://rbenhanced.rocks/',
   diyfi: 'https://diy-fi.net/',
-  sudomemo: 'https://sudomemo.net/',
+  reximemo: 'https://reximemo.net/',
   altwfc: 'https://github.com/barronwaffles/dwc_network_server_emulator',
   wiilink: 'https://wfc.wiilink24.com/',
   pokewii: 'https://rescue.pokewii.net/',
@@ -85,7 +85,7 @@ export const games = [
   { name: 'Medal of Honor Heroes 2', platform: 'Wii', server: 'moh2', status: 'unconfirmed', regions: ['Europe', 'Japan', 'USA'], ids: ['RM2'] },
   { name: 'Mario Kart Wii', platform: 'Wii', server: 'wiimmfi', status: 'working', note: "Needs Wiimmfi's patch; YAWFC adds the Special Ghosts", link: 'https://competitions.wiimmfi.de/', regions: ['Europe', 'Japan', 'Korea', 'USA'], ids: ['RMC'] },
   { name: 'Rock Band 3', platform: 'Wii', server: 'gocentral', status: 'unconfirmed', regions: ['Europe', 'USA'], ids: ['SZB'] },
-  { name: 'Flipnote Studio', platform: 'DSiWare', server: 'sudomemo', status: 'working', regions: ['Europe', 'USA'], ids: ['KGU'] },
+  { name: 'Flipnote Studio', platform: 'DSiWare', server: 'reximemo', status: 'working', regions: ['Europe', 'USA'], ids: ['KGU'] },
 ].sort((a, b) => a.name.localeCompare(b.name));
 
 // green, orange, yellow and red
