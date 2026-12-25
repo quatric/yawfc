@@ -18,7 +18,7 @@ Output (compact JSON)
   runs     [first code, set id, ...]      sorted by code; a code belongs to the last run starting at or below it
   known    {code: [{t, g?, s?}, ...]}     exact descriptions: text, group, symbol
   prefixes [[digits, group, text, symbol], ...]  five-digit codes starting with `digits`
-  notes    {code or prefix: text}         extra advice for a code or for every code starting with it
+  notes    {code or prefix: text}         extra advice for a code or for every code starting with it (five digits or fewer)
 """
 
 import argparse
@@ -62,6 +62,17 @@ EXTRA_KNOWN = [
     (708, "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
     (709, "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
     (710, "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
+    # WiiLink's own advice for six-digit codes (the WiiLink-Bot error command's notes); notes only reach five-digit codes
+    (107245, "WiiLink note", "Make sure you've installed the latest patched WAD for the relevant channel."),
+    (107304, "WiiLink note", "Try again. If it still doesn't work, it might be a problem with your internet connection."),
+    (107305, "WiiLink note", "Try again. If it still doesn't work, it might be a problem with your internet connection."),
+    (117410, "WiiLink note", "If you are receiving this in the News Channel, follow https://wiilink.ca/guide/update to update it."),
+    (231000, "WiiLink note", "Restart the Channel or your Wii then try again."),
+    (231401, "WiiLink note", "You are not using the patched WAD for the Everybody Votes Channel. Please follow https://wiilink.ca/guide/install."),
+    (231409, "WiiLink note", "You are not using the patched WAD for the Everybody Votes Channel. Please follow https://wiilink.ca/guide/install."),
+    (239001, "WiiLink note", "This is a server-side issue that does not affect functionality, just press OK."),
+    (258302, "WiiLink note", "Follow https://wiilink.ca/guide/update to update the Check Mii Out Channel."),
+    (260400, "WiiLink note", "If you are receiving this in the Nintendo Channel, follow https://wiilink.ca/guide/update to update it."),
 ]
 
 EXTRA_PREFIXES = [
@@ -81,6 +92,14 @@ EXTRA_PREFIXES = [
 
 EXTRA_NOTES = {
     "501": "On a DSi, 050100 to 050199 means the DSi could not reach the Internet.",
+    # WiiLink's advice for five-digit codes (the WiiLink-Bot error command's notes)
+    "33020": "If you are receiving this in the Check Mii Out Channel, follow https://wiilink.ca/guide/update to update it.",
+    "51330": "Try changing your router's settings to use 802.11 b/g/n. If that doesn't work, try the suggestions found on Nintendo's site. https://bit.ly/2OoC0c2",
+    "51331": "Try changing your router's settings to use 802.11 b/g/n. If that doesn't work, try the suggestions found on Nintendo's site. https://bit.ly/2OoC0c2",
+    "51332": "Try changing your router's settings to use 802.11 b/g/n. If that doesn't work, try the suggestions found on Nintendo's site. https://bit.ly/2OoC0c2",
+    "52030": "Try changing your router's settings to use 802.11 b/g/n. If that doesn't work, try the suggestions found on Nintendo's site. https://bit.ly/2OoC0c2",
+    "52031": "Try changing your router's settings to use 802.11 b/g/n. If that doesn't work, try the suggestions found on Nintendo's site. https://bit.ly/2OoC0c2",
+    "52032": "Try changing your router's settings to use 802.11 b/g/n. If that doesn't work, try the suggestions found on Nintendo's site. https://bit.ly/2OoC0c2",
 }
 
 EXTRACT_JS = r"""
