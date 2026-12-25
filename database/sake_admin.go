@@ -78,6 +78,29 @@ func (c *Connection) ListSakeLevels(gameId int, sort string, limit, offset int) 
 	return levels, rows.Err()
 }
 
+// SakeLevelData returns one public level as the game stores it, or nil if there is no such level: March of the Minis
+// keeps a file in mvdk-files, Mini-Land Mayhem a field. Minis March Again is not played in the browser (DSi only).
+func (c *Connection) SakeLevelData(gameId int, levelId int32) ([]byte, error) {
+	if gameId != motmGameID && gameId != mlmGameID {
+		return nil, nil
+	}
+	var value string
+	err := c.pool.QueryRow(c.ctx, `
+		SELECT COALESCE(fields->'map_data'->>'value', fields->'mapid'->>'value', '') FROM sake_records
+		WHERE game_id = $1 AND table_id = 'tblMapInfo' AND record_id = $2
+		  AND COALESCE(fields->'private'->>'value', '0') NOT IN ('1', 'true')`, gameId, levelId).Scan(&value)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if gameId == mlmGameID {
+		return mlmLevelData(value), nil
+	}
+	return readMvdkFile(value), nil
+}
+
 // SakeReport is every report filed against one level, for the admin panel.
 type SakeReport struct {
 	GameID    int       `json:"game_id"`

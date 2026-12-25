@@ -65,6 +65,38 @@ func HandleLevels(w http.ResponseWriter, r *http.Request) {
 	replyOK(w, map[string]any{"game": query.Get("game"), "levels": levels})
 }
 
+// HandleLevelData returns one public level's file, for playing it in the browser: GET /api/level/data?game=<slug>&id=<id>
+func HandleLevelData(w http.ResponseWriter, r *http.Request) {
+	query, err := parseGet(r, w, RoleNone)
+	if err != nil {
+		return
+	}
+
+	gameID, ok := mvdkGameID(query.Get("game"))
+	if !ok {
+		replyError(w, http.StatusBadRequest, APIErrorInvalidGame)
+		return
+	}
+	id, err := strconv.ParseInt(query.Get("id"), 10, 32)
+	if err != nil || id <= 0 {
+		replyError(w, http.StatusBadRequest, APIErrorInvalidLevel)
+		return
+	}
+
+	data, err := db.SakeLevelData(gameID, int32(id))
+	if err != nil {
+		logging.Error("API", "Reading level:", err)
+		replyError(w, http.StatusInternalServerError, APIErrorQueryFailed)
+		return
+	}
+	if data == nil {
+		replyError(w, http.StatusNotFound, APIErrorLevelNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	_, _ = w.Write(data)
+}
+
 type ReportsRequestSpec struct {
 	AuthInfo
 }
