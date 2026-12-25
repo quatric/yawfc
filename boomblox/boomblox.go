@@ -165,6 +165,11 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 	if path == "usersession/begin" {
 		mac, wiiid := q("mac"), qint("wiiid")
+		// A number without its checksum is not kept; the console is still told apart by its MAC address.
+		if !common.ValidWiiNumber(uint64(wiiid)) {
+			logging.Warn("BOOMBLOX", "Invalid Wii number from", r.RemoteAddr)
+			wiiid = 0
+		}
 		var id int64
 		err := d.QueryRow(`select playerid from boomblox_players where mac = $1 and wiiid = $2`, mac, wiiid).Scan(&id)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -337,7 +342,9 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			if err != nil || len(args) == maxFriends {
 				break
 			}
-			args = append(args, n)
+			if common.ValidWiiNumber(uint64(n)) {
+				args = append(args, n)
+			}
 		}
 		if len(args) == 0 {
 			text("")

@@ -7,8 +7,11 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
+
+	wiino "github.com/RiiConnect24/wiino/golang"
 )
 
 // call sends a request from addr the way the game does (publish is a form POST, the rest are GETs).
@@ -31,6 +34,12 @@ func call(t *testing.T, addr, path string, kv ...string) (int, string) {
 	return rec.Code, rec.Body.String()
 }
 
+// Two real Wii numbers, checksum and all.
+var (
+	friendA = strconv.FormatUint(wiino.NWC24MakeUserID(0x1234567, 1, 1, 1), 10)
+	friendB = strconv.FormatUint(wiino.NWC24MakeUserID(0x7654321, 1, 1, 1), 10)
+)
+
 func TestLevelSharing(t *testing.T) {
 	dsn := os.Getenv("BOOMBLOX_TEST_DSN") // a PostgreSQL database whose boomblox_* tables may be dropped
 	if dsn == "" {
@@ -51,8 +60,8 @@ func TestLevelSharing(t *testing.T) {
 	if code, _ := call(t, a, "level/quickpick", "gamemode", "sp", "ww", "true"); code != 401 {
 		t.Fatalf("no session: %d, want 401", code)
 	}
-	call(t, a, "usersession/begin", "mac", "aabbccddeeff", "wiiid", "111", "language", "en")
-	call(t, b, "usersession/begin", "mac", "001122334455", "wiiid", "222", "language", "en")
+	call(t, a, "usersession/begin", "mac", "aabbccddeeff", "wiiid", friendA, "language", "en")
+	call(t, b, "usersession/begin", "mac", "001122334455", "wiiid", friendB, "language", "en")
 
 	if _, s := call(t, a, "user/claim_alias", "alias", "Alice"); s != "status=ok" {
 		t.Fatalf("claim: %q", s)
@@ -94,7 +103,7 @@ func TestLevelSharing(t *testing.T) {
 	if _, s := call(t, a, "level/freesearchpick", "text", "ow", "page", "0", "pagesize", "10"); s != "1 \n\r\t" {
 		t.Fatalf("search: %q", s)
 	}
-	if _, s := call(t, a, "level/friendpick", "fcodes", "222", "page", "0", "pagesize", "10"); s != "2 \n\r\t" {
+	if _, s := call(t, a, "level/friendpick", "fcodes", friendB, "page", "0", "pagesize", "10"); s != "2 \n\r\t" {
 		t.Fatalf("friend search: %q", s)
 	}
 	if _, s := call(t, a, "level/creatorpick", "referenceid", "1", "page", "0", "pagesize", "10"); s != "1 \n\r\t" {
@@ -108,6 +117,15 @@ func TestLevelSharing(t *testing.T) {
 		if !strings.Contains(s, want) {
 			t.Errorf("download %q lacks %q", s, want)
 		}
+	}
+	// A made-up number is neither kept nor searched for.
+	call(t, "10.0.0.9:40000", "usersession/begin", "mac", "ffffffffffff", "wiiid", "333", "language", "en")
+	var kept int64
+	if err := d.QueryRow(`select wiiid from boomblox_players where mac = 'ffffffffffff'`).Scan(&kept); err != nil || kept != 0 {
+		t.Fatalf("bad number kept: %d %v", kept, err)
+	}
+	if _, s := call(t, a, "level/friendpick", "fcodes", "333 0", "page", "0", "pagesize", "10"); s != "" {
+		t.Fatalf("friendpick of bad numbers: %q", s)
 	}
 	if code, _ := call(t, a, "level/download", "id", "99"); code != 404 {
 		t.Errorf("missing level: %d, want 404", code)
