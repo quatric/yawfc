@@ -47,6 +47,18 @@ func ExpectGameSync(ip, gamecd, action string) bool {
 	if len(gamecd) < 3 || !gameSyncGames[gamecd[:3]] || !strings.EqualFold(action, "svcloc") {
 		return false
 	}
+	return armGameSync(ip)
+}
+
+// GameSyncStarting notes a console's "is the service up?" check, its first packet of a session, and reports whether
+// its TLS connections will be relayed. Black and White ask as syachi2ds. The relay has to start here, before the
+// login: a DS resumes its login's TLS session for Game Sync, and dropped the connection when this server had
+// taken the login itself.
+func GameSyncStarting(ip, gameName string) bool {
+	return gameName == "syachi2ds" && armGameSync(ip)
+}
+
+func armGameSync(ip string) bool {
 	gameSyncMu.Lock()
 	defer gameSyncMu.Unlock()
 	if gameSyncServer == "" || ip == "" {

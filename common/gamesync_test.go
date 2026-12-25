@@ -29,6 +29,12 @@ func TestGameSyncWindow(t *testing.T) {
 	if GameSyncTarget("5.6.7.8") != "" {
 		t.Fatal("another console is relayed")
 	}
+	if GameSyncStarting("9.9.9.9", "mariokartds") || GameSyncTarget("9.9.9.9") != "" {
+		t.Fatal("armed by another game")
+	}
+	if !GameSyncStarting("9.9.9.9", "syachi2ds") || GameSyncTarget("9.9.9.9") == "" {
+		t.Fatal("not armed by Black/White's availability check")
+	}
 	// Each relayed connection keeps it open, up to the limit.
 	for range 9 {
 		now = now.Add(90 * time.Second)

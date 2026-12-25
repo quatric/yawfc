@@ -108,7 +108,9 @@ func StartServer(reload bool) {
 				continue
 			}
 
-			// A client logged in on another revival is answered there, not here.
+			noteGameSync(common.HostOf(addr.String()), buf[:n])
+
+		// A client logged in on another revival is answered there, not here.
 			if tryRelay(conn, *addr.(*net.UDPAddr), buf[:n]) {
 				continue
 			}
