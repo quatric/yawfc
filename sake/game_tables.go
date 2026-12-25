@@ -16,30 +16,43 @@ func intFields(names ...string) map[string]database.SakeFieldType {
 	return m
 }
 
-// Pokémon Black/White and Black 2/White 2 (Wi-Fi Battle Match, overlay "wifibattlematch_net.c"). One record per
-// player in PlayerStats_v1. The game writes MYSTATUS (32-byte binary), LAST_LOGIN_DATETIME (6-byte binary),
-// INITIAL_PROFILE_ID/NOW_PROFILE_ID (int), RECORD_DATA_01..06 and RECORD_SAVE_IDX; the counters and ARENA_ELO_RATING_* values
-// are kept by the original server (GameSpy Competition) and read back as 32-bit values. The game also reads
-// WIFICUP_POKEMON_PARTY, whose type is not confirmed.
+// Pokémon Black/White and Black 2/White 2 (Wi-Fi Battle Match, "wifibattlematch_net.c"). One record per player in
+// PlayerStats_v1. Names and types are the ones White 2 passes to the Sake SDK (overlay 260). It creates the record with
+// MYSTATUS (32 bytes), LAST_LOGIN_DATETIME (6 bytes), INITIAL_PROFILE_ID and NOW_PROFILE_ID only, adds the Wi-Fi
+// competition ratings and counters and WIFICUP_POKEMON_PARTY (1332 bytes) when a competition starts, and writes one
+// RECORD_DATA_0N slot (80 bytes) with RECORD_SAVE_IDX after a battle. The other counters and ARENA_ELO_RATING_* values
+// were kept by the original server (GameSpy Competition); the game shows a rating of 0 with no matches as 1500.
 var pokemonBWStats = SakeTable{
-	Rateable:      RateableNo,
-	OwnerType:     OwnerTypeProfile,
-	LimitPerOwner: 1,
-	Fields: map[string]SakeFieldDefinition{
-		"MYSTATUS":            {Type: database.SakeFieldTypeBinaryData},
-		"LAST_LOGIN_DATETIME": {Type: database.SakeFieldTypeBinaryData},
-		"INITIAL_PROFILE_ID":  {Type: database.SakeFieldTypeInt},
-		"NOW_PROFILE_ID":      {Type: database.SakeFieldTypeInt},
-		"RECORD_SAVE_IDX":     {Type: database.SakeFieldTypeByte},
-		// battle records, 80 bytes, written one slot at a time together with RECORD_SAVE_IDX
-		"RECORD_DATA_01": {Type: database.SakeFieldTypeBinaryData},
-		"RECORD_DATA_02": {Type: database.SakeFieldTypeBinaryData},
-		"RECORD_DATA_03": {Type: database.SakeFieldTypeBinaryData},
-		"RECORD_DATA_04": {Type: database.SakeFieldTypeBinaryData},
-		"RECORD_DATA_05": {Type: database.SakeFieldTypeBinaryData},
-		"RECORD_DATA_06": {Type: database.SakeFieldTypeBinaryData},
-	},
-	MissingFieldTypes: intFields(
+	Rateable:          RateableNo,
+	OwnerType:         OwnerTypeProfile,
+	LimitPerOwner:     1,
+	Fields:            pokemonBWFields(),
+	MissingFieldTypes: pokemonBWMissingFields(),
+}
+
+var pokemonBWRecordSlots = []string{
+	"RECORD_DATA_01", "RECORD_DATA_02", "RECORD_DATA_03", "RECORD_DATA_04", "RECORD_DATA_05", "RECORD_DATA_06",
+}
+
+func pokemonBWFields() map[string]SakeFieldDefinition {
+	binary := SakeFieldDefinition{Type: database.SakeFieldTypeBinaryData}
+	number := SakeFieldDefinition{Type: database.SakeFieldTypeInt}
+	fields := map[string]SakeFieldDefinition{
+		"MYSTATUS": binary, "LAST_LOGIN_DATETIME": binary, "WIFICUP_POKEMON_PARTY": binary,
+		"INITIAL_PROFILE_ID": number, "NOW_PROFILE_ID": number,
+		"ARENA_ELO_RATING_1V1_WIFICUP": number, "CHEATS_WIFICUP_COUNTER": number, "DISCONNECTS_WIFICUP_COUNTER": number,
+		"NUM_WIFICUP_WIN_COUNTER": number, "NUM_WIFICUP_LOSE_COUNTER": number,
+		"RECORD_SAVE_IDX": {Type: database.SakeFieldTypeByte},
+	}
+	for _, name := range pokemonBWRecordSlots {
+		fields[name] = binary
+	}
+	return fields
+}
+
+// A record is dropped from a response if it lacks a requested field, so every field the game reads needs a zero value.
+func pokemonBWMissingFields() map[string]database.SakeFieldType {
+	fields := intFields(
 		"INITIAL_PROFILE_ID", "NOW_PROFILE_ID", "COMPLETE_MATCHES_COUNTER",
 		"CHEATS_COUNTER", "CHEATS_WIFICUP_COUNTER", "DISCONNECTS_COUNTER", "DISCONNECTS_WIFICUP_COUNTER",
 		"NUM_SINGLE_WIN_COUNTER", "NUM_SINGLE_LOSE_COUNTER", "NUM_DOUBLE_WIN_COUNTER", "NUM_DOUBLE_LOSE_COUNTER",
@@ -47,7 +60,11 @@ var pokemonBWStats = SakeTable{
 		"NUM_SHOOTER_WIN_COUNTER", "NUM_SHOOTER_LOSE_COUNTER", "NUM_WIFICUP_WIN_COUNTER", "NUM_WIFICUP_LOSE_COUNTER",
 		"ARENA_ELO_RATING_1V1_SINGLE", "ARENA_ELO_RATING_1V1_DOUBLE", "ARENA_ELO_RATING_1V1_TRIPLE",
 		"ARENA_ELO_RATING_1V1_ROTATE", "ARENA_ELO_RATING_1V1_SHOOTER", "ARENA_ELO_RATING_1V1_WIFICUP",
-	),
+	)
+	for name, def := range pokemonBWFields() {
+		fields[name] = def.Type
+	}
+	return fields
 }
 
 // Super Smash Bros. Brawl (SBS): after a file upload the game creates a record holding the Sake file id in one int
