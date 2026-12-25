@@ -3,6 +3,7 @@ package gpcm
 import (
 	"encoding/gob"
 	"os"
+	"slices"
 	"strings"
 	"wwfc/common"
 	"wwfc/database"
@@ -160,12 +161,19 @@ func CloseConnection(index uint64) {
 	}
 }
 
-// refusedProfile reports whether a DS game that was logged in most likely turned down the profile ID it was given. The
-// next thing a DS game does after a login it accepts is send its status (a save with a profile) or look up the profile
-// (a new save); when the ID differs from the one in its save, it stops there and disconnects. A connection lost at that
-// moment looks the same.
+// refusedProfile reports whether a game that was logged in most likely turned down the profile ID it was given: a DS
+// game, or a Mario Kart Wii without the WWFC payload (which would have sent its ID). The next thing such a game does
+// after a login it accepts is send its status (a save with a profile) or look up the profile (a new save); when the ID
+// differs from the one in its save, it stops there and disconnects, after at most an updatepro. A connection lost at
+// that moment looks the same.
 func (g *GameSpySession) refusedProfile() bool {
-	return g.LoggedIn && g.UnitCode == UnitCodeDS && !g.UsedProfile
+	comparesID := g.UnitCode == UnitCodeDS || (g.UnitCode == UnitCodeWii && strings.HasPrefix(g.GameCode, "RMC"))
+	return g.LoggedIn && comparesID && !g.UsedProfile
+}
+
+// usesProfile reports whether a command shows that the game accepted its profile ID.
+func usesProfile(command common.GameSpyCommand) bool {
+	return command.Command != "updatepro"
 }
 
 func NewConnection(index uint64, address string) {
@@ -284,7 +292,7 @@ func HandlePacket(index uint64, data []byte) {
 		return
 	}
 
-	if len(commands) != 0 {
+	if slices.ContainsFunc(commands, usesProfile) {
 		mutex.Lock()
 		session.UsedProfile = true
 		mutex.Unlock()

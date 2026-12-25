@@ -153,8 +153,8 @@ You will need:
 ## Error 60000: a save from another server
 A DS game keeps its profile ID in its save and compares it with the one it gets at login; if they differ it stops with error
 60000. That happens to a save that was online on Nintendo's servers or another revival before. The game never sends its own ID
-(only a Wii game with the WWFC payload does), so the server cannot correct this by itself. The log has a warning with the profile
-number when a DS game leaves right after its login. Ask the player for the friend code the game shows, which contains the ID, or for
+(only a Wii game with the WWFC payload does), so the server cannot correct this by itself. Mario Kart Wii without the payload
+does the same. The log has a warning with the profile number when a DS game or Mario Kart Wii leaves right after its login. Ask the player for the friend code the game shows, which contains the ID, or for
 the profile ID in the save, and give it to the profile:
 
 `curl -d '{"secret":"<apiSecret>","pid":1000000500,"friendcode":"0123-4567-8901"}' http://<server>/api/profile/adopt`
