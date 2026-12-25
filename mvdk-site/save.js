@@ -27,6 +27,9 @@ function buildSave(level) {
   // Slot: u32 checksum, u32 zero, level. The checksum is the sum of the u16 words after it, plus 0x67D.
   const slot = new Uint8Array(SLOT);
   slot.set(level.subarray(0, length), 8);
+  // Byte 0x29 of the level says where it came from. An uploaded file still says 1, its author's own, and the game greys
+  // out such a level among the received ones; 4 is what the game has in the levels it downloaded.
+  slot[8 + 0x29] = 4;
   const view = new DataView(slot.buffer);
   let sum = 0x67d;
   for (let i = 4; i < SLOT; i += 2) sum += view.getUint16(i, true);

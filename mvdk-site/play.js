@@ -67,7 +67,7 @@
       canvas.dispatchEvent(new MouseEvent("mouseup", { ...at, buttons: 0 }));
     };
 
-    const volume = emulator.volume;
+    const volume = emulator.muted ? 0 : emulator.volume;
     emulator.setVolume(0);
     game.setFastForwardRatio(0); // as fast as the device can
     game.toggleFastForward(1);
@@ -76,6 +76,8 @@
       for (const [u, v, wait] of config.menu) { await touch(u, v); await frames(wait); }
     } finally {
       game.toggleFastForward(0);
+      // Twice: EmulatorJS saves its settings before it notes the new mute state, and would remember it as muted.
+      emulator.setVolume(volume);
       emulator.setVolume(volume);
       cover.hidden = true;
     }

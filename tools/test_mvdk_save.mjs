@@ -18,6 +18,11 @@ for (const slot of [0x14000, 0x14000 + 25 * 0x700]) {
   assert.deepEqual(save.slice(slot + 8, slot + 12), new Uint8Array([1, 2, 3, 4]));
 }
 assert.deepEqual(save.slice(0x6a00, 0x6a06), new Uint8Array([0, 0, 0, 0, 255, 255]));
+// A player's upload is marked as received, so the game lets it be played.
+const own = new Uint8Array(60);
+own[0x29] = 1;
+assert.equal(buildSave(own)[0x14000 + 8 + 0x29], 4);
+assert.equal(own[0x29], 1);
 assert.throws(() => buildSave(new Uint8Array(10)));
 assert.throws(() => buildSave(level.subarray(0, 62)));
 // The block offsets of a save the game formatted itself.
