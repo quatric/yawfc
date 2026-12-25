@@ -9,6 +9,7 @@ profiles = rows in the users table.
 logins   = sum of users.login_count (successful GPCM logins since the column was added).
 active_24h = profiles whose last_login is within the last 24 hours.
 """
+
 import hashlib
 import json
 import os
@@ -25,7 +26,9 @@ FORWARD = re.compile(r"\[NAS:(\[?[0-9a-fA-F:.]+\]?):\d+\]: Forwarding ")
 
 
 def run(*cmd):
-    return subprocess.run(["incus", "exec", BOX, "--", *cmd], check=True, capture_output=True).stdout.decode("utf-8", "replace")
+    return subprocess.run(["incus", "exec", BOX, "--", *cmd], check=True, capture_output=True).stdout.decode(
+        "utf-8", "replace"
+    )
 
 
 def psql(sql):
@@ -74,7 +77,9 @@ def main(out):
         "clients": len(seen),
         "profiles": int(psql("select count(*) from users").strip()),
         "logins": int(psql("select coalesce(sum(login_count),0) from users").strip() or 0),
-        "active_24h": int(psql("select count(*) from users where last_login > now() at time zone 'utc' - interval '24 hours'").strip()),
+        "active_24h": int(
+            psql("select count(*) from users where last_login > now() at time zone 'utc' - interval '24 hours'").strip()
+        ),
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(out)), prefix="stats.")

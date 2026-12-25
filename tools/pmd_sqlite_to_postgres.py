@@ -11,6 +11,7 @@ It replaces every table's contents in one transaction. To check the copy, export
     psql -Atc "$(pmd_sqlite_to_postgres.py --export-query pelipper.db)" wwfc > copy.json
     pmd_sqlite_to_postgres.py --verify copy.json pelipper.db
 """
+
 import argparse
 import json
 import sqlite3
