@@ -146,7 +146,7 @@ func CloseConnection(index uint64) {
 	mutex.RUnlock()
 
 	if session == nil {
-		logging.Error("GSTATS", "Cannot find session for this connection index:", aurora.Cyan(index))
+		logging.Warn("GSTATS", "Cannot find session for this connection index:", aurora.Cyan(index))
 		return
 	}
 
@@ -163,7 +163,7 @@ func HandlePacket(index uint64, data []byte) {
 	mutex.RUnlock()
 
 	if session == nil {
-		logging.Error("GSTATS", "Cannot find session for this connection index:", aurora.Cyan(index))
+		logging.Warn("GSTATS", "Cannot find session for this connection index:", aurora.Cyan(index))
 		return
 	}
 
@@ -209,8 +209,8 @@ func HandlePacket(index uint64, data []byte) {
 
 	commands, err := common.ParseGameStatsMessage(message)
 	if err != nil {
-		logging.Error(session.ModuleName, "Error parsing message:", err.Error())
-		logging.Error(session.ModuleName, "Raw data:", message)
+		logging.Warn(session.ModuleName, "Error parsing message:", err.Error())
+		logging.Warn(session.ModuleName, "Raw data:", message)
 		session.replyError(gpcm.ErrParse)
 		return
 	}
@@ -241,7 +241,7 @@ func HandlePacket(index uint64, data []byte) {
 	if len(session.WriteBuffer) > 0 {
 		err := common.SendPacket(ServerName, session.ConnIndex, session.WriteBuffer)
 		if err != nil {
-			logging.Error(session.ModuleName, "Failed to send packet:", err)
+			logging.SendError(session.ModuleName, "Failed to send packet:", err)
 		} else {
 			session.WriteBuffer = []byte{}
 		}

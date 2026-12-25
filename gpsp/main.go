@@ -31,8 +31,8 @@ func HandlePacket(index uint64, data []byte) {
 
 	commands, err := common.ParseGameSpyMessage(message)
 	if err != nil {
-		logging.Error(moduleName, "Error parsing message:", err.Error())
-		logging.Error(moduleName, "Raw data:", message)
+		logging.Warn(moduleName, "Error parsing message:", err.Error())
+		logging.Warn(moduleName, "Raw data:", message)
 		replyError(moduleName, index, gpcm.ErrParse)
 		return
 	}
@@ -41,7 +41,7 @@ func HandlePacket(index uint64, data []byte) {
 		switch command.Command {
 		default:
 			logging.Error(moduleName, "Unknown command:", command.Command)
-			logging.Error(moduleName, "Raw data:", message)
+			logging.Warn(moduleName, "Raw data:", message)
 			replyError(moduleName, index, gpcm.ErrParse)
 
 		case "ka":
@@ -55,6 +55,6 @@ func HandlePacket(index uint64, data []byte) {
 		}
 	}
 	if err != nil {
-		logging.Error(moduleName, "Failed to send packet:", err)
+		logging.SendError(moduleName, "Failed to send packet:", err)
 	}
 }

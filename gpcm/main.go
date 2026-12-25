@@ -126,7 +126,7 @@ func CloseConnection(index uint64) {
 	session := sessionsByConnIndex[index]
 	if session == nil {
 		mutex.Unlock()
-		logging.Error("GPCM", "Cannot find session for this connection index:", aurora.Cyan(index))
+		logging.Warn("GPCM", "Cannot find session for this connection index:", aurora.Cyan(index))
 		return
 	}
 	delete(sessionsByConnIndex, index)
@@ -192,7 +192,7 @@ func NewConnection(index uint64, address string) {
 		},
 	})
 	if err := common.SendPacket(ServerName, index, []byte(payload)); err != nil {
-		logging.Error("GPCM", "Failed to send login challenge packet:", err)
+		logging.SendError("GPCM", "Failed to send login challenge packet:", err)
 		_ = common.CloseConnection(ServerName, index)
 		return
 	}
@@ -210,7 +210,7 @@ func HandlePacket(index uint64, data []byte) {
 	mutex.Unlock()
 
 	if session == nil {
-		logging.Error("GPCM", "Cannot find session for this connection index:", aurora.Cyan(index))
+		logging.Warn("GPCM", "Cannot find session for this connection index:", aurora.Cyan(index))
 		_ = common.CloseConnection(ServerName, index)
 		return
 	}
@@ -243,7 +243,7 @@ func HandlePacket(index uint64, data []byte) {
 	for i := 0; i < length; i++ {
 		if session.ReadBuffer[i] == 0 {
 			logging.Error(session.ModuleName, "Null byte in packet")
-			logging.Error(session.ModuleName, "Raw data:", string(data))
+			logging.Warn(session.ModuleName, "Raw data:", string(data))
 			session.replyError(ErrParse)
 			session.ReadBuffer = []byte{}
 			return
@@ -257,8 +257,8 @@ func HandlePacket(index uint64, data []byte) {
 
 	commands, err := common.ParseGameSpyMessage(message)
 	if err != nil {
-		logging.Error(session.ModuleName, "Error parsing message:", err.Error())
-		logging.Error(session.ModuleName, "Raw data:", message)
+		logging.Warn(session.ModuleName, "Error parsing message:", err.Error())
+		logging.Warn(session.ModuleName, "Raw data:", message)
 		session.replyError(ErrParse)
 		return
 	}

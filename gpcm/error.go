@@ -474,14 +474,19 @@ func (err GPError) GetMessageTranslate(gameName string, region byte, lang byte, 
 }
 
 func (g *GameSpySession) replyError(gpErr GPError) {
-	logging.Error(g.ModuleName, "Reply error:", gpErr.ErrorString)
+	// Another login taking over, and a refused login (whose cause is logged where it is found), are routine.
+	if gpErr.ErrorCode == ErrForcedDisconnect.ErrorCode || gpErr.ErrorCode == ErrLogin.ErrorCode {
+		logging.Warn(g.ModuleName, "Reply error:", gpErr.ErrorString)
+	} else {
+		logging.Error(g.ModuleName, "Reply error:", gpErr.ErrorString)
+	}
 	if !g.LoginInfoSet {
 		msg := gpErr.GetMessage()
 		// logging.Info(g.ModuleName, "Sending error message:", msg)
 		err := common.SendPacket(ServerName, g.ConnIndex, []byte(msg))
 		if gpErr.Fatal || err != nil {
 			if err != nil {
-				logging.Error("GPCM", "Failed to send packet:", err)
+				logging.SendError("GPCM", "Failed to send packet:", err)
 			}
 			_ = common.CloseConnection(ServerName, g.ConnIndex)
 		}
@@ -504,7 +509,7 @@ func (g *GameSpySession) replyError(gpErr GPError) {
 	err := common.SendPacket(ServerName, g.ConnIndex, []byte(msg))
 	if gpErr.Fatal || err != nil {
 		if err != nil {
-			logging.Error("GPCM", "Failed to send packet:", err)
+			logging.SendError("GPCM", "Failed to send packet:", err)
 		}
 		_ = common.CloseConnection(ServerName, g.ConnIndex)
 	}

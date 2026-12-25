@@ -168,13 +168,13 @@ func ProcessGPResvOK(matchVersion int, reservation common.MatchCommandDataReserv
 
 	from := sessions[senderIP]
 	if from == nil {
-		logging.Error(moduleName, "Sender IP does not exist:", aurora.Cyan(fmt.Sprintf("%012x", senderIP)))
+		logging.Warn(moduleName, "Sender IP does not exist:", aurora.Cyan(fmt.Sprintf("%012x", senderIP)))
 		return false
 	}
 
 	to := sessions[destIP]
 	if to == nil {
-		logging.Error(moduleName, "Destination IP does not exist:", aurora.Cyan(fmt.Sprintf("%012x", destIP)))
+		logging.Warn(moduleName, "Destination IP does not exist:", aurora.Cyan(fmt.Sprintf("%012x", destIP)))
 		return false
 	}
 
@@ -201,13 +201,13 @@ func ProcessGPTellAddr(senderPid uint32, senderIP uint64, destPid uint32, destIP
 
 	from := sessions[senderIP]
 	if from == nil {
-		logging.Error(moduleName, "Sender IP does not exist:", aurora.Cyan(fmt.Sprintf("%012x", senderIP)))
+		logging.Warn(moduleName, "Sender IP does not exist:", aurora.Cyan(fmt.Sprintf("%012x", senderIP)))
 		return
 	}
 
 	to := sessions[destIP]
 	if to == nil {
-		logging.Error(moduleName, "Destination IP does not exist:", aurora.Cyan(fmt.Sprintf("%012x", destIP)))
+		logging.Warn(moduleName, "Destination IP does not exist:", aurora.Cyan(fmt.Sprintf("%012x", destIP)))
 		return
 	}
 
@@ -319,13 +319,13 @@ func CheckGPReservationAllowed(senderIP uint64, senderPid uint32, destPid uint32
 
 	from := sessions[senderIP]
 	if from == nil {
-		logging.Error(moduleName, "Sender IP does not exist:", aurora.Cyan(fmt.Sprintf("%012x", senderIP)))
+		logging.Warn(moduleName, "Sender IP does not exist:", aurora.Cyan(fmt.Sprintf("%012x", senderIP)))
 		return ""
 	}
 
 	toLogin := logins[destPid]
 	if toLogin == nil {
-		logging.Error(moduleName, "Destination profile ID does not exist:", aurora.Cyan(destPid))
+		logging.Warn(moduleName, "Destination profile ID does not exist:", aurora.Cyan(destPid))
 		return ""
 	}
 

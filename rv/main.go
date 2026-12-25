@@ -31,7 +31,7 @@ func StartServer(reload bool) {
 	logf := func(level int, format string, a ...any) {
 		switch {
 		case level <= 1:
-			logging.Error("RV", fmt.Sprintf(format, a...))
+			logging.Warn("RV", fmt.Sprintf(format, a...))
 		case level == 2:
 			logging.Info("RV", fmt.Sprintf(format, a...))
 		}

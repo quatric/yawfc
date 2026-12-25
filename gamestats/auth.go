@@ -47,7 +47,7 @@ func (g *GameStatsSession) authp(command common.GameSpyCommand) {
 		var err error
 		g.LoginID, err = strconv.Atoi(lid)
 		if err != nil {
-			logging.Error(g.ModuleName, "Error parsing login ID:", err.Error())
+			logging.Warn(g.ModuleName, "Error parsing login ID:", err.Error())
 			g.Write(errorCmd)
 			return
 		}
@@ -55,7 +55,7 @@ func (g *GameStatsSession) authp(command common.GameSpyCommand) {
 
 	authToken := command.OtherValues["authtoken"]
 	if authToken == "" {
-		logging.Error(g.ModuleName, "No authtoken provided")
+		logging.Warn(g.ModuleName, "No authtoken provided")
 		g.Write(errorCmd)
 		return
 	}
@@ -63,7 +63,7 @@ func (g *GameStatsSession) authp(command common.GameSpyCommand) {
 	authTokenObj := common.NASAuthToken{}
 	err := authTokenObj.Unmarshal(authToken)
 	if err != nil {
-		logging.Error(g.ModuleName, "Error unmarshalling authtoken:", err.Error())
+		logging.Warn(g.ModuleName, "Error unmarshalling authtoken:", err.Error())
 		g.Write(errorCmd)
 		return
 	}

@@ -88,7 +88,7 @@ func filterSelfLookup(moduleName string, servers []map[string]string, queryGame 
 	}
 
 	if len(filtered) == 0 {
-		logging.Error(moduleName, "Could not find server with dwc_pid", aurora.Cyan(dwcPid))
+		logging.Warn(moduleName, "Could not find server with dwc_pid", aurora.Cyan(dwcPid))
 		return []map[string]string{}
 	}
 

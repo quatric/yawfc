@@ -291,7 +291,7 @@ func (g *GameSpySession) bestieMessage(command common.GameSpyCommand) {
 	})
 
 	if err := common.SendPacket(ServerName, toSession.ConnIndex, []byte(message)); err != nil {
-		logging.Error(g.ModuleName, "Failed to send packet:", err)
+		logging.SendError(g.ModuleName, "Failed to send packet:", err)
 	}
 
 	// Append sender's profile ID to dest's RecvStatusFromList

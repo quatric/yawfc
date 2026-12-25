@@ -36,7 +36,11 @@ func (g *GameSpySession) pmdLogin(command common.GameSpyCommand) {
 
 	profile, found, err := db.LookupPMDProfile(authToken)
 	if err != nil || !found {
-		logging.Error(g.ModuleName, "PMD login: unknown token")
+		if err != nil {
+			logging.Error(g.ModuleName, "PMD login: could not look up the token:", err)
+		} else {
+			logging.Warn(g.ModuleName, "PMD login: unknown token")
+		}
 		g.replyError(ErrLogin)
 		return
 	}

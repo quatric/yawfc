@@ -40,7 +40,7 @@ func SendPacket(server string, index uint64, data []byte) error {
 
 	err := rpcFrontend.Call("RPCFrontendPacket.SendPacket", RPCFrontendPacket{Server: server, Index: index, Data: data}, nil)
 	if err != nil {
-		logging.Error("COMMON", "Failed to send packet to frontend:", err)
+		logging.SendError("COMMON", "Failed to send packet to frontend:", err)
 	}
 	return err
 }

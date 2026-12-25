@@ -21,11 +21,24 @@ import (
 	"github.com/logrusorgru/aurora/v3"
 )
 
+// isOwnHost reports whether host (optionally with a port) is one of this server's own sites, which no other revival
+// knows of.
+func isOwnHost(host string) bool {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	host = strings.ToLower(host)
+	return strings.HasSuffix(host, ".yawfc.com") || host == "video.mariocube.com"
+}
+
 // forwardRoutedGame passes a request to another revival when its game (NAS) or its client
 // (everything else) is routed there by <gameRoutes>. Returns false to handle it here.
 func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 	if isMarioKartChannelHost(r.Host) {
 		return false // the Channel's revived host has no server to forward to; mkc.go sends what needs to go upstream
+	}
+	if isOwnHost(r.Host) {
+		return false // served here even for a client whose game is routed elsewhere
 	}
 	ip := common.HostOf(r.RemoteAddr)
 	var upstream string
@@ -165,7 +178,15 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 			if errors.Is(err, context.Canceled) {
 				how = " (the client closed its connection first)"
 			}
-			logging.Error(getModuleName(r), "Upstream", aurora.Cyan(upstream), "error after", time.Since(started).Round(time.Millisecond), "on", r.URL.Path+":", err, how)
+			// A client giving up, or an upstream that is slow or unreachable, is not a fault of this server.
+			log := logging.Error
+			var netErr net.Error
+			if errors.Is(err, context.Canceled) {
+				log = logging.Info
+			} else if errors.As(err, &netErr) && netErr.Timeout() {
+				log = logging.Warn
+			}
+			log(getModuleName(r), "Upstream", aurora.Cyan(upstream), "error after", time.Since(started).Round(time.Millisecond), "on", r.URL.Path+":", err, how)
 			replyHTTPError(w, http.StatusBadGateway, "502 Bad Gateway")
 		},
 	}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"io"
 	"net"
 	"net/rpc"
@@ -375,7 +376,12 @@ func frontendMain(noSignal, noBackend bool) {
 
 	logging.Notice("FRONTEND", "Sending RPCPacket.Shutdown")
 	if err := rpcClient.Call("RPCPacket.Shutdown", "", nil); err != nil {
-		logging.Error("FRONTEND", "Error during backend shutdown:", err.Error())
+		// The backend may exit before its reply gets back.
+		if errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, rpc.ErrShutdown) {
+			logging.Notice("FRONTEND", "Backend closed the connection while shutting down")
+		} else {
+			logging.Error("FRONTEND", "Error during backend shutdown:", err.Error())
+		}
 	}
 	_ = rpcClient.Close()
 }

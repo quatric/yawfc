@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"wwfc/database"
 	"wwfc/logging"
 
+	"github.com/jackc/pgx/v4"
 	"github.com/logrusorgru/aurora/v3"
 )
 
@@ -260,7 +262,11 @@ func handleMarioKartWiiGhostDownloadRequest(responseWriter http.ResponseWriter, 
 
 	ghost, err := db.GetMarioKartWiiGhostFile(courseId, time, pid)
 	if err != nil {
-		logging.Error(moduleName, "Failed to get a ghost file from the database:", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			logging.Warn(moduleName, "No ghost file for that course, time and player")
+		} else {
+			logging.Error(moduleName, "Failed to get a ghost file from the database:", err)
+		}
 		responseWriter.Header().Set(SakeFileResultHeader, strconv.Itoa(SakeFileResultServerError))
 		return
 	}

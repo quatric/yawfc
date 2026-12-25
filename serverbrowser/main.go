@@ -109,7 +109,7 @@ func HandlePacket(index uint64, data []byte, address string) {
 
 	packetSize := binary.BigEndian.Uint16((*buffer)[:2])
 	if packetSize < 3 || packetSize > 0x1000 {
-		logging.Error(moduleName, "Invalid packet size - terminating")
+		logging.Warn(moduleName, "Invalid packet size - terminating")
 		delete(connBuffers, index)
 		mutex.Unlock()
 		_ = common.CloseConnection(ServerName, index)

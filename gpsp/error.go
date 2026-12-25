@@ -7,7 +7,7 @@ import (
 )
 
 func replyError(moduleName string, connIndex uint64, gpErr gpcm.GPError) {
-	logging.Error(moduleName, "Reply error:", gpErr.ErrorString)
+	logging.Warn(moduleName, "Reply error:", gpErr.ErrorString)
 	err := common.SendPacket(ServerName, connIndex, []byte(gpErr.GetMessage()))
 	if gpErr.Fatal || err != nil {
 		if err != nil {

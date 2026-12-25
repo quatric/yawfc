@@ -3,6 +3,7 @@ package qr2
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -46,20 +47,20 @@ func SendClientMessage(senderIP string, destSearchID uint64, message []byte) {
 
 	if receiver == nil || !receiver.Authenticated {
 		mutex.Unlock()
-		logging.Error(moduleName, "Destination", aurora.Cyan(destSearchID), "does not exist")
+		logging.Warn(moduleName, "Destination", aurora.Cyan(destSearchID), "does not exist")
 		return
 	}
 
 	login := receiver.login
 	if destPid, ok := receiver.Data["dwc_pid"]; !ok || destPid == "" {
 		mutex.Unlock()
-		logging.Error(moduleName, "Destination", aurora.Cyan(destSearchID), "has no profile ID")
+		logging.Warn(moduleName, "Destination", aurora.Cyan(destSearchID), "has no profile ID")
 		return
 	}
 	mutex.Unlock()
 
 	if login == nil || !login.DeviceAuthenticated {
-		logging.Error(moduleName, "Destination", aurora.Cyan(destSearchID), "is not device authenticated")
+		logging.Warn(moduleName, "Destination", aurora.Cyan(destSearchID), "is not device authenticated")
 		return
 	}
 
@@ -103,7 +104,7 @@ func SendClientMessage(senderIP string, destSearchID uint64, message []byte) {
 		sender = sessions[(uint64(qr2Port)<<32)|uint64(qr2IP)]
 		mutex.Unlock()
 		if sender == nil || !sender.Authenticated {
-			logging.Error(moduleName, "Session does not exist with QR2 IP and port")
+			logging.Warn(moduleName, "Session does not exist with QR2 IP and port")
 			return
 		}
 
@@ -395,7 +396,11 @@ func sendClientExploit(moduleName string, sessionCopy Session) {
 
 	exploit, err := os.ReadFile("payload/sbcm/" + "payload." + sessionCopy.login.GameCode + ".bin")
 	if err != nil {
-		logging.Error(moduleName, "Error reading exploit file", aurora.Cyan(sessionCopy.login.GameCode), "-", err.Error())
+		if errors.Is(err, os.ErrNotExist) { // no payload installed for this game
+			logging.Warn(moduleName, "No exploit file for", aurora.Cyan(sessionCopy.login.GameCode))
+		} else {
+			logging.Error(moduleName, "Error reading exploit file", aurora.Cyan(sessionCopy.login.GameCode), "-", err.Error())
+		}
 		return
 	}
 	if len(exploit) < 0xB {

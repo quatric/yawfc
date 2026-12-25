@@ -12,7 +12,7 @@ import (
 
 func (session *NATNEGSession) handleInit(conn net.PacketConn, addr net.Addr, buffer []byte, moduleName string, version byte) {
 	if len(buffer) < 10 {
-		logging.Error(moduleName, "Invalid packet size")
+		logging.Warn(moduleName, "Invalid packet size")
 		return
 	}
 

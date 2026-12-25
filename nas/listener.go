@@ -185,7 +185,7 @@ func (l *tlsListener) acceptLoop() {
 			// the handshake up front, the same way crypto/tls.Listener does, means net/http never
 			// sees the connection until our custom protocol is done with it.
 			if err := tlsConn.handleTLSHandshake(); err != nil {
-				logging.Error("NAS-TLS:"+tlsConn.RemoteAddr().String(), "TLS handshake failed:", err)
+				logging.Warn("NAS-TLS:"+tlsConn.RemoteAddr().String(), "TLS handshake failed:", err)
 				_ = conn.Close()
 				return
 			}

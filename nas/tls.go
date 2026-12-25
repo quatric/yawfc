@@ -537,7 +537,7 @@ func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunc
 	clientHello := append(wiiClientHelloPrefix, make([]byte, 0x2D-len(wiiClientHelloPrefix))...)
 	_, err = io.ReadFull(conn, clientHello[len(wiiClientHelloPrefix):])
 	if err != nil {
-		logging.Error(moduleName, "Failed to read client hello:", err)
+		logging.Warn(moduleName, "Failed to read client hello:", err)
 		return
 	}
 
@@ -575,7 +575,7 @@ func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunc
 
 	_, err = conn.Write(serverHello)
 	if err != nil {
-		logging.Error(moduleName, "Failed to write to client:", err)
+		logging.Warn(moduleName, "Failed to write to client:", err)
 		return
 	}
 
@@ -586,7 +586,7 @@ func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunc
 		var n int
 		n, err = conn.Read(buf[index:])
 		if err != nil {
-			logging.Error(moduleName, "Failed to read client key exchange:", err)
+			logging.Warn(moduleName, "Failed to read client key exchange:", err)
 			return
 		}
 
@@ -596,7 +596,7 @@ func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunc
 		if !bytes.HasPrefix([]byte{
 			0x16, 0x03, 0x01, 0x00, 0x86, 0x10, 0x00, 0x00, 0x82, 0x00, 0x80,
 		}, buf[:min(index, 0x0B)]) {
-			logging.Error(moduleName, "Invalid client key exchange header:", aurora.Cyan(fmt.Sprintf("% X ", buf[:min(index, 0x0B)])))
+			logging.Warn(moduleName, "Invalid client key exchange header:", aurora.Cyan(fmt.Sprintf("% X ", buf[:min(index, 0x0B)])))
 			err = errors.New("invalid client key exchange header")
 			return
 		}
@@ -606,7 +606,7 @@ func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunc
 			if !bytes.HasPrefix([]byte{
 				0x14, 0x03, 0x01, 0x00, 0x01, 0x01, 0x16, 0x03, 0x01, 0x00, 0x20,
 			}, buf[0x8B:min(index, 0x8B+0x0B)]) {
-				logging.Error(moduleName, "Invalid client change cipher spec + finished header:", aurora.Cyan(fmt.Sprintf("%X ", buf[0x8B:min(index, 0x8B+0x0B)])))
+				logging.Warn(moduleName, "Invalid client change cipher spec + finished header:", aurora.Cyan(fmt.Sprintf("%X ", buf[0x8B:min(index, 0x8B+0x0B)])))
 				err = errors.New("invalid client change cipher spec + finished header")
 				return
 			}
@@ -618,7 +618,7 @@ func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunc
 		}
 
 		if index > 0xB6 {
-			logging.Error(moduleName, "Invalid client key exchange length:", aurora.BrightCyan(index))
+			logging.Warn(moduleName, "Invalid client key exchange length:", aurora.BrightCyan(index))
 			err = errors.New("invalid client key exchange length")
 			return
 		}
@@ -633,18 +633,18 @@ func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunc
 	var preMasterSecret []byte
 	preMasterSecret, err = rsa.DecryptPKCS1v15(rand.Reader, rsaKeyWii, encryptedPreMasterSecret) //nolint:staticcheck // the only key exchange the consoles know
 	if err != nil {
-		logging.Error(moduleName, "Failed to decrypt pre master secret:", err)
+		logging.Warn(moduleName, "Failed to decrypt pre master secret:", err)
 		return
 	}
 
 	if len(preMasterSecret) != 48 {
-		logging.Error(moduleName, "Invalid pre master secret length:", aurora.BrightCyan(len(preMasterSecret)))
+		logging.Warn(moduleName, "Invalid pre master secret length:", aurora.BrightCyan(len(preMasterSecret)))
 		err = errors.New("invalid pre master secret length")
 		return
 	}
 
 	if !bytes.Equal(preMasterSecret[:2], []byte{0x03, 0x01}) {
-		logging.Error(moduleName, "Invalid TLS version in pre master secret:", aurora.BrightCyan(preMasterSecret[:2]))
+		logging.Warn(moduleName, "Invalid TLS version in pre master secret:", aurora.BrightCyan(preMasterSecret[:2]))
 		err = errors.New("invalid TLS version in pre master secret")
 		return
 	}
@@ -697,7 +697,7 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 	clientHello := append(dsClientHelloPrefix, make([]byte, 0x34-len(dsClientHelloPrefix))...)
 	_, err = io.ReadFull(conn, clientHello[len(dsClientHelloPrefix):])
 	if err != nil {
-		logging.Error(moduleName, "Failed to read client hello:", err)
+		logging.Warn(moduleName, "Failed to read client hello:", err)
 		return
 	}
 
@@ -734,7 +734,7 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 
 	_, err = conn.Write(serverHello)
 	if err != nil {
-		logging.Error(moduleName, "Failed to write to client:", err)
+		logging.Warn(moduleName, "Failed to write to client:", err)
 		return
 	}
 
@@ -745,7 +745,7 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 		var n int
 		n, err = conn.Read(buf[index:])
 		if err != nil {
-			logging.Error(moduleName, "Failed to read client key exchange:", err, "bytes received so far:", index, aurora.Cyan(fmt.Sprintf("% X ", buf[:index])))
+			logging.Warn(moduleName, "Failed to read client key exchange:", err, "bytes received so far:", index, aurora.Cyan(fmt.Sprintf("% X ", buf[:index])))
 			return
 		}
 
@@ -755,7 +755,7 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 		if !bytes.HasPrefix([]byte{
 			0x16, 0x03, 0x00, 0x00, 0x84, 0x10, 0x00, 0x00, 0x80,
 		}, buf[:min(index, 0x09)]) {
-			logging.Error(moduleName, "Invalid client key exchange header:", aurora.Cyan(fmt.Sprintf("% X ", buf[:min(index, 0x09)])))
+			logging.Warn(moduleName, "Invalid client key exchange header:", aurora.Cyan(fmt.Sprintf("% X ", buf[:min(index, 0x09)])))
 			err = errors.New("invalid client key exchange header")
 			return
 		}
@@ -765,7 +765,7 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 			if !bytes.HasPrefix([]byte{
 				0x14, 0x03, 0x00, 0x00, 0x01, 0x01, 0x16, 0x03, 0x00, 0x00, 0x38,
 			}, buf[0x89:min(index, 0x89+0x0B)]) {
-				logging.Error(moduleName, "Invalid client change cipher spec + finished header:", aurora.Cyan(fmt.Sprintf("%X ", buf[0x89:min(index, 0x89+0x0B)])))
+				logging.Warn(moduleName, "Invalid client change cipher spec + finished header:", aurora.Cyan(fmt.Sprintf("%X ", buf[0x89:min(index, 0x89+0x0B)])))
 				err = errors.New("invalid client change cipher spec + finished header")
 				return
 			}
@@ -777,7 +777,7 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 		}
 
 		if index > 0xCC {
-			logging.Error(moduleName, "Invalid client key exchange length:", aurora.BrightCyan(index))
+			logging.Warn(moduleName, "Invalid client key exchange length:", aurora.BrightCyan(index))
 			err = errors.New("invalid client key exchange length")
 			return
 		}
@@ -792,18 +792,18 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 	var preMasterSecret []byte
 	preMasterSecret, err = rsa.DecryptPKCS1v15(rand.Reader, rsaKeyDS, encryptedPreMasterSecret) //nolint:staticcheck // the only key exchange the consoles know
 	if err != nil {
-		logging.Error(moduleName, "Failed to decrypt pre master secret:", err)
+		logging.Warn(moduleName, "Failed to decrypt pre master secret:", err)
 		return
 	}
 
 	if len(preMasterSecret) != 48 {
-		logging.Error(moduleName, "Invalid pre master secret length:", aurora.BrightCyan(len(preMasterSecret)))
+		logging.Warn(moduleName, "Invalid pre master secret length:", aurora.BrightCyan(len(preMasterSecret)))
 		err = errors.New("invalid pre master secret length")
 		return
 	}
 
 	if !bytes.Equal(preMasterSecret[:2], []byte{0x03, 0x00}) {
-		logging.Error(moduleName, "Invalid TLS version in pre master secret:", aurora.BrightCyan(preMasterSecret[:2]))
+		logging.Warn(moduleName, "Invalid TLS version in pre master secret:", aurora.BrightCyan(preMasterSecret[:2]))
 		err = errors.New("invalid TLS version in pre master secret")
 		return
 	}

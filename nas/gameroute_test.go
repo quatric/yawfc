@@ -70,3 +70,11 @@ type fakeAddrConn struct {
 func (c *fakeAddrConn) RemoteAddr() net.Addr {
 	return &net.TCPAddr{IP: net.ParseIP(c.peer), Port: 1}
 }
+
+func TestIsOwnHost(t *testing.T) {
+	for host, want := range map[string]bool{"jwtb.yawfc.com": true, "MVDK.yawfc.com:443": true, "video.mariocube.com": true, "naswii.nintendowifi.net": false, "yawfc.com.evil.test": false} {
+		if isOwnHost(host) != want {
+			t.Errorf("isOwnHost(%q) != %v", host, want)
+		}
+	}
+}

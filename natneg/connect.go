@@ -98,7 +98,7 @@ func (session *NATNEGSession) handleConnectReply(conn net.PacketConn, addr net.A
 	common.MaybeUnused(conn, addr, buffer, moduleName, version)
 
 	if len(buffer) < 2 {
-		logging.Error(moduleName, "Invalid packet size")
+		logging.Warn(moduleName, "Invalid packet size")
 		return
 	}
 

@@ -20,7 +20,7 @@ const (
 
 func (session *NATNEGSession) handlePreinit(conn net.PacketConn, addr net.Addr, buffer []byte, moduleName string, version byte) {
 	if len(buffer) < 6 {
-		logging.Error(moduleName, "Invalid packet size")
+		logging.Warn(moduleName, "Invalid packet size")
 		return
 	}
 
