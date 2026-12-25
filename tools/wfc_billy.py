@@ -6,6 +6,7 @@
 The game code is the one in dls1_login (CODE:password,...); when the login has none ("?:password") it is the disc's
 own code (header.bin of a DS game, boot.bin of a Wii disc). The value is "CODE=n,..." or "-" when there is none.
 """
+
 import base64
 import csv
 import os
@@ -19,8 +20,12 @@ def enc(s):
 
 
 def count(gamecd, wii):
-    body = urllib.parse.urlencode({k: enc(v) for k, v in
-                                   {"action": "count", "gamecd": gamecd, "passwd": "x", "unitcd": "1" if wii else "0"}.items()})
+    body = urllib.parse.urlencode(
+        {
+            k: enc(v)
+            for k, v in {"action": "count", "gamecd": gamecd, "passwd": "x", "unitcd": "1" if wii else "0"}.items()
+        }
+    )
     req = urllib.request.Request("http://services.billy.wales/download", body.encode(), {"Host": "dls1.wiimmfi.de"})
     for _ in range(3):
         try:
@@ -34,7 +39,7 @@ def disc_code(root, unit):
     d = os.path.join(root, unit)
     for f, off in (("header.bin", 0xC), ("boot.bin", 0)):
         try:
-            return open(os.path.join(d, f), "rb").read(off + 4)[off:off + 4].decode("ascii")
+            return open(os.path.join(d, f), "rb").read(off + 4)[off : off + 4].decode("ascii")
         except OSError:
             pass
 

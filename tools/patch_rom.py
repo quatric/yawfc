@@ -7,6 +7,7 @@ Whole NUL-terminated strings are rewritten in place (never longer than the origi
 Format strings keep their original argument count: the gamename %s moves into the URL
 path (http://HOST:PORT/%s/Sake...), which the server strips again.
 """
+
 import re, sys
 
 src, dst, host, port = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]

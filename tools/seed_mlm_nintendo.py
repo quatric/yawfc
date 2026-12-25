@@ -7,6 +7,7 @@ sends as map_data on upload: map_name UTF-16 at +0x34, author_name UTF-16 at +0x
 The US save holds all 95 levels; the EU/JP saves are subsets of the same levels with localized names.
 
 Usage: seed_mlm_nintendo.py <save.dsv> [qdx_map.bin to self-check offsets against a real upload]"""
+
 import base64, json, os, struct, sys
 
 BLOB = 2000
@@ -25,8 +26,8 @@ def levels(save):
     out, i = [], 0
     while (i := d.find(AUTHOR, i)) >= 0:
         s = i - 0x46
-        if d[s:s + 2] != b"\xff\xff" and s >= 0:
-            out.append(d[s:s + BLOB])
+        if d[s : s + 2] != b"\xff\xff" and s >= 0:
+            out.append(d[s : s + BLOB])
         i += 1
     return out
 
@@ -37,7 +38,7 @@ def fields(blob, fid):
         "author_name": {"type": 5, "value": u16str(blob[0x46:0x58])},
         "high_score": {"type": 1, "value": str(struct.unpack_from("<I", blob, 0x20)[0] & 0xFFFF)},
         # shortcut: the meaning of time isn't decoded; use the editor timestamp at +0x5c (2009 for these levels).
-        "time": {"type": 9, "value": str(struct.unpack_from("<I", blob, 0x5c)[0])},
+        "time": {"type": 9, "value": str(struct.unpack_from("<I", blob, 0x5C)[0])},
         "region": {"type": 0, "value": "1"},
         "stat_fileid": {"type": 2, "value": str(fid)},
         "map_data": {"type": 8, "value": base64.b64encode(blob).decode()},
@@ -49,8 +50,12 @@ def main():
     if len(sys.argv) > 2:  # self-check: offsets must read the real upload's name/author/score
         q = open(sys.argv[2], "rb").read()
         f = fields(q, 0)
-        assert len(q) == BLOB and f["map_name"]["value"] == "a" and f["author_name"]["value"] == "qdx" \
-            and f["high_score"]["value"] == "14920", f
+        assert (
+            len(q) == BLOB
+            and f["map_name"]["value"] == "a"
+            and f["author_name"]["value"] == "qdx"
+            and f["high_score"]["value"] == "14920"
+        ), f
     assert lv and all(len(b) == BLOB for b in lv), "no complete level slots found"
     os.makedirs("mvdk-files", exist_ok=True)
     print("BEGIN;")
@@ -58,8 +63,10 @@ def main():
     for n, blob in enumerate(lv, 1):
         fid = ID_BASE + len(lv) + 1 - n
         open(os.path.join("mvdk-files", str(fid)), "wb").write(b"\0")
-        print("INSERT INTO sake_records (game_id, table_id, record_id, owner_id, fields) VALUES (2999, 'tblNintendoMapInfo', %d, 0, '%s');"
-              % (fid, json.dumps(fields(blob, fid), ensure_ascii=False).replace("'", "''")))
+        print(
+            "INSERT INTO sake_records (game_id, table_id, record_id, owner_id, fields) VALUES (2999, 'tblNintendoMapInfo', %d, 0, '%s');"
+            % (fid, json.dumps(fields(blob, fid), ensure_ascii=False).replace("'", "''"))
+        )
     print("COMMIT;")
     print("-- %d levels" % len(lv), file=sys.stderr)
 

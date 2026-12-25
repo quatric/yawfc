@@ -10,6 +10,7 @@ console whose IOS accepts fakesigned titles, as for any patched WAD).
 
 Needs pycryptodome.
 """
+
 import argparse
 import hashlib
 import lzma
@@ -43,7 +44,7 @@ def u8_replace(arc, path, data):
         t, off, size = struct.unpack_from(">III", arc, node)
         while i >= stack[-1][0]:
             stack.pop()
-        nm = arc[names + (t & 0xFFFFFF):arc.index(b"\0", names + (t & 0xFFFFFF))].decode("latin1")
+        nm = arc[names + (t & 0xFFFFFF) : arc.index(b"\0", names + (t & 0xFFFFFF))].decode("latin1")
         p = (stack[-1][1] + "/" + nm).lstrip("/")
         if t >> 24:
             stack.append((size, p))
@@ -68,21 +69,21 @@ def fakesign(tmd):
 def patch(wad, ckey, ca_der):
     hdr, typ, ver, cert, crl, tik, tmd, _, foot = struct.unpack_from(">IHHIIIIII", wad, 0)
     o = up(hdr)
-    certs, o = wad[o:o + cert], up(o + cert)
-    crls, o = wad[o:o + crl], up(o + crl)
-    ticket, o = wad[o:o + tik], up(o + tik)
-    m, o = bytearray(wad[o:o + tmd]), up(o + tmd)
+    certs, o = wad[o : o + cert], up(o + cert)
+    crls, o = wad[o : o + crl], up(o + crl)
+    ticket, o = wad[o : o + tik], up(o + tik)
+    m, o = bytearray(wad[o : o + tmd]), up(o + tmd)
     tkey = AES.new(ckey, AES.MODE_CBC, ticket[0x1DC:0x1E4] + bytes(8)).decrypt(ticket[0x1BF:0x1CF])
 
     data, done = b"", False
     for i in range(struct.unpack_from(">H", m, 0x1DE)[0]):
         rec = 0x1E4 + 36 * i
         _, idx, _, size = struct.unpack_from(">IHHQ", m, rec)
-        enc = wad[o:o + up(size, 16)]
+        enc = wad[o : o + up(size, 16)]
         o = up(o + up(size, 16))
         iv = struct.pack(">H", idx) + bytes(14)
         plain = AES.new(tkey, AES.MODE_CBC, iv).decrypt(enc)[:size]
-        if i == 0 and hashlib.sha1(plain).digest() != m[rec + 16:rec + 36]:
+        if i == 0 and hashlib.sha1(plain).digest() != m[rec + 16 : rec + 36]:
             sys.exit("the common key does not decrypt this WAD")
         new = u8_replace(plain, CA_PATH, lzma_alone(ca_der)) if plain[:4] == b"\x55\xaa\x38\x2d" else None
         if new is not None:
@@ -94,7 +95,7 @@ def patch(wad, ckey, ca_der):
         sys.exit(CA_PATH + " not found: is this TV Show King 2?")
 
     m = fakesign(m)
-    footer = wad[o:o + foot]
+    footer = wad[o : o + foot]
     out = struct.pack(">IHHIIIIII", hdr, typ, ver, cert, crl, tik, len(m), len(data), foot)
     for part in (certs, crls, ticket, m, data, footer):
         out += bytes(up(len(out)) - len(out)) + part
@@ -106,7 +107,9 @@ def main():
     ap.add_argument("wad", help="the game's WAD")
     ap.add_argument("out", help="patched WAD to write")
     ap.add_argument("--common-key", required=True, help="16-byte Wii common key file")
-    ap.add_argument("--ca", required=True, help="the CA that signed this server's gold.gameloft.com certificate (PEM or DER)")
+    ap.add_argument(
+        "--ca", required=True, help="the CA that signed this server's gold.gameloft.com certificate (PEM or DER)"
+    )
     a = ap.parse_args()
     ca = open(a.ca, "rb").read()
     if ca.lstrip().startswith(b"-----"):

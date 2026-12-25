@@ -1,4 +1,5 @@
 """python3 tools/test_moto_maps.py"""
+
 import struct
 import zlib
 
@@ -22,13 +23,25 @@ def pack(items):
 def u8(name, data):
     names = b"\0" + name.encode() + b"\0"
     nodes = struct.pack(">III", 0x01000000, 0, 2) + struct.pack(">III", 1, 0x20 + 24 + len(names), len(data))
-    return b"\x55\xaa\x38\x2d" + struct.pack(">III", 0x20, 24 + len(names), 0x20 + 24 + len(names)) + bytes(16) \
-        + nodes + names + data
+    return (
+        b"\x55\xaa\x38\x2d"
+        + struct.pack(">III", 0x20, 24 + len(names), 0x20 + 24 + len(names))
+        + bytes(16)
+        + nodes
+        + names
+        + data
+    )
 
 
 level = b"\x01\x03" + bytes(10) + b"\x02" + bytes(100)
-p = pack([("datapack/g3d/hero.brres", True, bytes(500)), (LEVEL % 31, False, level), (LEVEL % 60, True, level),
-          (LEVEL % 7, True, b"not a level")])
+p = pack(
+    [
+        ("datapack/g3d/hero.brres", True, bytes(500)),
+        (LEVEL % 31, False, level),
+        (LEVEL % 60, True, level),
+        (LEVEL % 7, True, b"not a level"),
+    ]
+)
 assert [i for i, _ in levels(p)] == [31, 60], "levels found by name, other files skipped"
 assert dict(levels(p))[31] == level
 assert u8_file(u8("content.dat", p), "content.dat") == p
