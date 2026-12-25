@@ -65,7 +65,7 @@ document.querySelectorAll("[data-levels]").forEach((levels) => {
 
   async function load(reset) {
     const mine = ++ticket; // a slower answer for an earlier sort must not overwrite the current one
-    if (reset) { offset = 0; say(list, "Loading levels…"); }
+    if (reset) { offset = 0; say(list, "Loading levels..."); }
     if (more) more.hidden = true;
     try {
       const { levels: got } = await call(`/api/levels?game=${game}&sort=${sort}&limit=${PAGE}&offset=${offset}`);

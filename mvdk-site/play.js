@@ -83,6 +83,29 @@
     }
   }
 
+  // EmulatorJS opens its menu bar on every click and every downward movement of the mouse, which on a DS game is all
+  // the time. With a mouse, the bar is kept out of sight until the pointer rests on the player's bottom edge.
+  function calmMenu(emulator, player) {
+    let timer = 0;
+    const busy = () => emulator.paused || emulator.settingsMenuOpen || emulator.disksMenuOpen || emulator.isPopupOpen();
+    const close = () => {
+      clearTimeout(timer);
+      timer = 0;
+      if (!busy()) delete player.dataset.menu;
+    };
+    player.dataset.calm = "";
+    player.addEventListener("mousemove", (e) => {
+      if (e.buttons) return close(); // touching the game
+      const height = player.getBoundingClientRect().bottom - e.clientY;
+      if ("menu" in player.dataset) {
+        if (height > emulator.elements.menu.offsetHeight + 8) close();
+        else emulator.menu.open();
+      } else if (height > 10) close();
+      else timer ||= setTimeout(() => { player.dataset.menu = ""; emulator.menu.open(); }, 350);
+    });
+    player.addEventListener("mouseleave", close);
+  }
+
   // The game file is kept in IndexedDB so it only has to be chosen once.
   const store = (mode, run) => new Promise((done, fail) => {
     const open = indexedDB.open("mvdk-play", 1);
@@ -103,17 +126,55 @@
     if (level) say(rom ? "Ready." : "Choose your game file to play.");
   };
 
+  // The .nds inside a zip, TorrentZip included: found through the directory at the end of the file.
+  async function unzipRom(zip) {
+    const view = async (from, to) => new DataView(await zip.slice(from, to).arrayBuffer());
+    const tail = await view(Math.max(0, zip.size - 65557), zip.size);
+    let end = tail.byteLength - 22;
+    while (end >= 0 && tail.getUint32(end, true) !== 0x06054b50) end--;
+    if (end < 0) throw new Error("not a zip");
+    const offset = tail.getUint32(end + 16, true);
+    const dir = await view(offset, offset + tail.getUint32(end + 12, true));
+    for (let at = 0, left = tail.getUint16(end + 10, true); left > 0; left--) {
+      const nameLength = dir.getUint16(at + 28, true);
+      const name = new TextDecoder().decode(new Uint8Array(dir.buffer, at + 46, nameLength));
+      if (/\.nds$/i.test(name)) {
+        const method = dir.getUint16(at + 10, true);
+        const local = dir.getUint32(at + 42, true);
+        const header = await view(local, local + 30);
+        const start = local + 30 + header.getUint16(26, true) + header.getUint16(28, true);
+        const data = zip.slice(start, start + dir.getUint32(at + 20, true));
+        if (method === 0) return new File([data], name);
+        if (method !== 8) throw new Error("unsupported compression");
+        return new File([await new Response(data.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob()], name);
+      }
+      at += 46 + nameLength + dir.getUint16(at + 30, true) + dir.getUint16(at + 32, true);
+    }
+    throw new Error("no .nds inside");
+  }
+
   async function isTheGame(file) {
     return new TextDecoder().decode(await file.slice(12, 16).arrayBuffer()) === config.code;
   }
 
   input.addEventListener("change", async () => {
-    const file = input.files[0];
+    let file = input.files[0];
     if (!file) return;
-    if (!(await isTheGame(file))) { say(`That isn't the USA version of ${config.title}. Choose its .nds file.`); return; }
+    if (/\.zip$/i.test(file.name)) {
+      say("Unzipping...");
+      try { file = await unzipRom(file); } catch { say("That zip has no .nds file that can be read."); return; }
+    }
+    if (!(await isTheGame(file))) { say(`That isn't the USA version of ${config.title}. Choose its .nds file, or a zip of it.`); return; }
     rom = file;
-    store("readwrite", (s) => s.put(file, config.rom)).catch(() => {}); // playing still works if the browser refuses to keep it
     ready();
+    try {
+      navigator.storage?.persist?.().catch(() => {}); // ask the browser not to clear it when space runs short
+      // A copy of the bytes: a picked file is only a reference in some browsers, and can go stale.
+      const copy = new File([await file.arrayBuffer()], file.name);
+      await store("readwrite", (s) => s.put(copy, config.rom));
+    } catch {
+      say("Ready, but this browser wouldn't keep the file, so you'll need to choose it again next time.");
+    }
   });
 
   forget.addEventListener("click", async () => {
@@ -129,7 +190,7 @@
     root.querySelector("[data-setup]").hidden = true;
     root.querySelector("[data-how]").hidden = false;
     root.querySelector("[data-player]").hidden = false;
-    say("Loading the emulator…");
+    say("Loading the emulator...");
     Object.assign(window, {
       EJS_player: "#game",
       EJS_core: "desmume2015",
@@ -145,6 +206,7 @@
       }),
       EJS_onGameStart: () => {
         say("");
+        calmMenu(window.EJS_emulator, root.querySelector("[data-player]"));
         openLevel(window.EJS_emulator, root.querySelector("[data-cover]"));
       },
     });
@@ -159,7 +221,7 @@
     root.querySelector("[data-game-name]").textContent = config.full;
     root.querySelector("[data-menus]").textContent = config.how;
     document.querySelector("[data-lead]").textContent = `${config.title}, running in your browser.`;
-    say("Loading the level…");
+    say("Loading the level...");
     const saved = await store("readonly", (s) => s.get(config.rom)).catch(() => null);
     if (saved) rom = saved;
     try {
