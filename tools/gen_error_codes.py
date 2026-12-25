@@ -64,15 +64,39 @@ EXTRA_KNOWN = [
     (710, "DS wireless library", "Low-level Nintendo DS wireless library startup error."),
     # WiiLink's own advice for six-digit codes (the WiiLink-Bot error command's notes); notes only reach five-digit codes
     (107245, "WiiLink note", "Make sure you've installed the latest patched WAD for the relevant channel."),
-    (107304, "WiiLink note", "Try again. If it still doesn't work, it might be a problem with your internet connection."),
-    (107305, "WiiLink note", "Try again. If it still doesn't work, it might be a problem with your internet connection."),
-    (117410, "WiiLink note", "If you are receiving this in the News Channel, follow https://wiilink.ca/guide/update to update it."),
+    (
+        107304,
+        "WiiLink note",
+        "Try again. If it still doesn't work, it might be a problem with your internet connection.",
+    ),
+    (
+        107305,
+        "WiiLink note",
+        "Try again. If it still doesn't work, it might be a problem with your internet connection.",
+    ),
+    (
+        117410,
+        "WiiLink note",
+        "If you are receiving this in the News Channel, follow https://wiilink.ca/guide/update to update it.",
+    ),
     (231000, "WiiLink note", "Restart the Channel or your Wii then try again."),
-    (231401, "WiiLink note", "You are not using the patched WAD for the Everybody Votes Channel. Please follow https://wiilink.ca/guide/install."),
-    (231409, "WiiLink note", "You are not using the patched WAD for the Everybody Votes Channel. Please follow https://wiilink.ca/guide/install."),
+    (
+        231401,
+        "WiiLink note",
+        "You are not using the patched WAD for the Everybody Votes Channel. Please follow https://wiilink.ca/guide/install.",
+    ),
+    (
+        231409,
+        "WiiLink note",
+        "You are not using the patched WAD for the Everybody Votes Channel. Please follow https://wiilink.ca/guide/install.",
+    ),
     (239001, "WiiLink note", "This is a server-side issue that does not affect functionality, just press OK."),
     (258302, "WiiLink note", "Follow https://wiilink.ca/guide/update to update the Check Mii Out Channel."),
-    (260400, "WiiLink note", "If you are receiving this in the Nintendo Channel, follow https://wiilink.ca/guide/update to update it."),
+    (
+        260400,
+        "WiiLink note",
+        "If you are receiving this in the Nintendo Channel, follow https://wiilink.ca/guide/update to update it.",
+    ),
 ]
 
 EXTRA_PREFIXES = [
