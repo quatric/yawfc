@@ -161,6 +161,9 @@ the profile ID in the save, and give it to the profile:
 (or `"oldpid":123456789` instead of `"friendcode"`)
 
 It is refused for a profile that has stored data, since its game accepts the ID it has, and for an ID another profile holds.
+A friend code whose check digits don't match this game (one from Nintendo's own servers or another revival can use a
+different checksum for the same ID) is still used, not refused outright; the response's `checksum_ok` says whether it
+matched, so a mistyped code can be told apart from one that just checks out differently.
 
 ## Error reporting (Sentry)
 Set `<sentry><dsn>` in `config.xml` (or the `WWFC_SENTRY_DSN` environment variable, which wins) to send panics and errors to

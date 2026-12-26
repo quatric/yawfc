@@ -109,8 +109,10 @@ func GetRawFriendCodeString(fc uint64, reverse bool) string {
 }
 
 // ProfileIDFromFriendCode reads the profile ID out of a friend code as a game shows it (12 digits, spaces and dashes
-// ignored). gameId is the first four characters of the profile's gsbrcd. It returns false when the check digits do not
-// match, so a mistyped code or one from another game is refused.
+// ignored). gameId is the first four characters of the profile's gsbrcd. The second result is whether the check
+// digits match this game: false there does not mean the ID is wrong, since a code from Nintendo's own servers or
+// another revival can carry a different checksum for the same game and ID; it still returns the ID so a caller that
+// otherwise trusts the code (an admin acting on a code reported by the player) can use it anyway.
 func ProfileIDFromFriendCode(code string, gameId string) (uint32, bool) {
 	digits := []byte(strings.NewReplacer("-", "", " ", "").Replace(code))
 	if len(digits) != 12 || len(gameId) < 4 {
@@ -129,6 +131,11 @@ func ProfileIDFromFriendCode(code string, gameId string) (uint32, bool) {
 		fc = fc*10 + uint64(d-'0')
 	}
 
+	// Both checksum types use 7 bits, so no code from either scheme reaches 1<<39; one that does is not a friend
+	// code at all, truncating its low bits to a profile ID would be meaningless.
+	if fc == 0 || fc >= 1<<39 {
+		return 0, false
+	}
 	pid := uint32(fc)
-	return pid, pid != 0 && CalcFriendCode(pid, gameId) == fc
+	return pid, CalcFriendCode(pid, gameId) == fc
 }

@@ -37,7 +37,7 @@ func HandleAdoptProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pid, err := db.AdoptProfileID(req.ProfileID, req.OldProfileID, req.FriendCode)
+	pid, checksumOK, err := db.AdoptProfileID(req.ProfileID, req.OldProfileID, req.FriendCode)
 	switch {
 	case err == nil:
 	case errors.Is(err, database.ErrProfileNotFound):
@@ -66,6 +66,8 @@ func HandleAdoptProfile(w http.ResponseWriter, r *http.Request) {
 		gpcm.KickPlayer(req.ProfileID, "network_error")
 	}
 
-	replyOK(w, map[string]uint32{"pid": pid})
+	// A friend code whose check digits didn't match this game was still used (it may be from another server with a
+	// different checksum), so the caller sees that here rather than being told it matched when it didn't.
+	replyOK(w, map[string]any{"pid": pid, "checksum_ok": checksumOK})
 	logging.Notice("API:admin", "Adopt profile:", aurora.Cyan(req.ProfileID), "is now", aurora.Cyan(pid))
 }
