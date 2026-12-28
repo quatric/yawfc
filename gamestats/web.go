@@ -85,7 +85,7 @@ func HandleWebRequest(w http.ResponseWriter, r *http.Request) {
 		}
 
 		switch subPath {
-		case "/web/client/get.asp", "/web/client/get2.asp", "/web/client/put.asp", "/web/client/put2.asp", "/web/client/calc.asp":
+		case "/web/client/get.asp", "/web/client/get2.asp", "/web/client/put.asp", "/web/client/put2.asp", "/web/client/calc.asp", "/web/client/calc2.asp":
 			response, exact = handleRanking(game, subPath, query)
 			if !exact {
 				// No key constants for this game (or a bad request): an empty "top" answer.
@@ -260,10 +260,11 @@ func handleRanking(game *common.GameInfo, subPath string, query url.Values) ([]b
 		}
 		return []byte("done"), true
 
-	case "/web/client/calc.asp":
-		// Advance Wars: Days of Ruin. Only a trace for now: the request is 4 words after the checksum, and "done" is
-		// the reply of a put (the library only rejects replies starting with "error:").
-		logging.Info("GSTATS", "calc.asp", game.Name, "words", wordsOf(data[4:]))
+	case "/web/client/calc.asp", "/web/client/calc2.asp":
+		// Advance Wars: Days of Ruin (calc) and its Japanese version, Famicom Wars DS (calc2). Only a trace for now:
+		// after the checksum come 4 words (calc) or 12 bytes (calc2), and "done" is the reply of a put (the library only
+		// rejects replies starting with "error:").
+		logging.Info("GSTATS", subPath, game.Name, "words", wordsOf(data[4:]))
 		return []byte("done"), true
 
 	case "/web/client/get.asp", "/web/client/get2.asp":

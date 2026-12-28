@@ -86,6 +86,11 @@ func TestCalcRequest(t *testing.T) {
 	if !ok || string(reply) != "done" {
 		t.Errorf("calc reply %q ok=%v", reply, ok)
 	}
+	jp := &common.GameInfo{Name: "yakumods", GameStatsKey: "ZBhKXzSbvXSQPGevNtVJ", GameStatsConstants: "00015f35000076f30000000106624819"}
+	reply, ok = handleRanking(jp, "/web/client/calc2.asp", url.Values{"data": {encodeWebData(t, jp, plain[:16])}})
+	if !ok || string(reply) != "done" {
+		t.Errorf("calc2 reply %q ok=%v", reply, ok)
+	}
 	if _, ok := handleRanking(game, "/web/client/calc.asp", url.Values{"data": {"AAAA"}}); ok {
 		t.Error("garbage calc request accepted")
 	}
