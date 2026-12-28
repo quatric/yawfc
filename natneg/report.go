@@ -38,6 +38,7 @@ func (session *NATNEGSession) handleReport(conn net.PacketConn, addr net.Addr, b
 		}
 
 		client.Result[client.ConnectingIndex] = result
+		session.relayReport(clientIndex, client.ConnectingIndex, client.GameName, result)
 		connecting, ok := session.Clients[client.ConnectingIndex]
 		client.ConnectingIndex = clientIndex
 		client.ConnectAck = false

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Settings of the NATNEG match relay (see <natnegRelay> in config_example.xml). Copy this to natneg_relay.xml.
+     The server reads it again whenever it changes. A missing or broken file means every match goes directly.
+
+     mode of a game (its GameSpy game name):
+       off       never relayed (the same as not listing the game)
+       fallback  direct first; the relay only for two players whose last try failed in the past 30 minutes
+       always    every match of two logged-in players
+
+     While everyone is not "true", only a match between two of the testProfile players uses the relay. -->
+<natnegRelay everyone="false">
+     <!--
+     <game name="mariokartds" mode="fallback"/>
+     <testProfile>1234</testProfile>
+     <testProfile>5678</testProfile>
+     -->
+</natnegRelay>

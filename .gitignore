@@ -1,5 +1,6 @@
 # Local configuration files
 config.xml
+natneg_relay.xml
 profanity.txt
 *.der
 *.pem

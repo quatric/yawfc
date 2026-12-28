@@ -26,13 +26,15 @@ func (session *NATNEGSession) sendConnectRequests(moduleName string) {
 			}
 
 			logging.Notice(moduleName, "Exchange connect requests between", aurora.BrightCyan(id), "and", aurora.BrightCyan(destID))
+			// "" means a direct match. Decided once here, so every resend below carries the same address.
+			relayAddr := session.relayEndpoint(sender, destination)
 			sender.ConnectingIndex = destID
 			sender.ConnectAck = false
 			destination.ConnectingIndex = id
 			destination.ConnectAck = false
 
 			waitGroup.Add(1)
-			go func(session *NATNEGSession, sender *NATNEGClient, destination *NATNEGClient) {
+			go func(session *NATNEGSession, sender *NATNEGClient, destination *NATNEGClient, relayAddr string) {
 				defer waitGroup.Done()
 				for {
 					if inShutdown.Load() {
@@ -57,6 +59,10 @@ func (session *NATNEGSession) sendConnectRequests(moduleName string) {
 					destServerIP, destNegotiateIP := destination.ServerIP, destination.NegotiateIP
 					session.mutex.Unlock()
 
+					if relayAddr != "" {
+						senderServerIP, destServerIP = relayAddr, relayAddr
+					}
+
 					if sendToDest {
 						check = true
 						sendConnectRequestPacket(natnegConn, senderServerIP, destNegotiateIP, destination.Cookie, version)
@@ -73,7 +79,7 @@ func (session *NATNEGSession) sendConnectRequests(moduleName string) {
 
 					time.Sleep(500 * time.Millisecond)
 				}
-			}(session, sender, destination)
+			}(session, sender, destination, relayAddr)
 		}
 	}
 }

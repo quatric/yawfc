@@ -97,6 +97,28 @@ type Config struct {
 
 	// The Nintendo Video SpotPass server (package nintendovideo); off unless a data directory is set.
 	NintendoVideo NintendoVideoConfig `xml:"nintendoVideo"`
+
+	// The match relay for NATNEG (natneg/relay.go); off unless PublicIP is set.
+	NATNEGRelay NATNEGRelayConfig `xml:"natnegRelay"`
+}
+
+// NATNEGRelayConfig sets up the UDP forwarder that can stand between the two consoles of a match. It is read once at
+// start. Which games and players use it is in SettingsFile, which is read again whenever it changes.
+type NATNEGRelayConfig struct {
+	// The server's public IPv4 address as the consoles reach it. Empty leaves the relay off.
+	PublicIP string `xml:"publicIP"`
+	// Address to listen on; 0.0.0.0 when left out. Set it to the address given to the consoles if the server has several.
+	Bind string `xml:"bind"`
+	// UDP port range of the relay, open in the firewall; 30000 to 31999 when left out.
+	PortLow  int `xml:"portLow"`
+	PortHigh int `xml:"portHigh"`
+	// Limits: pairs in total (2000), per player (8) and per public IP (16) when left out.
+	MaxPairs          int `xml:"maxPairs"`
+	MaxPairsPerPlayer int `xml:"maxPairsPerPlayer"`
+	MaxPairsPerIP     int `xml:"maxPairsPerIP"`
+	// File with the per-game modes and the test profile IDs; natneg_relay.xml when left out. A missing or broken file
+	// means every match goes directly.
+	SettingsFile string `xml:"settingsFile"`
 }
 
 type NintendoVideoConfig struct {

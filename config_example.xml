@@ -290,4 +290,25 @@
           <publicURL>https://video.mariocube.com</publicURL>
      </nintendoVideo>
      -->
+
+     <!-- Match relay: NATNEG can give both consoles of a match the address of a UDP port on this server instead of each
+          other's, and the server then passes their packets on without reading them (natneg/relay.go, udpforward/). One
+          port per pair of consoles, taken from portLow..portHigh: open that range (UDP) in the firewall. Off unless
+          publicIP, the address the consoles reach this server at, is set. Which games use it is in settingsFile
+          (natneg_relay.example.xml), which is read again whenever it changes, so it can be switched off without a
+          restart. Only two logged-in players that matchmaking put in one group can use it. A restart of the server ends
+          every relayed match, so restart it when none are running. -->
+
+     <!--
+     <natnegRelay>
+          <publicIP>203.0.113.10</publicIP>
+          <bind>0.0.0.0</bind>
+          <portLow>30000</portLow>
+          <portHigh>31999</portHigh>
+          <maxPairs>2000</maxPairs>
+          <maxPairsPerPlayer>8</maxPairsPerPlayer>
+          <maxPairsPerIP>16</maxPairsPerIP>
+          <settingsFile>natneg_relay.xml</settingsFile>
+     </natnegRelay>
+     -->
 </Config>

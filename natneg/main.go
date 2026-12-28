@@ -64,6 +64,9 @@ type NATNEGSession struct {
 	Cookie  uint32
 	mutex   sync.RWMutex
 	Clients map[byte]*NATNEGClient
+
+	// Match relay decisions by pair of client indexes. Not saved with the session: a restart ends relayed matches.
+	relays map[[2]byte]*relayEntry
 }
 
 type NATNEGClient struct {
@@ -99,6 +102,7 @@ func StartServer(reload bool) {
 
 	natnegConn = conn
 	inShutdown.Store(false)
+	startRelay(config.NATNEGRelay)
 
 	if reload {
 		// Load state
@@ -308,6 +312,10 @@ func closeSession(moduleName string, session *NATNEGSession) {
 
 	session.mutex.Lock()
 	defer session.mutex.Unlock()
+
+	// Forget the relay pairs of this session. The forwarders stay: a relayed match goes on after NATNEG is done, and
+	// each one ends when it goes quiet.
+	session.relays = nil
 
 	// Disconnect each client
 	for _, client := range session.Clients {

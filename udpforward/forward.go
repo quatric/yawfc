@@ -93,11 +93,11 @@ func (f *Forwarder) Open(cookie uint32, ipA, ipB netip.Addr) (*Pair, error) {
 		go func() {
 			p.run()
 			c.Close()
-			close(p.done)
 			f.mu.Lock()
 			f.open--
 			f.rest[port] = time.Now().Add(PortRest)
 			f.mu.Unlock()
+			close(p.done) // last: whoever sees Done may Open again at once and finds the slot free
 		}()
 		return p, nil
 	}
