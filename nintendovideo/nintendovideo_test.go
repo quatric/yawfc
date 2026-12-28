@@ -290,6 +290,9 @@ func TestHandler(t *testing.T) {
 	if w := get("GET", "/p01/nppl/x/policylist.xml", nil); w.Code != 200 || !strings.Contains(w.Body.String(), "<policylist") {
 		t.Errorf("policylist: %d %q", w.Code, w.Body.String())
 	}
+	if w := get("GET", "/p01/nsavlru9ZBRLJNiPwcm/ESP_CNF/EU_CONFIG?tm=4", nil); w.Code != 404 {
+		t.Errorf("EU_CONFIG = %d, want 404", w.Code)
+	}
 	if w := get("GET", "/1/1/1/CHECK", nil); w.Code != 404 {
 		t.Errorf("CHECK = %d, want 404", w.Code)
 	}

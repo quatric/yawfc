@@ -170,6 +170,9 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		path = "/"
 	}
 	switch {
+	case strings.HasSuffix(path, "_CONFIG"):
+		// The European app's ESP_CNF/EU_CONFIG sits under /p01/ but is not a policylist, and there is no copy to serve.
+		replyText(w, r, http.StatusNotFound, "Not Found")
 	case strings.Contains(path, "policylist") || strings.HasPrefix(path, "/p01/") || strings.HasPrefix(path, "/nppl/"):
 		reply(w, r, http.StatusOK, policylist(), "application/xml; charset=utf-8")
 	case strings.HasSuffix(path, "/CHECK"):
