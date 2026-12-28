@@ -339,9 +339,14 @@ func (e *expression) evalLike(args []*TreeNode) int64 {
 	}
 }
 
+const maxLikePattern = 256
+
 func (e *expression) evalLikeSingle(arg1, arg2 *TreeNode) int64 {
 	val1 := e.getString(arg1)
 	val2 := e.getString(arg2)
+	if len(val2) > maxLikePattern {
+		panic("LIKE pattern is too long")
+	}
 
 	allowedCharacters := `abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_%\`
 

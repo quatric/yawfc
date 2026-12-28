@@ -101,7 +101,7 @@ func ticketOrigin(body []byte) (ours, foreign bool) {
 		return false, false
 	}
 	ticket := common.GPCMLoginTicket{}
-	err := ticket.Unmarshal(string(m[1]))
+	err := ticket.Unmarshal(string(m[1]), "mariokartwii")
 	ours = err == nil || errors.Is(err, common.ErrTokenExpired)
 	return ours, !ours
 }

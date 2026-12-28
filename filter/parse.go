@@ -2,6 +2,7 @@
 package filter
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"unicode"
@@ -17,7 +18,16 @@ type parser struct {
 	state stateFn
 }
 
+// Limits on filter expressions, which come from strangers.
+const (
+	MaxLength = 8192
+	maxDepth  = 128
+)
+
 func Parse(input string) (root *TreeNode, err error) {
+	if len(input) > MaxLength {
+		return nil, errors.New("filter expression is too long")
+	}
 	defer func() {
 		if str := recover(); str != nil {
 			root = nil
@@ -29,6 +39,9 @@ func Parse(input string) (root *TreeNode, err error) {
 	parse := &parser{NewScanner(input), root, root, nil, nil}
 	parse.parse()
 	err = parse.err
+	if err == nil && root.deeperThan(maxDepth) {
+		return nil, errors.New("filter expression is nested too deeply")
+	}
 	return root, err
 }
 

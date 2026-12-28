@@ -1,15 +1,18 @@
 package database
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"strconv"
 	"strings"
+	"time"
 	"wwfc/common"
 	"wwfc/filter"
 
 	"github.com/jackc/pgconn"
 	"github.com/jackc/pgerrcode"
+	"github.com/jackc/pgx/v4"
 	"github.com/jackc/pgx/v4/pgxpool"
 )
 
@@ -42,6 +45,11 @@ type SakeRecord struct {
 }
 
 const (
+	maxSakeRowsRead  = 20000
+	sakeQueryTimeout = 15 * time.Second
+)
+
+const (
 	getSakeRecordsQuery = `
 		SELECT owner_id, record_id, fields 
 		FROM sake_records 
@@ -71,6 +79,11 @@ const (
 		  AND table_id = $2 
 		  AND record_id = $3 
 		  AND owner_id = $4`
+
+	isProfileBannedQuery = `
+		SELECT COALESCE(has_ban, false) AND (ban_expires IS NULL OR ban_expires > $2)
+		FROM users
+		WHERE profile_id = $1`
 
 	checkMaxSakeRecordsQuery = `
 		SELECT COUNT(*) 
@@ -249,7 +262,11 @@ func (c *Connection) GetSakeRecords(gameId int, ownerIds []int32, tableId string
 		query += " AND (" + filterQuery + ")"
 	}
 
-	rows, err := c.pool.Query(c.ctx, query, gameId, tableId, ownerIds, recordIds)
+	ctx, cancel := context.WithTimeout(c.ctx, sakeQueryTimeout)
+	defer cancel()
+	query += " LIMIT " + strconv.Itoa(maxSakeRowsRead)
+
+	rows, err := c.pool.Query(ctx, query, gameId, tableId, ownerIds, recordIds)
 	if err != nil {
 		return nil, err
 	}
@@ -322,6 +339,16 @@ func (c *Connection) InsertSakeRecord(record SakeRecord) (recordId int32, err er
 		// Retry if unique violation occurred, as the record ID is generated randomly
 	}
 	return recordId, err
+}
+
+// IsProfileBanned reports whether the profile has a ban in force.
+func (c *Connection) IsProfileBanned(profileId uint32) (bool, error) {
+	var banned bool
+	err := c.pool.QueryRow(c.ctx, isProfileBannedQuery, profileId, time.Now().UTC()).Scan(&banned)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return banned, err
 }
 
 func (c *Connection) IsMaxSakeRecordsReached(profileId uint32, maxRecords int) (bool, error) {

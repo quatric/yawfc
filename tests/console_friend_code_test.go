@@ -101,14 +101,14 @@ func TestConsoleFriendCodeLoginTicketSecretPersists(t *testing.T) {
 	if err := db.LoadLoginTicketSecret(); err != nil {
 		t.Fatal(err)
 	}
-	ticket := common.GPCMLoginTicket{ProfileID: 4242}.Marshal()
+	ticket := common.GPCMLoginTicket{ProfileID: 4242}.Marshal("")
 
 	// A second load, as after a restart, reads the same stored secret.
 	if err := db.LoadLoginTicketSecret(); err != nil {
 		t.Fatal(err)
 	}
 	var out common.GPCMLoginTicket
-	if err := out.Unmarshal(ticket); err != nil || out.ProfileID != 4242 {
+	if err := out.Unmarshal(ticket, ""); err != nil || out.ProfileID != 4242 {
 		t.Fatalf("ticket did not survive a reload: %v %+v", err, out)
 	}
 }

@@ -17,7 +17,7 @@ func ticketBody(ticket string) string {
 }
 
 func TestHasForeignTicket(t *testing.T) {
-	ours := common.GPCMLoginTicket{ProfileID: 1000000001}.Marshal()
+	ours := common.GPCMLoginTicket{ProfileID: 1000000001}.Marshal("mariokartwii")
 	for _, tc := range []struct {
 		body string
 		want bool
@@ -68,7 +68,7 @@ func TestMarioKartSakeWithoutPinFollowsTheTicket(t *testing.T) {
 func TestMarioKartChannelSakeKeepsOurTicketHereDespiteAPin(t *testing.T) {
 	got := mkcLocal(t, "127.0.0.1:1")
 	mkcPinClient(t, "127.0.0.1:1") // nothing listening
-	body := ticketBody(common.GPCMLoginTicket{ProfileID: 1000000001}.Marshal())
+	body := ticketBody(common.GPCMLoginTicket{ProfileID: 1000000001}.Marshal("mariokartwii"))
 	if w := mkcPost(t, "mkc.rc24.xyz", "/SakeIDService", body); w.Code != http.StatusOK || len(*got) != 1 {
 		t.Errorf("got %d, local handler saw %q, want the request answered here", w.Code, *got)
 	}

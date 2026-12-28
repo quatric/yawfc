@@ -28,7 +28,7 @@ type sakeClient struct {
 
 func (c sakeClient) call(profile uint32, action, inner string) string {
 	c.t.Helper()
-	ticket := common.GPCMLoginTicket{ProfileID: profile}.Marshal()
+	ticket := common.GPCMLoginTicket{ProfileID: profile}.Marshal(c.game)
 	body := fmt.Sprintf(`<?xml version="1.0"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>`+
 		`<%[1]s xmlns="http://gamespy.net/sake"><gameid>%[2]d</gameid><secretKey>%[3]s</secretKey><loginTicket>%[4]s</loginTicket>%[5]s</%[1]s>`+
 		`</soap:Body></soap:Envelope>`, action, common.GetGameIDOrPanic(c.game), c.secret, ticket, inner)

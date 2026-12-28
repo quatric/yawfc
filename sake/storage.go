@@ -2,12 +2,16 @@ package sake
 
 import (
 	"encoding/xml"
+	"fmt"
 	"io"
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
+	"time"
 	"wwfc/common"
 	"wwfc/database"
+	"wwfc/filter"
 	"wwfc/logging"
 
 	"github.com/jackc/pgx/v4"
@@ -47,6 +51,14 @@ const (
 
 // Sake storage requests are small SOAP documents.
 const maxStorageRequestSize = 1 << 20
+
+const (
+	maxSakeNameLength  = 64
+	maxRequestedFields = 256
+	maxRequestedIDs    = 1024
+	maxSortLength      = 256
+	maxReturnedRecords = 1000
+)
 
 type Result string
 
@@ -208,7 +220,7 @@ func handleStorageRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	logging.Info("SAKE", "Received storage request with SOAPAction:", aurora.Yellow(headerAction), "and body:", aurora.Cyan(string(body)))
+	started := time.Now()
 
 	// Parse the SOAP request XML
 	soap := StorageRequestEnvelope{}
@@ -238,7 +250,14 @@ func handleStorageRequest(w http.ResponseWriter, r *http.Request) {
 			logging.Error(moduleName, "Failed to get request identity:", aurora.Cyan(result))
 			response.Body.setResultTag(xmlName, result)
 		} else {
-			response.Body = handler(moduleName, profileId, gameInfo, soap.Body.Data)
+			request := soap.Body.Data
+			if result := checkRequestLimits(request); result != ResultSuccess {
+				logging.Error(moduleName, "Request over limits:", aurora.Cyan(result))
+				response.Body.setResultTag(xmlName, result)
+			} else {
+				response.Body = handler(moduleName, profileId, gameInfo, request)
+				logRequest(moduleName, gameInfo, request)
+			}
 		}
 	} else {
 		logging.Error(moduleName, "Invalid SOAPAction or XML request:", aurora.Cyan(headerAction))
@@ -249,15 +268,69 @@ func handleStorageRequest(w http.ResponseWriter, r *http.Request) {
 		panic(err)
 	}
 
-	logging.Info(moduleName, "Responding with body:", aurora.Cyan(string(out)))
-
 	payload := append([]byte(xml.Header), out...)
+
+	writeStorageAnswer(moduleName, w, payload, started)
+}
+
+// A console on weak Wi-Fi needs well over ten seconds for a long list. Only the sending is limited here.
+func writeStorageAnswer(moduleName string, w http.ResponseWriter, payload []byte, started time.Time) {
+	limit := 20 * time.Second
+	if len(payload) > 8<<10 {
+		limit = 60 * time.Second
+	}
+	// Not supported by test recorders; the server's own connections support it.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(limit))
 
 	w.Header().Set("Content-Type", "text/xml")
 	w.Header().Set("Content-Length", strconv.Itoa(len(payload)))
 	if _, err := w.Write(payload); err != nil {
 		logging.Error(moduleName, "Failed to write response:", err)
+		return
 	}
+	logging.Info(moduleName, "Answered", len(payload), "bytes in", time.Since(started).Round(time.Millisecond))
+}
+
+func checkRequestLimits(request StorageRequestCommon) Result {
+	if request.TableID != "" && !validSakeName(request.TableID) {
+		return ResultTableNotFound
+	}
+	if len(request.Fields.String) > maxRequestedFields {
+		return ResultFieldNotFound
+	}
+	if len(request.OwnerIDs.Int) > maxRequestedIDs || len(request.RecordIDs.Int) > maxRequestedIDs {
+		return ResultRecordLimitReached
+	}
+	if len(request.Filter) > filter.MaxLength {
+		return ResultFilterInvalid
+	}
+	if len(request.Sort) > maxSortLength {
+		return ResultSortInvalid
+	}
+	return ResultSuccess
+}
+
+// validSakeName reports whether s can be the name of a table or field.
+func validSakeName(s string) bool {
+	if s == "" || len(s) > maxSakeNameLength {
+		return false
+	}
+	for _, c := range s {
+		if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') && c != '_' && c != '.' && c != '-' {
+			return false
+		}
+	}
+	return true
+}
+
+// logRequest records the shape of a request, for writing table definitions. It never logs keys or tickets.
+func logRequest(moduleName string, gameInfo common.GameInfo, request StorageRequestCommon) {
+	names := request.Fields.String
+	for _, field := range request.Values.RecordFields {
+		names = append(names, field.Name)
+	}
+	logging.Info(moduleName, aurora.Yellow(request.XMLName.Local), "game", aurora.BrightCyan(gameInfo.Name), "table", fmt.Sprintf("%q", request.TableID),
+		"fields", fmt.Sprintf("%.600q", strings.Join(names, ",")), "filter", fmt.Sprintf("%.200q", request.Filter), "sort", fmt.Sprintf("%.80q", request.Sort))
 }
 
 func getRequestIdentity(moduleName string, request StorageRequestCommon) (uint32, common.GameInfo, Result) {
@@ -269,14 +342,22 @@ func getRequestIdentity(moduleName string, request StorageRequestCommon) (uint32
 
 	// Some DS titles (e.g. Mario vs. Donkey Kong 2) omit the secret key and rely on the login ticket alone.
 	if request.SecretKey != "" && gameInfo.SecretKey != request.SecretKey {
-		logging.Error(moduleName, "Mismatch", aurora.BrightCyan(gameInfo.Name), "secret key:", aurora.Cyan(request.SecretKey), "!=", aurora.BrightCyan(gameInfo.SecretKey))
+		logging.Error(moduleName, "Secret key mismatch for", aurora.BrightCyan(gameInfo.Name))
 		return 0, common.GameInfo{}, ResultSecretKeyInvalid
 	}
 
 	loginTicket := common.GPCMLoginTicket{}
-	if err := loginTicket.Unmarshal(request.LoginTicket); err != nil {
+	if err := loginTicket.Unmarshal(request.LoginTicket, gameInfo.Name); err != nil {
 		logging.Error(moduleName, err)
 		return 0, common.GameInfo{}, ResultLoginTicketInvalid
+	}
+
+	if banned, err := db.IsProfileBanned(loginTicket.ProfileID); err != nil {
+		logging.Error(moduleName, "Failed to check ban:", err)
+		return 0, common.GameInfo{}, ResultDatabaseUnavailable
+	} else if banned {
+		logging.Warn(moduleName, "Profile", aurora.Cyan(loginTicket.ProfileID), "is banned")
+		return 0, common.GameInfo{}, ResultNoPermission
 	}
 
 	return loginTicket.ProfileID, *gameInfo, ResultSuccess
@@ -554,6 +635,10 @@ func getInputFields(moduleName string, request StorageRequestCommon, table *Sake
 	}
 
 	for _, field := range request.Values.RecordFields {
+		if !validSakeName(field.Name) {
+			logging.Error(moduleName, "Invalid field name", fmt.Sprintf("%.80q", field.Name))
+			return nil, ResultFieldNotFound
+		}
 		value := field.Value.Value.Value
 		fieldType, ok := tagToSakeType[field.Value.Value.XMLName.Local]
 		if !ok {
@@ -571,7 +656,7 @@ func getInputFields(moduleName string, request StorageRequestCommon, table *Sake
 			Value: value,
 		}
 		if result := table.CheckValidField(field.Name, sakeField); result != ResultSuccess {
-			logging.Error(moduleName, "Invalid value for field", aurora.Cyan(field.Name).String()+":", aurora.Cyan(value))
+			logging.Error(moduleName, "Invalid value for field", aurora.Cyan(field.Name), "of length", len(value))
 			return nil, result
 		}
 		var result Result
@@ -599,6 +684,9 @@ func fillResponseValues(moduleName string, profileId uint32, table *SakeTable, r
 		}
 	}
 	for _, record := range records {
+		if len(response.ArrayOfRecordValue) >= maxReturnedRecords {
+			break
+		}
 		valueArray := ArrayOfRecordValue{}
 		for _, field := range request.Fields.String {
 			if field == "my_rating" && myRatings != nil {
@@ -644,8 +732,9 @@ func fillResponseValues(moduleName string, profileId uint32, table *SakeTable, r
 			var result Result
 			fieldValue.Value, result = table.FilterFieldFromDatabase(field, fieldValue.Value, record.OwnerId == int32(profileId))
 			if result != ResultSuccess {
-				logging.Error(moduleName, "Failed to filter to client value for field", aurora.Cyan(field), ":", aurora.Cyan(result))
-				return ArrayOfArrayOfRecordValue{}, result
+				logging.Error(moduleName, "Skipping record", record.RecordId, "as field", aurora.Cyan(field), "failed to filter:", aurora.Cyan(result))
+				valueArray = ArrayOfRecordValue{}
+				break
 			}
 			value := fillValue(fieldValue.Type, fieldValue.Value)
 			valueArray.RecordValues = append(valueArray.RecordValues, RecordValue{Value: value})

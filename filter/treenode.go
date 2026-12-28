@@ -121,8 +121,22 @@ func (n *TreeNode) StringContent() string {
 }
 
 func (n *TreeNode) String() string {
-	if n.StringContent() == "" {
+	// Once only: calling it twice per level takes exponential time on a deep tree.
+	content := n.StringContent()
+	if content == "" {
 		return n.Value.String()
 	}
-	return fmt.Sprintf("[%s:%s]", n.Value.String(), n.StringContent())
+	return fmt.Sprintf("[%s:%s]", n.Value.String(), content)
+}
+
+func (n *TreeNode) deeperThan(limit int) bool {
+	if limit < 0 {
+		return true
+	}
+	for _, child := range n.items {
+		if child.deeperThan(limit - 1) {
+			return true
+		}
+	}
+	return false
 }

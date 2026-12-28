@@ -1,5 +1,3 @@
-//go:build integration
-
 package nas
 
 import (
@@ -15,8 +13,8 @@ func TestConsoleTLSWriteSplitsRecords(t *testing.T) {
 	cipher, _ := rc4.NewCipher([]byte("k"))
 	c := &consoleTLSConn{Conn: a, MacFn: macMD5(VersionTLS10, make([]byte, 16)), Cipher: cipher, Version: VersionTLS10}
 	go func() {
-		n, err := c.Write(make([]byte, 10000))
-		if err != nil || n != 10000 {
+		n, err := c.Write(make([]byte, 60000))
+		if err != nil || n != 60000 {
 			t.Error(n, err)
 		}
 		a.Close()
@@ -32,7 +30,7 @@ func TestConsoleTLSWriteSplitsRecords(t *testing.T) {
 		total += l - 16
 		data = data[5+l:]
 	}
-	if records != 3 || total != 10000 {
+	if records != 15 || total != 60000 {
 		t.Fatalf("records=%d plaintext=%d", records, total)
 	}
 }

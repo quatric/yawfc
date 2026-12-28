@@ -103,7 +103,7 @@ func (g *GameSpySession) pmdLogin(command common.GameSpyCommand) {
 	g.User.LastName = profile.LastName
 
 	g.AuthToken = authToken
-	g.LoginTicket = common.GPCMLoginTicket{ProfileID: g.User.ProfileId}.Marshal()
+	g.LoginTicket = common.GPCMLoginTicket{ProfileID: g.User.ProfileId}.Marshal(g.GameName)
 	g.SessionKey = int32(common.RandInt63n(290000000) + 10000000)
 	g.LoggedIn = true
 

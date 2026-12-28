@@ -134,17 +134,20 @@ type GPCMLoginTicket struct {
 // fails the tag check (forgery chance 2^-64).
 const gpcmLoginTicketSize = aes.BlockSize
 
-func ticketTag(fields []byte) []byte {
+// The tag also covers the secret key of the game the ticket was issued to, so that it only opens that game's
+// storage. Titles that share a key (regions and versions of one game) share storage.
+func ticketTag(fields []byte, gameKey string) []byte {
 	m := hmac.New(sha256.New, loginTicketMAC)
 	m.Write(fields)
+	m.Write([]byte(gameKey))
 	return m.Sum(nil)[:aes.BlockSize-8]
 }
 
-func (t GPCMLoginTicket) Marshal() string {
+func (t GPCMLoginTicket) Marshal(gameName string) string {
 	plain := make([]byte, aes.BlockSize)
 	binary.LittleEndian.PutUint32(plain[0:4], uint32(time.Now().UTC().Unix()))
 	binary.LittleEndian.PutUint32(plain[4:8], t.ProfileID)
-	copy(plain[8:], ticketTag(plain[:8]))
+	copy(plain[8:], ticketTag(plain[:8], ticketGameKey(gameName)))
 
 	block, err := aes.NewCipher(loginTicketKey)
 	ShouldNotError(err)
@@ -154,7 +157,18 @@ func (t GPCMLoginTicket) Marshal() string {
 	return base64.StdEncoding.EncodeToString(out)
 }
 
-func (t *GPCMLoginTicket) Unmarshal(ticket string) error {
+func ticketGameKey(gameName string) string {
+	if info := GetGameInfoByName(gameName); info != nil {
+		return info.SecretKey
+	}
+	return ""
+}
+
+// Tickets issued before this moment are not bound to a game. They have all expired 48 hours after it.
+var unboundTicketCutoff = time.Date(2026, 12, 28, 19, 0, 0, 0, time.UTC)
+
+// Unmarshal checks a ticket presented for the game named gameName.
+func (t *GPCMLoginTicket) Unmarshal(ticket string, gameName string) error {
 	blob, err := base64.StdEncoding.DecodeString(ticket)
 	if err != nil {
 		return err
@@ -169,7 +183,10 @@ func (t *GPCMLoginTicket) Unmarshal(ticket string) error {
 	plain := make([]byte, aes.BlockSize)
 	block.Decrypt(plain, blob)
 
-	if !hmac.Equal(plain[8:], ticketTag(plain[:8])) {
+	bound := hmac.Equal(plain[8:], ticketTag(plain[:8], ticketGameKey(gameName)))
+	unbound := hmac.Equal(plain[8:], ticketTag(plain[:8], "")) &&
+		time.Unix(int64(binary.LittleEndian.Uint32(plain[0:4])), 0).Before(unboundTicketCutoff)
+	if !bound && !unbound {
 		return ErrTokenMagic
 	}
 
