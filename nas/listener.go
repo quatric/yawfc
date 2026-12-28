@@ -46,6 +46,18 @@ func (c *nasInConn) Close() error {
 	return err
 }
 
+// dropOnPanic is deferred by the goroutines that read what a stranger sends. Nothing else recovers there, so a panic
+// would take the whole server down instead of one connection.
+func dropOnPanic(conn net.Conn, pw *io.PipeWriter) {
+	if r := recover(); r != nil {
+		logging.Error("NAS:"+conn.RemoteAddr().String(), "Panic while reading the connection:", r)
+		if pw != nil {
+			_ = pw.CloseWithError(io.ErrUnexpectedEOF)
+		}
+		_ = conn.Close()
+	}
+}
+
 func (l *httpListener) Accept() (net.Conn, error) {
 	conn, err := l.Listener.Accept()
 	if err != nil {
@@ -55,6 +67,7 @@ func (l *httpListener) Accept() (net.Conn, error) {
 	pr, pw := io.Pipe()
 	c := &nasInConn{Conn: conn, in: pr, ready: make(chan struct{})}
 	go func() {
+		defer dropOnPanic(conn, pw)
 		pc := withProxyHeader(conn)
 		c.remote = pc.RemoteAddr()
 		close(c.ready)
@@ -127,12 +140,14 @@ func (l *tlsListener) acceptLoop() {
 		}
 
 		go func() {
+			defer dropOnPanic(conn, nil)
 			pc := withProxyHeader(conn)
 			// A NoSSL-patched game speaks plain HTTP to the same host and port; a request starts with an upper-case
 			// method letter, a TLS (0x16) or SSLv2-style (0x80) hello never does.
 			if b, err := pc.r.Peek(1); err == nil && b[0] >= 'A' && b[0] <= 'Z' {
 				pr, pw := io.Pipe()
 				go func() {
+					defer dropOnPanic(pc, pw)
 					if err := filterDuplicateHost(pw, pc.r); err != nil {
 						_ = pw.CloseWithError(err)
 						return
@@ -200,6 +215,7 @@ func (l *tlsListener) acceptLoop() {
 
 			pr, pw := io.Pipe()
 			go func() {
+				defer dropOnPanic(conn, pw)
 				r := bufio.NewReader(&tlsConn)
 				if err := filterDuplicateHost(pw, r); err != nil {
 					_ = pw.CloseWithError(err)
