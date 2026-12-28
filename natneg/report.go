@@ -31,7 +31,7 @@ func (session *NATNEGSession) handleReport(conn net.PacketConn, addr net.Addr, b
 	moduleName := "NATNEG:" + fmt.Sprintf("%08x/", session.Cookie) + addr.String()
 	logging.Notice(moduleName, "Report from", aurora.BrightCyan(clientIndex), "result:", aurora.Cyan(result))
 
-	if client, exists := session.Clients[clientIndex]; exists {
+	if client, exists := session.Clients[clientIndex]; exists && client.sameHost(addr) {
 		if client.ConnectingIndex == clientIndex {
 			logging.Error(moduleName, "Client", aurora.BrightCyan(clientIndex), "reported result with no connection attempt")
 			return

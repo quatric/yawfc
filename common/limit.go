@@ -34,6 +34,17 @@ func (l *RateLimiter) Allow(address string) bool {
 	return l.allowAt(HostOf(address), time.Now())
 }
 
+// Exhausted reports whether address has nothing left, without using any.
+func (l *RateLimiter) Exhausted(address string) bool {
+	if IsInternalIP(address) {
+		return false
+	}
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	b := l.buckets[HostOf(address)]
+	return b != nil && b.tokens+time.Since(b.last).Seconds()*l.rate < 1
+}
+
 func (l *RateLimiter) allowAt(key string, now time.Time) bool {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()

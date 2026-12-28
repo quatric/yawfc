@@ -71,7 +71,9 @@ func heartbeat(moduleName string, conn net.PacketConn, addr net.UDPAddr, buffer 
 	if ok && statechanged == "2" {
 		logging.Notice(moduleName, "Client session shutdown")
 		mutex.Lock()
-		removeSession(lookupAddr)
+		if session := sessions[lookupAddr]; session != nil && session.SessionID == sessionId {
+			removeSession(lookupAddr)
+		}
 		mutex.Unlock()
 		return
 	}

@@ -261,6 +261,10 @@ func GetConfig() Config {
 		config.AllowMultipleDeviceIDs = "never"
 	}
 
+	if config.Password == "password" {
+		panic("config.xml still has the example database password; set a password of your own")
+	}
+
 	configLoaded = true
 
 	return config

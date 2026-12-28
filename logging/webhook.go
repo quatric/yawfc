@@ -43,6 +43,12 @@ type webhookPayload struct {
 	Embeds    []webhookEmbed `json:"embeds"`
 }
 
+// Addresses, console identifiers and friend numbers stay out of chat services.
+var privateEventKeys = map[string]bool{
+	"ip_address": true, "ip": true, "wii_number": true, "console_friend_code": true, "friend_code": true,
+	"ng_device_id": true, "device_id": true, "csnum": true, "mac_address": true,
+}
+
 func encodeWebhookValue(value any) string {
 	if value == nil {
 		return ""
@@ -59,7 +65,9 @@ func encodeWebhookValue(value any) string {
 		return sb.String()
 	}
 
-	return "  - ``" + strings.ReplaceAll(fmt.Sprintf("%v", value), "``", "` `") + "``"
+	// A line break would end the code span, and a name could then add a link of its own.
+	text := strings.NewReplacer("\r", " ", "\n", " ", "`", "'").Replace(fmt.Sprintf("%v", value))
+	return "  - ``" + text + "``"
 }
 
 func (w WebhookConfig) ReportEvent(eventType string, eventData map[string]any) {
@@ -83,6 +91,9 @@ func (w WebhookConfig) ReportEvent(eventType string, eventData map[string]any) {
 		// An event can set the embed's side stripe with an int "embed_color" (0xRRGGBB); it is not shown as a field.
 		if c, ok := value.(int); ok && key == "embed_color" {
 			embed.Color = c
+			continue
+		}
+		if privateEventKeys[key] {
 			continue
 		}
 		embed.Description += "- " + key + "\n" + encodeWebhookValue(value) + "\n"

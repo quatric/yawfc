@@ -83,6 +83,9 @@ func normalizeWord(word string) string {
 	return normalized.String()
 }
 
+// A console asks about a name or two, not a list.
+const maxCheckedWords = 64
+
 func IsBadWord(word string) (bool, error) {
 	if !isProfanityFileCached() {
 		err := CacheProfanityFile()
@@ -169,7 +172,8 @@ func handleAuthProfanityEndpoint(w http.ResponseWriter, r *http.Request) {
 	// TODO - Handle wtype? Unsure what this field does, seems to always be an empty string
 
 	prwords := ""
-	for _, word := range strings.Split(words, "\t") {
+	list := strings.Split(words, "\t")
+	for _, word := range list[:min(len(list), maxCheckedWords)] {
 		if isBadWord, _ := IsBadWord(word); isBadWord {
 			prwords += "1"
 		} else {

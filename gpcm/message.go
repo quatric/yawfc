@@ -167,9 +167,9 @@ func (g *GameSpySession) bestieMessage(command common.GameSpyCommand) {
 
 	switch cmd {
 	case common.MatchReservation:
-		g.QR2IP = uint64(msgMatchData.Reservation.PublicIP) | (uint64(msgMatchData.Reservation.PublicPort) << 32)
+		g.setQR2IP(msgMatchData.Reservation.PublicIP, msgMatchData.Reservation.PublicPort)
 	case common.MatchResvOK:
-		g.QR2IP = uint64(msgMatchData.ResvOK.PublicIP) | (uint64(msgMatchData.ResvOK.PublicPort) << 32)
+		g.setQR2IP(msgMatchData.ResvOK.PublicIP, msgMatchData.ResvOK.PublicPort)
 	}
 
 	mutex.Lock()
@@ -299,6 +299,19 @@ func (g *GameSpySession) bestieMessage(command common.GameSpyCommand) {
 
 }
 
+// setQR2IP records where the game says it is in matchmaking. Only its own address counts: naming another player's
+// would let it act on that player's session.
+func (g *GameSpySession) setQR2IP(ip uint32, port uint16) {
+	addr := uint64(ip) | (uint64(port) << 32)
+	// Carriers can give one console's connections different addresses, so its own QR2 session counts too.
+	if !common.IsInternalIP(g.RemoteAddr) && ip != uint32(common.IPFormatNoPortToInt(g.RemoteAddr)) && !qr2.OwnsSession(g.User.ProfileId, addr) {
+		logging.Warn(g.ModuleName, "Matchmaking address in message is not the sender's")
+		g.QR2IP = 0
+		return
+	}
+	g.QR2IP = addr
+}
+
 func (g *GameSpySession) mungeMatchReservation(toSession *GameSpySession, msgMatchData *common.MatchCommandData, toProfileId uint32, sameAddress bool) bool {
 	if g.QR2IP == 0 {
 		logging.Error(g.ModuleName, "Missing QR2 IP")
@@ -345,7 +358,10 @@ func (g *GameSpySession) mungeMatchReservation(toSession *GameSpySession, msgMat
 func (g *GameSpySession) mungeMatchReservationResult(cmd byte, toSession *GameSpySession, msgMatchData *common.MatchCommandData, toProfileId uint32, sameAddress bool) bool {
 	if toSession.ReservationPID != g.User.ProfileId || toSession.Reservation.Reservation == nil {
 		logging.Error(g.ModuleName, "Destination", aurora.Cyan(toProfileId), "has no reservation with the sender")
-		// Allow the message through anyway to avoid a room deadlock
+		// Refusals and waits still go through, to avoid a room deadlock; an acceptance of nothing does not
+		if cmd == common.MatchResvOK {
+			return false
+		}
 	}
 
 	if toSession.Reservation.Version != msgMatchData.Version {

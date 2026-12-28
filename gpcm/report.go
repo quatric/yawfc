@@ -9,7 +9,20 @@ import (
 	"github.com/logrusorgru/aurora/v3"
 )
 
+var reportRate = common.NewRateLimiter(1, 30)
+
+// sharesGroup reports whether two players are in the same room, the only case in which one can report the other.
+func sharesGroup(reporter, reported uint32) bool {
+	mine, _, _ := qr2.GetMyGroupInfo(reporter)
+	theirs, _, _ := qr2.GetMyGroupInfo(reported)
+	return mine != "" && mine == theirs
+}
+
 func (g *GameSpySession) handleWWFCReport(command common.GameSpyCommand) {
+	if !reportRate.Allow(g.RemoteAddr) {
+		return
+	}
+
 	for key, value := range command.OtherValues {
 		logging.Info(g.ModuleName, "WiiLink Report:", aurora.Yellow(key))
 
@@ -33,7 +46,7 @@ func (g *GameSpySession) handleWWFCReport(command common.GameSpyCommand) {
 		case "wl:bad_packet_data":
 			logging.Warn(g.ModuleName, "Report bad packet data:", aurora.BrightCyan(value))
 
-			if g.BadPacketSenderID != 0 {
+			if g.BadPacketSenderID != 0 && sharesGroup(g.User.ProfileId, g.BadPacketSenderID) && len(value) <= 2048 {
 				report := map[string]any{
 					"profile_id": g.User.ProfileId,
 					"sender_id":  g.BadPacketSenderID,
@@ -55,6 +68,10 @@ func (g *GameSpySession) handleWWFCReport(command common.GameSpyCommand) {
 			profileId, err := strconv.ParseUint(value, 10, 32)
 			if err != nil {
 				logging.Error(g.ModuleName, "Error decoding", keyColored+":", err.Error())
+				continue
+			}
+
+			if !sharesGroup(g.User.ProfileId, uint32(profileId)) {
 				continue
 			}
 

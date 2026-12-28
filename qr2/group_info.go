@@ -1,11 +1,22 @@
 package qr2
 
 import (
+	"encoding/base64"
 	"sort"
 	"strconv"
 	"time"
 	"wwfc/common"
 )
+
+// withoutSystemID blanks bytes 0x1C to 0x1F of a base64 Mii, which identify the console that made it.
+func withoutSystemID(miiData string) string {
+	data, err := base64.StdEncoding.DecodeString(miiData)
+	if err != nil || len(data) < 0x20 {
+		return ""
+	}
+	clear(data[0x1C:0x20])
+	return base64.StdEncoding.EncodeToString(data)
+}
 
 type MiiInfo struct {
 	MiiData string `json:"data"`
@@ -182,7 +193,7 @@ func GetGroups(gameNames []string, groupNames []string, sorted bool) []GroupInfo
 				}
 
 				playerInfo.Mii = append(playerInfo.Mii, MiiInfo{
-					MiiData: miiData,
+					MiiData: withoutSystemID(miiData),
 					MiiName: rawPlayer["+mii_name"+strconv.Itoa(i)],
 				})
 			}

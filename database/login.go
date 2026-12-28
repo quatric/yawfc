@@ -56,9 +56,13 @@ const (
 	ORDER BY ban_expires DESC LIMIT 1`
 )
 
+// A household with several consoles makes a handful of accounts; more come at a trickle.
+var newAccounts = common.NewRateLimiter(20.0/3600, 30)
+
 var (
 	ErrDeviceIDMismatch   = errors.New("NG device ID mismatch")
 	ErrProhibitedDeviceID = errors.New("used prohibited NG device ID in request")
+	ErrTooManyAccounts    = errors.New("too many new accounts from this address")
 	ErrProfileBannedTOS   = errors.New("profile is banned for violating the Terms of Service")
 )
 
@@ -84,6 +88,10 @@ func (c *Connection) LoginUserToGPCM(userId uint64, gsbrcd string, profileId uin
 		}
 		user.UniqueNick = common.Base32Encode(userId) + gsbrcd
 		user.Email = user.UniqueNick + "@nds"
+
+		if !newAccounts.Allow(ipAddress) {
+			return User{}, ErrTooManyAccounts
+		}
 
 		// Create the GPCM account
 		err := c.CreateUser(&user)

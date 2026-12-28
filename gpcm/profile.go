@@ -25,7 +25,9 @@ func (g *GameSpySession) getProfile(command common.GameSpyCommand) {
 
 	mutex.Lock()
 	if session, ok := sessions[uint32(profileId)]; ok && session.LoggedIn {
-		locstring = session.LocString
+		if session == g || g.isFriendAuthorized(uint32(profileId)) || session.isFriendAdded(g.User.ProfileId) {
+			locstring = session.LocString
+		}
 		user = session.User
 		mutex.Unlock()
 	} else {

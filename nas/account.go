@@ -95,7 +95,7 @@ func login(moduleName string, fields map[string][]byte) map[string]string {
 		return param
 	}
 
-	if (len(gsbrcd) < 4 && len(gsbrcd) != 0) || strings.ContainsRune(string(gsbrcd), 0) {
+	if (len(gsbrcd) < 4 && len(gsbrcd) != 0) || strings.ContainsFunc(string(gsbrcd), func(c rune) bool { return c < ' ' || c > '~' || c == '\\' }) {
 		logging.Error(moduleName, "Invalid gsbrcd string in form")
 		param["returncd"] = "103"
 		return param

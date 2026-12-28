@@ -102,8 +102,12 @@ func (g *GameSpySession) addFriend(command common.GameSpyCommand) {
 		return
 	}
 
-	// TODO: Add a limit
 	if !g.isFriendAdded(uint32(newProfileId)) {
+		if len(g.FriendList) >= maxFriends {
+			logging.Error(g.ModuleName, "Friend list is full")
+			g.replyError(ErrAddFriend)
+			return
+		}
 		g.FriendList = append(g.FriendList, uint32(newProfileId))
 	}
 
@@ -127,8 +131,7 @@ func (g *GameSpySession) addFriend(command common.GameSpyCommand) {
 	}
 
 	// Friends are now mutual!
-	// TODO: Add a limit
-	if !authorized {
+	if !authorized && len(newSession.AuthFriendList) < maxFriends {
 		g.AuthFriendList = append(g.AuthFriendList, uint32(newProfileId))
 		newSession.AuthFriendList = append(newSession.AuthFriendList, g.User.ProfileId)
 	}
@@ -183,6 +186,7 @@ func (g *GameSpySession) removeFriend(command common.GameSpyCommand) {
 
 		if session, ok := sessions[delProfileID32]; ok && session.LoggedIn && session.isFriendAuthorized(g.User.ProfileId) {
 			sendMessageToSession("100", g.User.ProfileId, session, logOutMessage)
+			removeFromUint32Array(&session.AuthFriendList, session.getAuthorizedFriendIndex(g.User.ProfileId))
 		}
 	}
 }
@@ -208,6 +212,16 @@ func (g *GameSpySession) authAddFriend(command common.GameSpyCommand) {
 	g.exchangeFriendStatus(uint32(fromProfileId))
 }
 
+// Texts a player sets reach other consoles, whose buffers are small.
+const maxStatusText = 256
+
+// Far more than any console's friend list holds.
+const maxFriends = 512
+
+func limitText(s string) string {
+	return s[:min(len(s), maxStatusText)]
+}
+
 func (g *GameSpySession) setStatus(command common.GameSpyCommand) {
 	status := command.CommandValue
 	logging.Notice(g.ModuleName, "New status:", aurora.BrightMagenta(status))
@@ -225,6 +239,8 @@ func (g *GameSpySession) setStatus(command common.GameSpyCommand) {
 		logging.Warn(g.ModuleName, "Missing locstring")
 		locstring = ""
 	}
+
+	status, statstring, locstring = limitText(status), limitText(statstring), limitText(locstring)
 
 	statusMsg := "|s|" + status + "|ss|" + statstring + "|ls|" + locstring + "|ip|0|p|0|qm|0"
 

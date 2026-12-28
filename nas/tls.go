@@ -385,15 +385,15 @@ func (c *tlsConnection) handleTLSHandshake() (err error) {
 		return err
 	}
 
-	var macFn macFunction
+	var macFn, clientMacFn macFunction
 	var cipher, clientCipher *rc4.Cipher
 	var version uint16
 	switch {
 	case peekMatchWii:
-		macFn, cipher, clientCipher, err = handleWiiTLSHandshake(moduleName, c.Conn)
+		macFn, cipher, clientCipher, clientMacFn, err = handleWiiTLSHandshake(moduleName, c.Conn)
 		version = VersionTLS10
 	case peekMatchDS:
-		macFn, cipher, clientCipher, err = handleDSSSLHandshake(moduleName, c.Conn)
+		macFn, cipher, clientCipher, clientMacFn, err = handleDSSSLHandshake(moduleName, c.Conn)
 		version = VersionSSL30
 
 	case err == errUnexpectedBytes:
@@ -415,6 +415,8 @@ func (c *tlsConnection) handleTLSHandshake() (err error) {
 		MacFn:        macFn,
 		Cipher:       cipher,
 		ClientCipher: clientCipher,
+		ClientMacFn:  clientMacFn,
+		ClientSeq:    1, // the client's Finished was record 0
 		Version:      version,
 		Seq:          1,
 	}
@@ -447,6 +449,8 @@ type consoleTLSConn struct {
 	MacFn         macFunction
 	Cipher        *rc4.Cipher
 	ClientCipher  *rc4.Cipher
+	ClientMacFn   macFunction
+	ClientSeq     uint64
 	Version       uint16
 	Seq           uint64
 	decodedBuffer bytes.Buffer
@@ -503,6 +507,15 @@ func (c *consoleTLSConn) Read(b []byte) (n int, err error) {
 		}
 		return 0, errors.New("non-application data received")
 	}
+	// The record ends in a MAC over its sequence number and content: refuse one that was changed on the way.
+	data, mac := buf[5:end-16], buf[end-16:end]
+	header := []byte{buf[0], buf[1], buf[2], byte(len(data) >> 8), byte(len(data))}
+	seq := binary.BigEndian.AppendUint64(nil, c.ClientSeq)
+	if !hmac.Equal(mac, c.ClientMacFn.MAC(nil, seq, header, data, nil)) {
+		return 0, errors.New("invalid record MAC")
+	}
+	c.ClientSeq++
+
 	// Write the decrypted content to the buffer
 	if int(recordLength-16) > len(b) {
 		c.decodedBuffer.Write(buf[5+len(b) : 5+recordLength-16])
@@ -534,7 +547,7 @@ func (c *consoleTLSConn) Write(b []byte) (n int, err error) {
 	return n, nil
 }
 
-func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunction, cipher *rc4.Cipher, clientCipher *rc4.Cipher, err error) {
+func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunction, cipher *rc4.Cipher, clientCipher *rc4.Cipher, clientMacFn macFunction, err error) {
 	clientHello := append(wiiClientHelloPrefix, make([]byte, 0x2D-len(wiiClientHelloPrefix))...)
 	_, err = io.ReadFull(conn, clientHello[len(wiiClientHelloPrefix):])
 	if err != nil {
@@ -631,22 +644,9 @@ func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunc
 	finishHash.Write(buf[0x5 : 0x5+0x86])
 
 	// Decrypt the pre master secret using our RSA key
-	var preMasterSecret []byte
-	preMasterSecret, err = rsa.DecryptPKCS1v15(rand.Reader, rsaKeyWii, encryptedPreMasterSecret) //nolint:staticcheck // the only key exchange the consoles know
+	preMasterSecret, err := preMasterSecretOf(rsaKeyWii, 0x01, encryptedPreMasterSecret)
 	if err != nil {
 		logging.Warn(moduleName, "Failed to decrypt pre master secret:", err)
-		return
-	}
-
-	if len(preMasterSecret) != 48 {
-		logging.Warn(moduleName, "Invalid pre master secret length:", aurora.BrightCyan(len(preMasterSecret)))
-		err = errors.New("invalid pre master secret length")
-		return
-	}
-
-	if !bytes.Equal(preMasterSecret[:2], []byte{0x03, 0x01}) {
-		logging.Warn(moduleName, "Invalid TLS version in pre master secret:", aurora.BrightCyan(preMasterSecret[:2]))
-		err = errors.New("invalid TLS version in pre master secret")
 		return
 	}
 
@@ -655,7 +655,7 @@ func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunc
 	masterSecret := make([]byte, 48)
 	prf10(masterSecret, preMasterSecret, []byte("master secret"), clientServerRandom)
 
-	_, serverMAC, clientKey, serverKey, _, _ := keysFromMasterSecret(VersionTLS10, masterSecret, clientRandom, serverRandom, 16, 16, 16)
+	clientMAC, serverMAC, clientKey, serverKey, _, _ := keysFromMasterSecret(VersionTLS10, masterSecret, clientRandom, serverRandom, 16, 16, 16)
 
 	// Create the server RC4 cipher
 	cipher, err = rc4.NewCipher(serverKey)
@@ -671,6 +671,7 @@ func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunc
 
 	// Create the hmac cipher
 	macFn = macMD5(VersionTLS10, serverMAC)
+	clientMacFn = macMD5(VersionTLS10, clientMAC)
 
 	// Decrypt client finish
 	clientCipher.XORKeyStream(clientFinish, clientFinish)
@@ -694,7 +695,7 @@ func handleWiiTLSHandshake(moduleName string, conn io.ReadWriter) (macFn macFunc
 	return
 }
 
-func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunction, cipher *rc4.Cipher, clientCipher *rc4.Cipher, err error) {
+func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunction, cipher *rc4.Cipher, clientCipher *rc4.Cipher, clientMacFn macFunction, err error) {
 	clientHello := append(dsClientHelloPrefix, make([]byte, 0x34-len(dsClientHelloPrefix))...)
 	_, err = io.ReadFull(conn, clientHello[len(dsClientHelloPrefix):])
 	if err != nil {
@@ -819,6 +820,7 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 
 	// Create the mac function
 	macFn = macMD5(VersionSSL30, serverMAC)
+	clientMacFn = macMD5(VersionSSL30, clientMAC)
 
 	// The client's Finished covers the messages up to the key exchange: compute it before adding its own message
 	wantClientFinish := finishHash.clientSum(masterSecret)
@@ -850,9 +852,14 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 	return
 }
 
-// dsPreMasterSecret decrypts the client's pre master secret. An invalid block gives 48 random bytes instead, so the
-// only errors are having no randomness and a block of the wrong size.
+// dsPreMasterSecret decrypts a DS client's pre master secret, of SSL 3.0.
 func dsPreMasterSecret(encrypted []byte) ([]byte, error) {
+	return preMasterSecretOf(rsaKeyDS, 0x00, encrypted)
+}
+
+// preMasterSecretOf decrypts the pre master secret of version 3.minor. An invalid block gives 48 random bytes
+// instead, so the only errors are having no randomness and a block of the wrong size.
+func preMasterSecretOf(key *rsa.PrivateKey, minor byte, encrypted []byte) ([]byte, error) {
 	secret, random := make([]byte, 48), make([]byte, 48)
 	if _, err := rand.Read(secret); err != nil {
 		return nil, err
@@ -860,11 +867,11 @@ func dsPreMasterSecret(encrypted []byte) ([]byte, error) {
 	if _, err := rand.Read(random); err != nil {
 		return nil, err
 	}
-	if err := rsa.DecryptPKCS1v15SessionKey(rand.Reader, rsaKeyDS, encrypted, secret); err != nil { //nolint:staticcheck // the only key exchange the consoles know
+	if err := rsa.DecryptPKCS1v15SessionKey(rand.Reader, key, encrypted, secret); err != nil { //nolint:staticcheck // the only key exchange the consoles know
 		return nil, err
 	}
-	// The version must be 3.0; anything else falls back to the random secret.
-	subtle.ConstantTimeCopy(1-subtle.ConstantTimeCompare(secret[:2], []byte{0x03, 0x00}), secret, random)
+	// A wrong version falls back to the random secret.
+	subtle.ConstantTimeCopy(1-subtle.ConstantTimeCompare(secret[:2], []byte{0x03, minor}), secret, random)
 	return secret, nil
 }
 

@@ -8,6 +8,7 @@ import (
 	"crypto/rsa"
 	"crypto/sha1"
 	"crypto/x509"
+	"encoding/binary"
 	"encoding/pem"
 	"hash"
 	"io"
@@ -50,9 +51,17 @@ func ssl3Finished(sender string, master, transcript []byte) []byte {
 }
 
 func ssl3MAC(secret, data []byte, kind byte) []byte {
-	seq := make([]byte, 8)
+	return ssl3RecordMAC(secret, data, kind, 0)
+}
+
+func ssl3MACAt(secret, data []byte, seq uint64) []byte {
+	return ssl3RecordMAC(secret, data, 0x17, seq)
+}
+
+func ssl3RecordMAC(secret, data []byte, kind byte, seq uint64) []byte {
 	head := []byte{kind, byte(len(data) >> 8), byte(len(data))}
-	return ssl3Sum(md5.New(), secret, ssl3Pad(0x5c, 48), ssl3Sum(md5.New(), secret, ssl3Pad(0x36, 48), seq, head, data))
+	inner := ssl3Sum(md5.New(), secret, ssl3Pad(0x36, 48), binary.BigEndian.AppendUint64(nil, seq), head, data)
+	return ssl3Sum(md5.New(), secret, ssl3Pad(0x5c, 48), inner)
 }
 
 // dsClientHandshake runs a DS handshake against handleDSSSLHandshake and returns what the server logged.
@@ -78,7 +87,7 @@ func dsClientHandshake(t *testing.T, key *rsa.PrivateKey, tamper bool) string {
 		// The listener has already read the prefix by the time the handshake runs.
 		_, err := io.ReadFull(server, make([]byte, len(dsClientHelloPrefix)))
 		if err == nil {
-			_, _, _, err = handleDSSSLHandshake("test", server)
+			_, _, _, _, err = handleDSSSLHandshake("test", server)
 		}
 		_ = server.Close()
 		done <- err

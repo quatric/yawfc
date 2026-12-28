@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"reflect"
 	"strconv"
+	"wwfc/common"
 )
 
 type APIErrorString string
@@ -79,7 +80,7 @@ func parseGet(r *http.Request, w http.ResponseWriter, requiredRole Role) (query 
 	}
 
 	authInfo := makeAuthInfo(query)
-	if !authenticate(authInfo, requiredRole) {
+	if !authenticateFrom(r, authInfo, requiredRole) {
 		replyError(w, http.StatusUnauthorized, APIErrorFailedAuthentication)
 		return nil, errAuthFailed
 	}
@@ -126,7 +127,7 @@ func parsePost(r *http.Request, w http.ResponseWriter, parsed any, requiredRole 
 		w.WriteHeader(http.StatusInternalServerError)
 		return errNoAuthInfo
 	}
-	if !authenticate(authInfo, requiredRole) {
+	if !authenticateFrom(r, authInfo, requiredRole) {
 		replyError(w, http.StatusUnauthorized, APIErrorFailedAuthentication)
 		return errAuthFailed
 	}
@@ -141,15 +142,32 @@ func makeAuthInfo(query url.Values) AuthInfo {
 
 const maxBodySize = 64 << 10
 
+const minAPISecretLength = 12
+
+// A few wrong secrets a minute from one address are a mistake; more are guessing.
+var failedLogins = common.NewRateLimiter(0.1, 10)
+
 // exampleAPISecret is the value shipped in config_example.xml; it must never authenticate.
 const exampleAPISecret = "hQ3f57b3tW2WnjJH3v"
+
+// authenticateFrom is authenticate with a limit on wrong secrets from one address.
+func authenticateFrom(r *http.Request, authInfo AuthInfo, requiredRole Role) bool {
+	if failedLogins.Exhausted(r.RemoteAddr) {
+		return false
+	}
+	if authenticate(authInfo, requiredRole) {
+		return true
+	}
+	failedLogins.Allow(r.RemoteAddr)
+	return false
+}
 
 func authenticate(authInfo AuthInfo, requiredRole Role) bool {
 	if requiredRole == RoleNone {
 		return true
 	}
 	// Fail closed when no real secret is configured.
-	if apiSecret == "" || apiSecret == exampleAPISecret {
+	if len(apiSecret) < minAPISecretLength || apiSecret == exampleAPISecret {
 		return false
 	}
 	return subtle.ConstantTimeCompare([]byte(authInfo.Secret), []byte(apiSecret)) == 1

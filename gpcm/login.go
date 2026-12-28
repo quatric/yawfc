@@ -576,7 +576,12 @@ func (g *GameSpySession) performLoginWithDatabase(userId uint64, gsbrCode string
 	}
 
 	user, err := db.LoginUserToGPCM(userId, gsbrCode, profileId, defaultKey, deviceId, ipAddress, g.InGameName, deviceAuth)
-	g.User = user
+	if err != nil && g.LoggedIn {
+		// Keep who this session is, or closing it would leave the profile marked as online until a restart.
+		g.User.BanReason, g.User.RestrictedDeviceId = user.BanReason, user.RestrictedDeviceId
+	} else {
+		g.User = user
+	}
 
 	if err != nil {
 		logging.Error(g.ModuleName, "DB error:", err)

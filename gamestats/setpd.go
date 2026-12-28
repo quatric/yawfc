@@ -11,6 +11,13 @@ import (
 	"github.com/logrusorgru/aurora/v3"
 )
 
+const maxPublicData = 16 << 10
+
+func smallNumber(s string) bool {
+	n, err := strconv.Atoi(s)
+	return err == nil && n >= 0 && n < 256
+}
+
 func (g *GameStatsSession) setpd(command common.GameSpyCommand) {
 	// Example (with formatting):
 	// \setpd\
@@ -64,6 +71,13 @@ func (g *GameStatsSession) setpd(command common.GameSpyCommand) {
 	}
 
 	logging.Info(g.ModuleName, "Set public data: PID:", aurora.Cyan(g.User.ProfileId), "Index:", aurora.Cyan(dindex), "Type:", aurora.Cyan(ptype), "Data:", aurora.Cyan(newData))
+
+	// Each index and type is a row of its own, so both are bounded, as is the size.
+	if !smallNumber(dindex) || !smallNumber(ptype) || len(newData) > maxPublicData {
+		logging.Error(g.ModuleName, "Public data over limits")
+		g.Write(errMsg)
+		return
+	}
 
 	// Trim extra null byte at the end
 	if len(newData) > 0 && newData[len(newData)-1] == 0 {

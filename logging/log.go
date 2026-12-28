@@ -6,6 +6,8 @@ import (
 	"io"
 	"log"
 	"os"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/logrusorgru/aurora/v3"
@@ -64,6 +66,33 @@ func (c *cappedFile) Write(p []byte) (int, error) {
 	return c.file.Write(p)
 }
 
+// colourCode matches the escape sequences the server's own colouring adds.
+var colourCode = regexp.MustCompile("\x1b\\[[0-9;]*m")
+
+// clean keeps text from a stranger from starting a log line of its own or sending codes to the terminal. Later lines
+// of a message are indented, and control characters other than colours are dropped.
+func clean(s string) string {
+	var out strings.Builder
+	text := func(part string) {
+		for _, c := range part {
+			switch {
+			case c == '\n':
+				out.WriteString("\n    ")
+			case c == '\t' || (c >= 0x20 && c != 0x7f && (c < 0x80 || c > 0x9f)):
+				out.WriteRune(c)
+			}
+		}
+	}
+	last := 0
+	for _, at := range colourCode.FindAllStringIndex(s, -1) {
+		text(s[last:at[0]])
+		out.WriteString(s[at[0]:at[1]])
+		last = at[1]
+	}
+	text(s[last:])
+	return out.String()
+}
+
 func Notice(module string, arguments ...any) {
 	if logLevel < 1 {
 		return
@@ -74,6 +103,7 @@ func Notice(module string, arguments ...any) {
 		finalStr += fmt.Sprint(argument)
 		finalStr += " "
 	}
+	finalStr = clean(finalStr)
 
 	log.Printf(aurora.BrightGreen("N[%s]").String()+": %s", module, finalStr)
 }
@@ -89,6 +119,7 @@ func Error(module string, arguments ...any) {
 		finalStr += fmt.Sprint(argument)
 		finalStr += " "
 	}
+	finalStr = clean(finalStr)
 
 	if module != "SENTRY" {
 		captureError(module, finalStr)
@@ -110,6 +141,7 @@ func Warn(module string, arguments ...any) {
 		finalStr += fmt.Sprint(argument)
 		finalStr += " "
 	}
+	finalStr = clean(finalStr)
 
 	log.Printf(aurora.BrightYellow("W[%s]").String()+": %s", module, finalStr)
 }
@@ -124,6 +156,7 @@ func Info(module string, arguments ...any) {
 		finalStr += fmt.Sprint(argument)
 		finalStr += " "
 	}
+	finalStr = clean(finalStr)
 
 	log.Printf(aurora.BrightCyan("I[%s]").String()+": %s", module, finalStr)
 }

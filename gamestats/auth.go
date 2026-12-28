@@ -75,6 +75,12 @@ func (g *GameStatsSession) authp(command common.GameSpyCommand) {
 		return
 	}
 
+	if banned, err := db.IsProfileBanned(g.User.ProfileId); err != nil || banned {
+		logging.Warn(g.ModuleName, "Refusing banned or unchecked profile", g.User.ProfileId, err)
+		g.Write(errorCmd)
+		return
+	}
+
 	if g.gameInfo == nil {
 		logging.Error(g.ModuleName, "pauth received before auth")
 		g.Write(errorCmd)

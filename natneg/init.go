@@ -79,6 +79,10 @@ func (session *NATNEGSession) handleInit(conn net.PacketConn, addr net.Addr, buf
 		}
 		session.Clients[clientIndex] = sender
 	}
+	if !sender.sameHost(addr) {
+		logging.Warn(moduleName, "Client index", aurora.Cyan(clientIndex), "belongs to another address")
+		return
+	}
 
 	sender.GameName = gameName
 

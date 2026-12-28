@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"time"
 	"wwfc/common"
 	"wwfc/logging"
 
@@ -38,6 +39,45 @@ func (c *nasInConn) RemoteAddr() net.Addr {
 	return c.Conn.RemoteAddr()
 }
 
+// Write gives a client that has stopped reading a minute per chunk, not for ever. Downloads stay unlimited in size.
+func (c *nasInConn) Write(b []byte) (int, error) {
+	_ = c.Conn.SetWriteDeadline(time.Now().Add(time.Minute))
+	return c.Conn.Write(b)
+}
+
+var (
+	webConnections = common.NewConnLimiter(64, 4000)
+	// New encrypted connections cost an RSA operation each.
+	handshakeRate = common.NewRateLimiter(5, 60)
+)
+
+// limitedConn gives back its place when closed.
+type limitedConn struct {
+	net.Conn
+	release func()
+}
+
+func (c *limitedConn) Close() error {
+	c.release()
+	return c.Conn.Close()
+}
+
+// acceptLimited accepts the next connection that has a place.
+func acceptLimited(l net.Listener) (net.Conn, error) {
+	for {
+		conn, err := l.Accept()
+		if err != nil {
+			return nil, err
+		}
+		release, ok := webConnections.Acquire(conn.RemoteAddr().String())
+		if !ok {
+			_ = conn.Close()
+			continue
+		}
+		return &limitedConn{Conn: conn, release: sync.OnceFunc(release)}, nil
+	}
+}
+
 func (c *nasInConn) Close() error {
 	err := c.Conn.Close()
 	if closer, ok := c.in.(io.Closer); ok {
@@ -59,7 +99,7 @@ func dropOnPanic(conn net.Conn, pw *io.PipeWriter) {
 }
 
 func (l *httpListener) Accept() (net.Conn, error) {
-	conn, err := l.Listener.Accept()
+	conn, err := acceptLimited(l.Listener)
 	if err != nil {
 		return nil, err
 	}
@@ -133,7 +173,7 @@ type tlsListener struct {
 // doing 1024-bit RSA in software, several at once) never blocks accepting the next connection.
 func (l *tlsListener) acceptLoop() {
 	for {
-		conn, err := l.Listener.Accept()
+		conn, err := acceptLimited(l.Listener)
 		if err != nil {
 			close(l.done)
 			return
@@ -195,6 +235,10 @@ func (l *tlsListener) acceptLoop() {
 					logging.Info(module, "TLS forward ended:", sent, "bytes sent,", received, "received, error:", err)
 					return
 				}
+			}
+			if !handshakeRate.Allow(pc.RemoteAddr().String()) {
+				_ = conn.Close()
+				return
 			}
 			tlsConn := tlsConnection{
 				Conn: pc,

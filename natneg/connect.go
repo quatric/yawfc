@@ -36,7 +36,8 @@ func (session *NATNEGSession) sendConnectRequests(moduleName string) {
 			waitGroup.Add(1)
 			go func(session *NATNEGSession, sender *NATNEGClient, destination *NATNEGClient, relayAddr string) {
 				defer waitGroup.Done()
-				for {
+				// The address is only claimed, so it gets a bounded number of packets for one that came in.
+				for range maxConnectRequests {
 					if inShutdown.Load() {
 						return
 					}
@@ -84,6 +85,23 @@ func (session *NATNEGSession) sendConnectRequests(moduleName string) {
 	}
 }
 
+const maxConnectRequests = 20
+
+// sameHost reports whether a packet comes from the address the client registered from. Ports differ by socket.
+func (c *NATNEGClient) sameHost(addr net.Addr) bool {
+	host := common.HostOf(addr.String())
+	known := false
+	for _, registered := range []string{c.NegotiateIP, c.ServerIP} {
+		if registered != "" {
+			if common.HostOf(registered) == host {
+				return true
+			}
+			known = true
+		}
+	}
+	return !known
+}
+
 func sendConnectRequestPacket(conn net.PacketConn, clientServerIP string, destinationNegotiateIP string, cookie uint32, version byte) {
 	connectHeader := createPacketHeader(version, NNConnectRequest, cookie)
 	connectHeader = append(connectHeader, common.IPFormatBytes(clientServerIP)...)
@@ -113,7 +131,7 @@ func (session *NATNEGSession) handleConnectReply(conn net.PacketConn, addr net.A
 	// useGamePort := buffer[2]
 	// localIPBytes := buffer[3:7]
 
-	if client, exists := session.Clients[clientIndex]; exists {
+	if client, exists := session.Clients[clientIndex]; exists && client.sameHost(addr) {
 		client.ConnectAck = true
 	}
 }

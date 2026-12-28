@@ -23,23 +23,24 @@ const (
 )
 
 type Session struct {
-	SessionID       uint32
-	SearchID        uint64
-	Addr            net.UDPAddr
-	Challenge       string
-	Authenticated   bool
-	login           *LoginInfo
-	ExploitReceived bool
-	LastKeepAlive   int64
-	Endianness      byte // Some fields depend on the client's endianness
-	Data            map[string]string
-	PacketCount     uint32
-	Reservation     common.MatchCommandData
-	ReservationID   uint64
-	messageMutex    *deadlock.Mutex
-	messageAckWaker *sleep.Waker
-	groupPointer    *Group
-	GroupName       string
+	SessionID        uint32
+	SearchID         uint64
+	Addr             net.UDPAddr
+	Challenge        string
+	Authenticated    bool
+	login            *LoginInfo
+	ExploitReceived  bool
+	LastKeepAlive    int64
+	Endianness       byte // Some fields depend on the client's endianness
+	Data             map[string]string
+	PacketCount      uint32
+	Reservation      common.MatchCommandData
+	ReservationID    uint64
+	messageMutex     *deadlock.Mutex
+	messageAckWaker  *sleep.Waker
+	challengeSending bool
+	groupPointer     *Group
+	GroupName        string
 }
 
 var (
@@ -357,6 +358,15 @@ func GetSearchID(addr uint64) uint64 {
 	}
 
 	return 0
+}
+
+// OwnsSession reports whether the session at addr is logged in as profileId.
+func OwnsSession(profileId uint32, addr uint64) bool {
+	mutex.Lock()
+	defer mutex.Unlock()
+
+	session := sessions[addr]
+	return session != nil && session.login != nil && session.login.ProfileID == profileId
 }
 
 // Save the sessions to a file. Expects the mutex to be locked.

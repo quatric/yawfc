@@ -109,6 +109,12 @@ func SendClientMessage(senderIP string, destSearchID uint64, message []byte) {
 		}
 
 		mutex.Lock()
+		// Behind a local proxy the sender's address is not known, and there is nothing to compare.
+		if !common.IsInternalIP(senderIP) && sender.Addr.IP.String() != common.HostOf(senderIP) {
+			mutex.Unlock()
+			logging.Error(moduleName, "Sender session belongs to another address")
+			return
+		}
 		if !sender.setProfileID(moduleName, strconv.FormatUint(uint64(senderProfileID), 10), strings.Split(senderIP, ":")[0]) {
 			mutex.Unlock()
 			// Error already logged
@@ -361,7 +367,10 @@ func processClientMessage(moduleName string, sender, receiver *Session, message 
 			if receiver.groupPointer == nil || receiver.groupPointer != sender.groupPointer {
 				return
 			}
-			// Allow the message through anyway to avoid a room deadlock
+			// Refusals and waits go through to avoid a room deadlock; an acceptance of nothing does not
+			if cmd == common.MatchResvOK {
+				return
+			}
 		}
 
 		if receiver.Reservation.Version != matchData.Version {

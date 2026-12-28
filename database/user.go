@@ -98,9 +98,13 @@ func GetUniqueUserID() uint64 {
 	return uint64(common.RandInt63n(0x80000000000))
 }
 
+// The longest first or last name kept; other consoles are sent them.
+const maxProfileName = 128
+
 func (c *Connection) UpdateProfile(user *User, data map[string]string) {
 	firstName, firstNameExists := data["firstname"]
 	lastName, lastNameExists := data["lastname"]
+	firstName, lastName = firstName[:min(len(firstName), maxProfileName)], lastName[:min(len(lastName), maxProfileName)]
 	openHost, openHostExists := data["wl:oh"]
 	openHostBool := openHostExists && openHost != "0"
 

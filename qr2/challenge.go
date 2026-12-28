@@ -11,12 +11,30 @@ import (
 )
 
 func sendChallenge(conn net.PacketConn, addr net.UDPAddr, session Session, lookupAddr uint64) {
+	// One series of challenges at a time, however many heartbeats ask for it.
+	mutex.Lock()
+	current := sessions[lookupAddr]
+	if current == nil || current.challengeSending {
+		mutex.Unlock()
+		return
+	}
+	current.challengeSending = true
+	mutex.Unlock()
+	done := func() {
+		mutex.Lock()
+		defer mutex.Unlock()
+		if current := sessions[lookupAddr]; current != nil {
+			current.challengeSending = false
+		}
+	}
+
 	challenge := session.Challenge
 	if challenge == "" {
 		// Generate challenge
 		ip4 := addr.IP.To4()
 		if ip4 == nil {
 			logging.Error("QR2", "Cannot generate challenge for non-IPv4 address:", addr.String())
+			done()
 			return
 		}
 		hexIP := fmt.Sprintf("%02X%02X%02X%02X", ip4[0], ip4[1], ip4[2], ip4[3])
@@ -38,6 +56,7 @@ func sendChallenge(conn net.PacketConn, addr net.UDPAddr, session Session, looku
 	response = append(response, 0)
 
 	go func() {
+		defer done()
 		for i := 0; i < 5; i++ {
 			_, err := conn.WriteTo(response, &addr)
 

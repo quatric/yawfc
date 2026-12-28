@@ -404,6 +404,7 @@ func startFrontendServer() {
 			conn, err := l.Accept()
 			if err != nil {
 				logging.Error("FRONTEND", "Failed to accept connection on", aurora.BrightCyan(address))
+				time.Sleep(acceptRetryDelay)
 				continue
 			}
 
@@ -484,6 +485,7 @@ func frontendListen(server serverInfo) {
 		conn, err := l.Accept()
 		if err != nil {
 			logging.Error("FRONTEND", "Failed to accept connection on", aurora.BrightCyan(address))
+			time.Sleep(acceptRetryDelay)
 			continue
 		}
 
@@ -661,6 +663,9 @@ func (r *RPCFrontendPacket) SendPacket(args RPCFrontendPacket, _ *struct{}) erro
 }
 
 const clientWriteTimeout = 3 * time.Second
+
+// acceptRetryDelay keeps a failing listener from spinning and filling the log.
+const acceptRetryDelay = 100 * time.Millisecond
 
 // RPCFrontendPacket.CloseConnection is called by the backend to close a connection
 func (r *RPCFrontendPacket) CloseConnection(args RPCFrontendPacket, _ *struct{}) error {

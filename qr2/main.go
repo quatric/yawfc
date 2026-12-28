@@ -173,7 +173,12 @@ func handleConnection(conn net.PacketConn, addr net.UDPAddr, buffer []byte, n in
 			return
 		}
 
-		session.SessionID = binary.BigEndian.Uint32(buffer[1:5])
+		// The instance key tells the console's own packets from ones merely sent in its name.
+		if session.SessionID != binary.BigEndian.Uint32(buffer[1:5]) {
+			mutex.Unlock()
+			logging.Warn(moduleName, "Wrong instance key")
+			return
+		}
 
 		mutex.Unlock()
 	}
