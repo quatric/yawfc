@@ -178,6 +178,9 @@ const maxNASHeaderBytes = 32 << 10
 var requestRate = common.NewRateLimiter(30, 300)
 
 func handleRequest(w http.ResponseWriter, r *http.Request) {
+	// A connection serves several requests: drop the write limit of the one before. Test recorders have none.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
+
 	if !requestRate.Allow(r.RemoteAddr) {
 		replyHTTPError(w, http.StatusTooManyRequests, "429 Too Many Requests")
 		return

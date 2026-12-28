@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"wwfc/common"
 	"wwfc/logging"
@@ -24,6 +25,8 @@ type nasInConn struct {
 	in     io.Reader
 	ready  chan struct{} // closed once remote is known (after reading an optional PROXY header)
 	remote net.Addr
+	// ownLimit is set while a handler has a write deadline of its own.
+	ownLimit atomic.Bool
 }
 
 func (c *nasInConn) Read(b []byte) (int, error) { return c.in.Read(b) }
@@ -39,10 +42,19 @@ func (c *nasInConn) RemoteAddr() net.Addr {
 	return c.Conn.RemoteAddr()
 }
 
-// Write gives a client that has stopped reading a minute per chunk, not for ever. Downloads stay unlimited in size.
+// Write gives a client that has stopped reading a minute per chunk, not for ever, unless the handler set a limit of
+// its own. Downloads stay unlimited in size.
 func (c *nasInConn) Write(b []byte) (int, error) {
-	_ = c.Conn.SetWriteDeadline(time.Now().Add(time.Minute))
+	if !c.ownLimit.Load() {
+		_ = c.Conn.SetWriteDeadline(time.Now().Add(time.Minute))
+	}
 	return c.Conn.Write(b)
+}
+
+// SetWriteDeadline notes a handler's own limit; the zero time returns to the limit per chunk.
+func (c *nasInConn) SetWriteDeadline(t time.Time) error {
+	c.ownLimit.Store(!t.IsZero())
+	return c.Conn.SetWriteDeadline(t)
 }
 
 var (
