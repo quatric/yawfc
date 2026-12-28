@@ -92,6 +92,8 @@ func StartServer(reload bool) {
 		Handler:     http.HandlerFunc(handleRequest),
 		IdleTimeout: 20 * time.Second,
 		ReadTimeout: 10 * time.Second,
+
+		MaxHeaderBytes: maxNASHeaderBytes,
 	}
 
 	authMux.HandleFunc("/ac", handleAuthAccountEndpoint)
@@ -128,7 +130,7 @@ func StartServer(reload bool) {
 	go listenAndServe()
 	pmdServer = nil
 	if addr := pmdAddress(*config.NASAddress, config.PMDungeon.Port, config.NASPort); addr != "" {
-		pmdServer = &http.Server{Addr: addr, Handler: server.Handler, IdleTimeout: server.IdleTimeout, ReadTimeout: server.ReadTimeout}
+		pmdServer = &http.Server{Addr: addr, Handler: server.Handler, MaxHeaderBytes: maxNASHeaderBytes, IdleTimeout: server.IdleTimeout, ReadTimeout: server.ReadTimeout}
 		go listenAndServePMD(pmdServer)
 	}
 	if config.EnableHTTPS {
@@ -137,6 +139,8 @@ func StartServer(reload bool) {
 			Handler:     server.Handler,
 			IdleTimeout: server.IdleTimeout,
 			ReadTimeout: server.ReadTimeout,
+
+			MaxHeaderBytes: maxNASHeaderBytes,
 		}
 
 		go func() {
@@ -169,7 +173,16 @@ func Shutdown() {
 	}
 }
 
+const maxNASHeaderBytes = 32 << 10
+
+var requestRate = common.NewRateLimiter(30, 300)
+
 func handleRequest(w http.ResponseWriter, r *http.Request) {
+	if !requestRate.Allow(r.RemoteAddr) {
+		replyHTTPError(w, http.StatusTooManyRequests, "429 Too Many Requests")
+		return
+	}
+
 	// PMD's hosts include naswii.pokewii.net, so this comes before the NAS muxes, and before per-game routing: a game
 	// patched to ask for these hosts is ours whatever its client is pinned to.
 	if pmdungeon.MatchHost(r.Host) {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/netip"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"wwfc/common"
@@ -144,8 +145,8 @@ func handleServerListRequest(moduleName string, connIndex uint64, address string
 				continue
 			}
 
-			// Skip private fields
-			if isPrivateField(field) {
+			// Skip private fields, and repeats that would only make the answer larger
+			if isPrivateField(field) || slices.Contains(fieldList, field) || len(fieldList) >= maxFields {
 				continue
 			}
 
@@ -351,6 +352,9 @@ func handleSendMessageRequest(moduleName string, connIndex uint64, address strin
 // isPrivateField reports whether a server key must never be disclosed to
 // clients, either as an output column or as a filter operand (a filter such
 // as "publicip = 123" would otherwise act as an oracle for the address).
+// The answer counts its fields in one byte.
+const maxFields = 128
+
 func isPrivateField(field string) bool {
 	switch field {
 	case "publicip", "publicport", "localport", "+gppublicip":

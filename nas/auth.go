@@ -22,7 +22,11 @@ var (
 func parseAuthRequest(r *http.Request) (map[string][]byte, error) {
 	moduleName := getModuleName(r)
 
+	r.Body = http.MaxBytesReader(nil, r.Body, 64<<10)
 	err := r.ParseForm()
+	if err == nil && len(r.PostForm) > 64 {
+		err = errors.New("too many fields")
+	}
 	if err != nil {
 		logging.Error(moduleName, "Failed to parse form")
 		return nil, errors.New("failed to parse form")

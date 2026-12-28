@@ -39,12 +39,29 @@ func SetOutput(output string) error {
 			return err
 		}
 
-		log.SetOutput(io.MultiWriter(os.Stdout, file))
+		log.SetOutput(io.MultiWriter(os.Stdout, &cappedFile{file: file, left: maxLogFileSize}))
 	default:
 		return errors.New("invalid output value provided")
 	}
 
 	return nil
+}
+
+// Strangers decide much of what is logged, so one run may not fill the disk.
+const maxLogFileSize = 1 << 30
+
+type cappedFile struct {
+	file *os.File
+	left int
+}
+
+func (c *cappedFile) Write(p []byte) (int, error) {
+	if len(p) > c.left {
+		c.left = 0
+		return len(p), nil
+	}
+	c.left -= len(p)
+	return c.file.Write(p)
 }
 
 func Notice(module string, arguments ...any) {

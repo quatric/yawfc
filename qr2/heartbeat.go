@@ -79,7 +79,7 @@ func heartbeat(moduleName string, conn net.PacketConn, addr net.UDPAddr, buffer 
 	if ratingError := checkValidRating(moduleName, payload); ratingError != "ok" {
 		mutex.Lock()
 		session, sessionExists := sessions[lookupAddr]
-		if sessionExists && session.login != nil {
+		if sessionExists && session.Authenticated && session.login != nil {
 			profileId := session.login.ProfileID
 
 			mutex.Unlock()

@@ -104,7 +104,7 @@ func StartServer(reload bool) {
 
 			buf := make([]byte, 1024)
 			n, addr, err := conn.ReadFrom(buf)
-			if err != nil || n < 5 {
+			if err != nil || n < 5 || !packetLimit.Allow(addr.String()) {
 				continue
 			}
 
@@ -121,6 +121,8 @@ func StartServer(reload bool) {
 		}
 	}()
 }
+
+var packetLimit = common.NewRateLimiter(50, 300)
 
 func Shutdown() {
 	inShutdown.Store(true)
@@ -184,15 +186,17 @@ func handleConnection(conn net.PacketConn, addr net.UDPAddr, buffer []byte, n in
 		logging.Info(moduleName, "Command:", aurora.Yellow("CHALLENGE"))
 
 		mutex.Lock()
-		if session.Challenge != "" {
-			// TODO: Verify the challenge
+		challenge, gameName := session.Challenge, session.Data["gamename"]
+		mutex.Unlock()
+
+		if challenge != "" && challengeAccepted(moduleName, gameName, challenge, buffer[:n]) {
+			mutex.Lock()
 			session.Authenticated = true
+			session.claimProfile(moduleName)
 			sessionID := session.SessionID
 			mutex.Unlock()
 
 			_, _ = conn.WriteTo(createResponseHeader(ClientRegisteredReply, sessionID), &addr)
-		} else {
-			mutex.Unlock()
 		}
 
 	case EchoRequest:

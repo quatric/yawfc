@@ -145,7 +145,7 @@ func StartServer(reload bool) {
 
 			buffer := make([]byte, 1024)
 			size, addr, err := conn.ReadFrom(buffer)
-			if err != nil {
+			if err != nil || !packetLimit.Allow(addr.String()) {
 				continue
 			}
 
@@ -155,6 +155,8 @@ func StartServer(reload bool) {
 		}
 	}()
 }
+
+var packetLimit = common.NewRateLimiter(50, 300)
 
 func Shutdown() {
 	inShutdown.Store(true)

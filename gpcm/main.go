@@ -176,6 +176,9 @@ func usesProfile(command common.GameSpyCommand) bool {
 	return command.Command != "updatepro"
 }
 
+// A console sends at most its friend list's worth of commands at once.
+const maxCommandsPerPacket = 512
+
 func NewConnection(index uint64, address string) {
 	session := &GameSpySession{
 		ConnIndex:      index,
@@ -267,6 +270,12 @@ func HandlePacket(index uint64, data []byte) {
 	if err != nil {
 		logging.Warn(session.ModuleName, "Error parsing message:", err.Error())
 		logging.Warn(session.ModuleName, "Raw data:", message)
+		session.replyError(ErrParse)
+		return
+	}
+
+	if len(commands) > maxCommandsPerPacket {
+		logging.Error(session.ModuleName, "Too many commands in one packet:", len(commands))
 		session.replyError(ErrParse)
 		return
 	}

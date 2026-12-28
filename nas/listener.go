@@ -267,11 +267,26 @@ func listenAndServeTLS() {
 	}
 }
 
+// readLine is ReadString('\n') for a line of at most maxNASHeaderBytes.
+func readLine(r *bufio.Reader) (string, error) {
+	var line []byte
+	for {
+		part, err := r.ReadSlice('\n')
+		line = append(line, part...)
+		if len(line) > maxNASHeaderBytes {
+			return "", errors.New("line too long")
+		}
+		if !errors.Is(err, bufio.ErrBufferFull) {
+			return string(line), err
+		}
+	}
+}
+
 // filterDuplicateHost wraps a net.Conn and filters out duplicate Host headers from the HTTP request,
 // making the invalid requests sent by DWC acceptable to the standard library's HTTP server.
 func filterDuplicateHost(w *io.PipeWriter, r *bufio.Reader) error {
 	// Read the first line of the HTTP request
-	line, err := r.ReadString('\n')
+	line, err := readLine(r)
 	_, errPipe := w.Write([]byte(line))
 	if err != nil || errPipe != nil {
 		return errPipe
@@ -285,7 +300,7 @@ func filterDuplicateHost(w *io.PipeWriter, r *bufio.Reader) error {
 	// Iterate through the HTTP headers and remove any duplicate Host headers
 	hostSeen := false
 	for errPipe == nil {
-		line, err = r.ReadString('\n')
+		line, err = readLine(r)
 		if err != nil || line == "\r\n" || line == "\n" {
 			_, errPipe = w.Write([]byte(line))
 			break

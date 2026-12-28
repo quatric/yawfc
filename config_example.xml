@@ -311,4 +311,8 @@
           <settingsFile>natneg_relay.xml</settingsFile>
      </natnegRelay>
      -->
+
+    <!-- Matchmaking: a console has to answer the QR2 challenge correctly before it is listed. Set to "log" to
+    accept any answer and only log the wrong ones, for finding a game whose secret key is wrong. -->
+    <qr2ChallengeCheck></qr2ChallengeCheck>
 </Config>

@@ -95,6 +95,9 @@ type Config struct {
 	// The Global Link that Pokemon Black/White Game Sync is relayed to (common/gamesync.go); empty leaves it off.
 	GameSyncUpstream string `xml:"gameSyncUpstream"`
 
+	// "log" accepts any answer to the matchmaking challenge and only logs the wrong ones.
+	QR2ChallengeCheck string `xml:"qr2ChallengeCheck"`
+
 	// The Nintendo Video SpotPass server (package nintendovideo); off unless a data directory is set.
 	NintendoVideo NintendoVideoConfig `xml:"nintendoVideo"`
 

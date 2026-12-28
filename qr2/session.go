@@ -62,7 +62,10 @@ func removeSession(addr uint64) {
 	}
 
 	if session.login != nil {
-		session.login.session = nil
+		// An unproven claim on a profile must not detach the session that holds it.
+		if session.login.session == session {
+			session.login.session = nil
+		}
 		session.login = nil
 	}
 
@@ -139,6 +142,9 @@ func setSessionData(moduleName string, addr net.Addr, sessionId uint32, payload 
 	}
 
 	if !sessionExists {
+		if sessionLimitReached(addr.(*net.UDPAddr).IP) {
+			return Session{}, false
+		}
 		session = &Session{
 			SessionID:       sessionId,
 			Addr:            *addr.(*net.UDPAddr),
@@ -190,6 +196,25 @@ func setSessionData(moduleName string, addr net.Addr, sessionId uint32, payload 
 	return *session, true
 }
 
+const (
+	maxSessions           = 10000
+	maxSessionsPerAddress = 32
+)
+
+// sessionLimitReached expects the global mutex to already be locked.
+func sessionLimitReached(ip net.IP) bool {
+	if len(sessions) >= maxSessions {
+		return true
+	}
+	count := 0
+	for _, session := range sessions {
+		if session.Addr.IP.Equal(ip) {
+			count++
+		}
+	}
+	return count >= maxSessionsPerAddress
+}
+
 // Set the session's profile ID if it doesn't already exists.
 // Returns false if the profile ID is invalid.
 // Expects the global mutex to already be locked.
@@ -233,19 +258,27 @@ func (session *Session) setProfileID(moduleName string, newPID string, gpcmIP st
 	if ratingError := checkValidRating(moduleName, session.Data); ratingError != "ok" {
 		profileId := loginInfo.ProfileID
 
-		gpErrorCallback(profileId, ratingError)
+		// Nothing is proven yet for an unauthenticated session, so it must not get the player kicked.
+		if session.Authenticated {
+			gpErrorCallback(profileId, ratingError)
+		}
 		return false
 	}
 
 	session.login = loginInfo
 
+	// A session that has answered its challenge keeps the profile until the new one has answered its own.
+	claimOnly := !session.Authenticated && loginInfo.session != nil && loginInfo.session != session && loginInfo.session.Authenticated
+
 	// Constraint: only one session can exist with a given profile ID
-	if loginInfo.session != nil {
+	if loginInfo.session != nil && !claimOnly {
 		logging.Notice(moduleName, "Removing outdated session", aurora.BrightCyan(loginInfo.session.Addr.String()), "with PID", aurora.Cyan(newPID))
 		removeSession(makeLookupAddr(loginInfo.session.Addr.String()))
 	}
 
-	loginInfo.session = session
+	if !claimOnly {
+		loginInfo.session = session
+	}
 
 	if loginInfo.DeviceAuthenticated {
 		session.Data["+deviceauth"] = "1"
@@ -260,6 +293,20 @@ func (session *Session) setProfileID(moduleName string, newPID string, gpcmIP st
 	logging.Notice(moduleName, "Opened session with PID", aurora.Cyan(newPID))
 
 	return true
+}
+
+// claimProfile gives a session that has just answered its challenge the profile it claimed, in place of an older
+// session. Expects the global mutex to already be locked.
+func (session *Session) claimProfile(moduleName string) {
+	login := session.login
+	if login == nil || login.session == session || logins[login.ProfileID] != login {
+		return
+	}
+	if old := login.session; old != nil {
+		logging.Notice(moduleName, "Removing outdated session", aurora.BrightCyan(old.Addr.String()), "with PID", aurora.Cyan(login.ProfileID))
+		removeSession(makeLookupAddr(old.Addr.String()))
+	}
+	login.session = session
 }
 
 func makeLookupAddr(addr string) uint64 {

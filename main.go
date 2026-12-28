@@ -516,9 +516,35 @@ func frontendListen(server serverInfo) {
 
 		count++
 
-		go handleConnection(server, conn, count)
+		address := conn.RemoteAddr().String()
+		if !connectRate.Allow(address) {
+			_ = conn.Close()
+			continue
+		}
+		release, ok := openConnections.Acquire(address)
+		if !ok {
+			_ = conn.Close()
+			continue
+		}
+
+		go func(index uint64) {
+			defer release()
+			handleConnection(server, conn, index)
+		}(count)
 	}
 }
+
+var (
+	connectRate     = common.NewRateLimiter(10, 60)
+	openConnections = common.NewConnLimiter(64, 8000)
+	gamePacketRate  = common.NewRateLimiter(100, 1000)
+)
+
+const (
+	// A game logs in or asks its question straight after connecting, and can then sit in a menu for a long time.
+	firstPacketTimeout = 2 * time.Minute
+	idleTimeout        = 2 * time.Hour
+)
 
 // handleConnection forwards packets between the frontend and backend
 func handleConnection(server serverInfo, conn net.Conn, index uint64) {
@@ -548,8 +574,10 @@ func handleConnection(server serverInfo, conn net.Conn, index uint64) {
 		return
 	}
 
+	timeout := firstPacketTimeout
 	for {
 		buffer := make([]byte, 1024)
+		_ = conn.SetReadDeadline(time.Now().Add(timeout))
 		n, err := conn.Read(buffer)
 		if err != nil {
 			break
@@ -557,6 +585,12 @@ func handleConnection(server serverInfo, conn net.Conn, index uint64) {
 
 		if n == 0 {
 			continue
+		}
+		timeout = idleTimeout
+
+		// Slow a flooding client down rather than lose part of its stream.
+		for !gamePacketRate.Allow(conn.RemoteAddr().String()) {
+			time.Sleep(100 * time.Millisecond)
 		}
 
 		rpcMutex.Lock()
