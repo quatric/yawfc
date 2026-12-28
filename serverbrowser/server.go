@@ -123,8 +123,8 @@ func handleServerListRequest(moduleName string, connIndex uint64, address string
 	logging.Info(moduleName, "Server list:", aurora.Cyan(queryGame), "/", aurora.Cyan(filter[:min(len(filter), 200)]))
 
 	gameInfo := common.GetGameInfoByName(gameName)
-	if gameInfo == nil {
-		// Game doesn't exist in the game list.
+	if gameInfo == nil || gameInfo.SecretKey == "" {
+		// Game doesn't exist in the game list, or has no key to encrypt the answer with.
 		return
 	}
 

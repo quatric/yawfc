@@ -1,9 +1,9 @@
 package common
 
 import (
+	"encoding/binary"
 	"net/netip"
 	"strconv"
-	"strings"
 )
 
 func IPFormatToInt(ip string) (int32, uint16) {
@@ -38,22 +38,9 @@ func IPFormatToStringLE(ip string) (string, string) {
 	return strconv.FormatInt(int64(intIP), 10), strconv.FormatUint(uint64(intPort), 10)
 }
 
+// IPFormatBytes returns the four bytes of an IPv4 address, with or without a port. Anything else gives zeroes.
 func IPFormatBytes(ip string) []byte {
-	if strings.Contains(ip, ":") {
-		ip = strings.Split(ip, ":")[0]
-	}
-
-	var bytes []byte
-	for _, s := range strings.Split(ip, ".") {
-		val, err := strconv.Atoi(s)
-		if err != nil {
-			panic(err)
-		}
-
-		bytes = append(bytes, byte(val))
-	}
-
-	return bytes
+	return binary.BigEndian.AppendUint32(nil, uint32(IPFormatNoPortToInt(ip)))
 }
 
 var (

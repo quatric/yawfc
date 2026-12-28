@@ -608,9 +608,7 @@ func handleConnection(server serverInfo, conn net.Conn, index uint64) {
 
 // RPCFrontendPacket.SendPacket is called by the backend to send a packet to a connection
 func (r *RPCFrontendPacket) SendPacket(args RPCFrontendPacket, _ *struct{}) error {
-	rpcMutex.Lock()
-	defer rpcMutex.Unlock()
-
+	// No rpcMutex here: it would make every connection wait while one client does not read.
 	connectionsMutex.Lock()
 	conn := connections[args.Server][args.Index]
 	connectionsMutex.Unlock()
@@ -618,10 +616,17 @@ func (r *RPCFrontendPacket) SendPacket(args RPCFrontendPacket, _ *struct{}) erro
 		return common.ErrFrontendBadIndex
 	}
 
+	_ = (*conn).SetWriteDeadline(time.Now().Add(clientWriteTimeout))
 	_, err := (*conn).Write(args.Data)
+	if err != nil {
+		// A client that does not take its data is dropped, so that it delays the sender only once.
+		_ = (*conn).Close()
+	}
 
 	return err
 }
+
+const clientWriteTimeout = 3 * time.Second
 
 // RPCFrontendPacket.CloseConnection is called by the backend to close a connection
 func (r *RPCFrontendPacket) CloseConnection(args RPCFrontendPacket, _ *struct{}) error {

@@ -233,9 +233,7 @@ func (session *Session) setProfileID(moduleName string, newPID string, gpcmIP st
 	if ratingError := checkValidRating(moduleName, session.Data); ratingError != "ok" {
 		profileId := loginInfo.ProfileID
 
-		mutex.Unlock()
 		gpErrorCallback(profileId, ratingError)
-		mutex.Lock()
 		return false
 	}
 

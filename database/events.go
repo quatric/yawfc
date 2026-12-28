@@ -28,7 +28,8 @@ func (c *Connection) RegisterEvents(config common.Config, eventTypes []string) {
 	logging.RegisterEventCallback(eventTypes, func(eventType string, eventData map[string]any) {
 		_, err := c.InsertEvent(eventType, eventData)
 		if err != nil {
-			panic(err)
+			// A lost event must not stop the server.
+			logging.Error("DATABASE", "Failed to insert event", eventType, ":", err)
 		}
 	})
 }
