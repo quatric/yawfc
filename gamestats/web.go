@@ -101,7 +101,11 @@ func HandleWebRequest(w http.ResponseWriter, r *http.Request) {
 			return
 
 		default:
-			logging.Warn(moduleName, "Unhandled path:", aurora.Cyan(subPath))
+			if family := stubFamily(gameName, subPath); family != "" {
+				logging.Warn(moduleName, "Not implemented:", aurora.Cyan(family), aurora.Cyan(subPath))
+			} else {
+				logging.Warn(moduleName, "Unhandled path:", aurora.Cyan(subPath))
+			}
 		}
 
 		// Padding to appease DWC, unless the reply already follows the real server's format
