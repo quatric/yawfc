@@ -365,10 +365,40 @@ const jsonld = {
     });
 
     var logo = document.querySelector('.hero-logo');
-    function boing() { logo.classList.add('boing'); }
-    logo.addEventListener('pointerenter', boing);
-    logo.addEventListener('click', boing);
-    logo.addEventListener('animationend', function (e) { if (e.animationName === 'boing') logo.classList.remove('boing'); });
+    var tricks = ['boing', 't-flip', 't-jelly', 't-zoom', 't-drunk', 't-yeet'], clicks = 0, last = '';
+    function play(name) {
+      tricks.forEach(function (t) { logo.classList.remove(t); });
+      void logo.offsetWidth;
+      logo.classList.add(name);
+    }
+    // confetti in the logo's five letter colors, bursting from the logo
+    function confetti() {
+      var r = logo.getBoundingClientRect(), colors = ['#ed1b2f', '#34b228', '#ffaa16', '#00a9e0', '#6a1e74'];
+      for (var i = 0; i < 28; i++) {
+        var c = document.createElement('span'), a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 200;
+        c.className = 'confetti';
+        c.style.left = (r.left + r.width / 2) + 'px';
+        c.style.top = (r.top + r.height / 2) + 'px';
+        c.style.background = colors[i % 5];
+        c.style.setProperty('--dx', Math.cos(a) * d + 'px');
+        c.style.setProperty('--dy', Math.sin(a) * d + 80 + 'px');
+        c.style.setProperty('--r', Math.round(Math.random() * 720 - 360) + 'deg');
+        c.addEventListener('animationend', function (e) { e.target.remove(); });
+        document.body.appendChild(c);
+      }
+    }
+    logo.addEventListener('pointerenter', function () { if (!logo.classList.contains('boing')) play('boing'); });
+    logo.addEventListener('click', function () {
+      var pick;
+      do { pick = tricks[Math.floor(Math.random() * tricks.length)]; } while (pick === last);
+      last = pick;
+      play(pick);
+      clicks++;
+      if (clicks % 3 === 0) confetti();
+    });
+    logo.addEventListener('animationend', function (e) {
+      if (/^(boing|t-)/.test(e.animationName)) tricks.forEach(function (t) { logo.classList.remove(t); });
+    });
 
     // each wordmark letter does its own hop on hover or tap
     document.querySelectorAll('.l').forEach(function (l) {
