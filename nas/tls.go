@@ -8,6 +8,7 @@ import (
 	"crypto/rc4"
 	"crypto/rsa"
 	"crypto/sha1"
+	"crypto/subtle"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/binary"
@@ -789,22 +790,11 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 	finishHash.Write(buf[0x5 : 0x5+0x84])
 
 	// Decrypt the pre master secret using our RSA key
-	var preMasterSecret []byte
-	preMasterSecret, err = rsa.DecryptPKCS1v15(rand.Reader, rsaKeyDS, encryptedPreMasterSecret) //nolint:staticcheck // the only key exchange the consoles know
+	// Every invalid block goes on with a random secret, as RFC 5246 7.4.7.1 asks, so that the answer does not
+	// tell a padding error from a version error. The client's Finished then does not verify.
+	preMasterSecret, err := dsPreMasterSecret(encryptedPreMasterSecret)
 	if err != nil {
 		logging.Warn(moduleName, "Failed to decrypt pre master secret:", err)
-		return
-	}
-
-	if len(preMasterSecret) != 48 {
-		logging.Warn(moduleName, "Invalid pre master secret length:", aurora.BrightCyan(len(preMasterSecret)))
-		err = errors.New("invalid pre master secret length")
-		return
-	}
-
-	if !bytes.Equal(preMasterSecret[:2], []byte{0x03, 0x00}) {
-		logging.Warn(moduleName, "Invalid TLS version in pre master secret:", aurora.BrightCyan(preMasterSecret[:2]))
-		err = errors.New("invalid TLS version in pre master secret")
 		return
 	}
 
@@ -813,7 +803,7 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 	masterSecret := make([]byte, 48)
 	prf30(masterSecret, preMasterSecret, []byte("master secret"), clientServerRandom)
 
-	_, serverMAC, clientKey, serverKey, _, _ := keysFromMasterSecret(VersionSSL30, masterSecret, clientRandom, serverRandom, 16, 16, 16)
+	clientMAC, serverMAC, clientKey, serverKey, _, _ := keysFromMasterSecret(VersionSSL30, masterSecret, clientRandom, serverRandom, 16, 16, 16)
 
 	// Create the server RC4 cipher
 	cipher, err = rc4.NewCipher(serverKey)
@@ -830,9 +820,17 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 	// Create the mac function
 	macFn = macMD5(VersionSSL30, serverMAC)
 
+	// The client's Finished covers the messages up to the key exchange: compute it before adding its own message
+	wantClientFinish := finishHash.clientSum(masterSecret)
+
 	// Decrypt client finish
 	clientCipher.XORKeyStream(clientFinish, clientFinish)
 	finishHash.Write(clientFinish[:0x28])
+
+	// The handshake is still accepted when the Finished does not verify, as before: the check only tells the log.
+	if !dsCheckClientFinished(clientMAC, clientFinish, wantClientFinish) {
+		logging.Warn(moduleName, "DS client Finished did not verify")
+	}
 
 	// Send ChangeCipherSpec
 	_, err = conn.Write([]byte{0x14, 0x03, 0x00, 0x00, 0x01, 0x01})
@@ -850,6 +848,38 @@ func handleDSSSLHandshake(moduleName string, conn io.ReadWriter) (macFn macFunct
 	_, err = conn.Write(finishedRecord)
 
 	return
+}
+
+// dsPreMasterSecret decrypts the client's pre master secret. An invalid block gives 48 random bytes instead, so the
+// only errors are having no randomness and a block of the wrong size.
+func dsPreMasterSecret(encrypted []byte) ([]byte, error) {
+	secret, random := make([]byte, 48), make([]byte, 48)
+	if _, err := rand.Read(secret); err != nil {
+		return nil, err
+	}
+	if _, err := rand.Read(random); err != nil {
+		return nil, err
+	}
+	if err := rsa.DecryptPKCS1v15SessionKey(rand.Reader, rsaKeyDS, encrypted, secret); err != nil { //nolint:staticcheck // the only key exchange the consoles know
+		return nil, err
+	}
+	// The version must be 3.0; anything else falls back to the random secret.
+	subtle.ConstantTimeCopy(1-subtle.ConstantTimeCompare(secret[:2], []byte{0x03, 0x00}), secret, random)
+	return secret, nil
+}
+
+// dsCheckClientFinished checks a decrypted client Finished record body: a 0x28 byte message and a 16 byte MAC.
+func dsCheckClientFinished(clientMAC, record, want []byte) bool {
+	if len(record) != 0x38 || len(want) < 36 {
+		return false
+	}
+	msg := record[:0x28]
+	header := []byte{0x16, 0x03, 0x00, 0x00, 0x28}
+	mac := macMD5(VersionSSL30, clientMAC).MAC(nil, make([]byte, 8), header, msg, nil)
+	ok := subtle.ConstantTimeCompare(msg[:4], []byte{0x14, 0x00, 0x00, 0x24})
+	ok &= subtle.ConstantTimeCompare(msg[4:0x28], want[:36])
+	ok &= subtle.ConstantTimeCompare(record[0x28:], mac)
+	return ok == 1
 }
 
 var errUnexpectedBytes = errors.New("unexpected bytes")
@@ -1080,6 +1110,18 @@ func finishedSum30(md5, sha1 hash.Hash, masterSecret []byte, magic [4]byte) []by
 	copy(ret, md5Digest)
 	copy(ret[len(md5Digest):], sha1Digest)
 	return ret
+}
+
+// clientSum returns the contents of the verify_data member of a client's Finished message (SSLv3 sender "CLNT").
+// Like serverSum it consumes its hashes.
+func (h finishedHash) clientSum(masterSecret []byte) []byte {
+	if h.version == VersionSSL30 {
+		return finishedSum30(h.clientMD5, h.client, masterSecret, [4]byte{0x43, 0x4C, 0x4E, 0x54})
+	}
+
+	out := make([]byte, 12)
+	prf10(out, masterSecret, []byte("client finished"), h.Sum())
+	return out
 }
 
 // serverSum returns the contents of the verify_data member of a server's
