@@ -3,6 +3,15 @@
   "type": "module",
   "private": true,
   "description": "Page templates for the Jam with the Band song site; wwfc's jwtb package embeds the build and fills in the songs",
-  "scripts": { "build": "astro build && node scripts/strip-doctype.mjs" },
-  "dependencies": { "astro": "^7.4.14" }
+  "scripts": {
+    "build": "astro build && node scripts/strip-doctype.mjs"
+  },
+  "dependencies": {
+    "astro": "^7.4.14"
+  },
+  "overrides": {
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.2",
+    "css-select": "^7.0.0"
+  }
 }
