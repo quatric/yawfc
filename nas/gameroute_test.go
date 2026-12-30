@@ -10,9 +10,11 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"wwfc/common"
+	"wwfc/nintendovideo"
 )
 
 func TestWithProxyHeader(t *testing.T) {
@@ -89,6 +91,24 @@ func TestPinBehindReverseProxy(t *testing.T) {
 	r.Header.Set("X-Forwarded-For", "203.0.113.7")
 	if got := pinIP(r); got != "198.51.100.10" {
 		t.Errorf("direct client: pinIP = %s", got)
+	}
+}
+
+// Nintendo Video is served from here, so a pin left by another game on the same address must not forward its requests.
+func TestNintendoVideoIsOwnHost(t *testing.T) {
+	const host = "npdl.cdn.nintendowifi.net"
+	if !nintendovideo.Enabled() && isOwnHost(host) {
+		t.Fatal("own host before Nintendo Video is served")
+	}
+	dir, err := os.MkdirTemp("", "nv") // not t.TempDir: the rotation goroutine outlives the test
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	t.Setenv("NINTENDOVIDEO_BOSS_KEY", "000102030405060708090a0b0c0d0e0f")
+	nintendovideo.Start(common.Config{NintendoVideo: common.NintendoVideoConfig{DataDir: dir}})
+	if !isOwnHost(host) || isOwnHost("naswii.nintendowifi.net") {
+		t.Fatalf("isOwnHost(%s) = %v", host, isOwnHost(host))
 	}
 }
 

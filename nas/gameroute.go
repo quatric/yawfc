@@ -17,6 +17,7 @@ import (
 	"time"
 	"wwfc/common"
 	"wwfc/logging"
+	"wwfc/nintendovideo"
 
 	"github.com/logrusorgru/aurora/v3"
 )
@@ -28,7 +29,8 @@ func isOwnHost(host string) bool {
 		host = h
 	}
 	host = strings.ToLower(host)
-	return strings.HasSuffix(host, ".yawfc.com") || host == "video.mariocube.com"
+	return strings.HasSuffix(host, ".yawfc.com") || host == "video.mariocube.com" ||
+		(nintendovideo.Enabled() && nintendovideo.HostRe.MatchString(host))
 }
 
 // pinIP is the address a client's upstream pin is kept under. Requests through the reverse proxy in front all connect from
