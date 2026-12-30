@@ -78,7 +78,7 @@ func handleMarioKartChannelRace(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pin := common.ClientUpstream(common.HostOf(r.RemoteAddr))
+	pin := common.ClientUpstream(pinIP(r))
 	if pin == "" {
 		pin = mkcPin()
 	}
@@ -122,7 +122,7 @@ func handleMarioKartChannelSake(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ours, foreign := ticketOrigin(body)
-	pin := common.ClientUpstream(common.HostOf(r.RemoteAddr))
+	pin := common.ClientUpstream(pinIP(r))
 	switch {
 	case ours:
 		// The pin belongs to the address, so another game or console may have set it; our ticket is only good here.

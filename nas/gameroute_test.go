@@ -62,6 +62,36 @@ func TestForwardPinnedClient(t *testing.T) {
 	}
 }
 
+// Everything through the reverse proxy shares its address, so a pin belongs to the forwarded client, not to the proxy.
+func TestPinBehindReverseProxy(t *testing.T) {
+	common.SetClientUpstream("203.0.113.7", "192.0.2.1:80")
+	defer common.SetClientUpstream("203.0.113.7", "")
+
+	r := httptest.NewRequest("GET", "http://dls1.nintendowifi.net/", nil)
+	r.RemoteAddr = "10.126.200.1:40000"
+	for header, want := range map[string]string{
+		"203.0.113.7":              "203.0.113.7",
+		"203.0.113.7, 203.0.113.8": "203.0.113.8", // only the last entry is the proxy's own word
+		"":                         "10.126.200.1",
+	} {
+		r.Header.Set("X-Forwarded-For", header)
+		if got := pinIP(r); got != want {
+			t.Errorf("X-Forwarded-For %q: pinIP = %s, want %s", header, got, want)
+		}
+	}
+
+	r.Header.Set("X-Forwarded-For", "203.0.113.9") // another visitor through the same proxy
+	if forwardRoutedGame(httptest.NewRecorder(), r) {
+		t.Fatal("one visitor's pin forwarded another's request")
+	}
+
+	r.RemoteAddr = "198.51.100.10:1234" // a direct client can't claim an address
+	r.Header.Set("X-Forwarded-For", "203.0.113.7")
+	if got := pinIP(r); got != "198.51.100.10" {
+		t.Errorf("direct client: pinIP = %s", got)
+	}
+}
+
 type fakeAddrConn struct {
 	net.Conn
 	peer string

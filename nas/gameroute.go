@@ -31,6 +31,18 @@ func isOwnHost(host string) bool {
 	return strings.HasSuffix(host, ".yawfc.com") || host == "video.mariocube.com"
 }
 
+// pinIP is the address a client's upstream pin is kept under. Requests through the reverse proxy in front all connect from
+// its one private address, so those go by the address the proxy appended to X-Forwarded-For; otherwise one visitor's pin
+// would send everyone else's requests upstream too.
+func pinIP(r *http.Request) string {
+	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" && common.IsInternalIP(r.RemoteAddr) {
+		if last := strings.TrimSpace(fwd[strings.LastIndexByte(fwd, ',')+1:]); last != "" {
+			return last
+		}
+	}
+	return common.HostOf(r.RemoteAddr)
+}
+
 // forwardRoutedGame passes a request to another revival when its game (NAS) or its client
 // (everything else) is routed there by <gameRoutes>. Returns false to handle it here.
 func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
@@ -40,7 +52,7 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 	if isOwnHost(r.Host) {
 		return false // served here even for a client whose game is routed elsewhere
 	}
-	ip := common.HostOf(r.RemoteAddr)
+	ip := pinIP(r)
 	var upstream string
 	var nasBody []byte      // a NAS login's body, kept to replay it here if the upstream refuses it
 	origHost := r.Host      // as the client sent it, before rewriteRMCHost

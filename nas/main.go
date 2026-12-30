@@ -191,7 +191,7 @@ func handleRequest(w http.ResponseWriter, r *http.Request) {
 	if pmdungeon.MatchHost(r.Host) {
 		if r.URL.Path == "/ac" {
 			// Its GPCM login comes here too, so a pin left by another game must not carry it away.
-			ip := common.HostOf(r.RemoteAddr)
+			ip := pinIP(r)
 			common.SetClientUpstream(ip, "")
 			common.SetClientHost(ip, "")
 		}
