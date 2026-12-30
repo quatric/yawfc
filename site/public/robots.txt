@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://yawfc.com/sitemap-index.xml
+Sitemap: https://yawfc.com/sitemap.xml
