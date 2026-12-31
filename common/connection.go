@@ -1,7 +1,9 @@
 package common
 
 import (
+	"net"
 	"net/rpc"
+	"strings"
 	"time"
 	"wwfc/logging"
 )
@@ -52,6 +54,10 @@ func CloseConnection(server string, index uint64) error {
 	}
 
 	err := rpcFrontend.Call("RPCFrontendPacket.CloseConnection", RPCFrontendPacket{Server: server, Index: index}, nil)
+	// The peer often hangs up first; a connection that is already closed is what was asked for.
+	if err != nil && strings.Contains(err.Error(), net.ErrClosed.Error()) {
+		return nil
+	}
 	if err != nil {
 		logging.Error("COMMON", "Failed to close connection:", err)
 	}

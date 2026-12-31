@@ -32,7 +32,7 @@ func handleAuthAccountEndpoint(w http.ResponseWriter, r *http.Request) {
 
 	action := string(fields["action"])
 	if action == "" {
-		logging.Error(moduleName, "No action in form")
+		logging.Warn(moduleName, "No action in form")
 		replyHTTPError(w, 400, "400 Bad Request")
 		return
 	}
@@ -43,7 +43,7 @@ func handleAuthAccountEndpoint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	logging.Error(moduleName, "Unknown action:", aurora.Cyan(action))
+	logging.Warn(moduleName, "Unknown action:", aurora.Cyan(action))
 	replyHTTPError(w, 400, "400 Bad Request")
 }
 

@@ -63,7 +63,7 @@ func parseAuthRequest(r *http.Request) (map[string][]byte, error) {
 
 		parsed, err := common.Base64DwcEncoding.DecodeString(values[0])
 		if err != nil {
-			logging.Error(moduleName, "Invalid POST form value:", aurora.Cyan(key).String()+":", aurora.Cyan(values[0]))
+			logging.Warn(moduleName, "Invalid POST form value:", aurora.Cyan(key).String()+":", aurora.Cyan(values[0]))
 			return nil, errors.New("invalid POST form value: " + key)
 		}
 
