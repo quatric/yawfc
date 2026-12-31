@@ -243,7 +243,7 @@ func (session *Session) setProfileID(moduleName string, newPID string, gpcmIP st
 	if loginInfo, ok = logins[uint32(profileID)]; ok {
 		gpPublicIP = strings.Split(loginInfo.GPPublicIP, ":")[0]
 	} else {
-		logging.Error(moduleName, "Provided dwc_pid is not logged in:", aurora.Cyan(newPID))
+		logging.Warn(moduleName, "Provided dwc_pid is not logged in:", aurora.Cyan(newPID))
 		return false
 	}
 

@@ -226,7 +226,7 @@ func handleStorageRequest(w http.ResponseWriter, r *http.Request) {
 	soap := StorageRequestEnvelope{}
 	err = xml.Unmarshal(body, &soap)
 	if err != nil {
-		logging.Error(moduleName, "Received invalid XML")
+		logging.Warn(moduleName, "Received invalid XML")
 		return
 	}
 
@@ -247,7 +247,7 @@ func handleStorageRequest(w http.ResponseWriter, r *http.Request) {
 
 		profileId, gameInfo, result := getRequestIdentity(moduleName, soap.Body.Data)
 		if result != ResultSuccess {
-			logging.Error(moduleName, "Failed to get request identity:", aurora.Cyan(result))
+			logging.Warn(moduleName, "Failed to get request identity:", aurora.Cyan(result))
 			response.Body.setResultTag(xmlName, result)
 		} else {
 			request := soap.Body.Data
