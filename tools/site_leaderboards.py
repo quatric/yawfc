@@ -3,10 +3,11 @@
 
     site_leaderboards.py /var/www/yawfc/leaderboards.json
 
-Boards come from YAWFC's own database, from DIY-Fi's public leaderboard pages and, with Wiimmfi's permission, from its
-GameStats web rankings (signed with each game's key from game_list.tsv; no console login, and read only). A game or board with no entries is left
+Boards come from YAWFC's own database, from DIY-Fi's public leaderboard pages and, with their permission, from the
+GameStats web rankings of Wiimmfi and WiiLink WFC (signed with each game's key from game_list.tsv; no console login, and
+read only). A game or board with no entries is left
 out. Only in-game names and scores are published: no profile IDs, friend codes or addresses, and a name that looks like an
-email address, web address or phone number is hidden. The site reads the file, so visitors never query either server.
+email address, web address or phone number is hidden. The site reads the file, so visitors never query those servers.
 """
 
 import base64
@@ -28,8 +29,10 @@ from datetime import datetime, timezone
 BOX = os.environ.get("WFC_CONTAINER", "wfc")
 DIYFI = "https://diy-fi.net"
 WIIMMFI = "http://gamestats2.gs.wiimmfi.de"
+WIILINK = "http://5.161.56.11"  # the address of our WiiLink WFC <gameRoutes>
+WIILINK_GAMES = ("puyopuyo20ds", "ultimateMKds")  # the routed games that have a GameStats key
 AGENT = "YAWFC-leaderboards (once a day; yawfc.com)"
-PAUSE = 0.5  # seconds between requests to Wiimmfi
+PAUSE = 0.5  # seconds between GameStats requests
 CATEGORIES = range(4)
 LIMIT = 100
 PRIVATE = re.compile(r"@\S+\.|https?:|www\.|\d[\d\s().-]{8,}\d")
@@ -202,6 +205,54 @@ def wiimmfi_games():
     return {r[1]: (r[0], r[5][:20], r[5][20:]) for r in rows if len(r) > 5 and len(r[5]) == 52 and r[1] != "dwctest"}
 
 
+def rankings(base, code, key, constants, categories, host=None):
+    """A game's boards that have entries, and their categories, from the GameStats server at base."""
+    url = f"{base}/{code}/web/client/get2.asp?pid=1"
+    time.sleep(PAUSE)
+    token = fetch_bytes(url, host)
+    signature = hashlib.sha1(key.encode() + token).hexdigest()
+    boards, found = [], []
+    for category in categories:
+        time.sleep(PAUSE)
+        data = scramble(constants, rank_request(category))
+        rows = parse_rows(fetch_bytes(f"{url}&hash={signature}&data={data}", host))
+        if any(score for score, _ in rows):
+            boards.append(wiimmfi_board(category, rows))
+            found.append(category)
+    return boards, found
+
+
+def gamestats_game(service, service_url, code, title, categories, boards):
+    match = re.match(r"(.*?)\s*\(([^()]*)\)\s*$", title)
+    return {
+        "slug": f"{service.split()[0].lower()}-{code.lower()}",
+        "name": match[1] if match else title,
+        "platform": match[2] if match else "Wii or DS",
+        "service": service,
+        "serviceUrl": service_url,
+        "categories": categories,
+        "boards": boards,
+    }
+
+
+def wiilink(old):
+    """WiiLink WFC's rankings for the games routed to it. A game that fails keeps its previous boards."""
+    known = {g["slug"]: g for g in old}
+    table = wiimmfi_games()
+    games = []
+    for code in WIILINK_GAMES:
+        title, key, constants = table[code]
+        try:
+            boards, found = rankings(WIILINK, code, key, constants, CATEGORIES, "gamestats.gs.nintendowifi.net")
+        except OSError as e:
+            print(f"WiiLink {code}: {e}", file=sys.stderr)
+            games += [g for slug, g in known.items() if slug == f"wiilink-{code.lower()}"]
+            continue
+        if boards:
+            games.append(gamestats_game("WiiLink WFC", "https://wfc.wiilink.ca/", code, title, found, boards))
+    return games
+
+
 def wiimmfi(old):
     """Wiimmfi's rankings. Every game and category is tried on Sundays (and the first time); other days only the
     ones that had entries."""
@@ -214,20 +265,8 @@ def wiimmfi(old):
         if not everything and not before:
             continue
         categories = CATEGORIES if everything else before["categories"]
-        url = f"{WIIMMFI}/{code}/web/client/get2.asp?pid=1"
-        boards, found = [], []
         try:
-            time.sleep(PAUSE)
-            token = fetch_bytes(url)
-            signature = hashlib.sha1(key.encode() + token).hexdigest()
-            for category in categories:
-                time.sleep(PAUSE)
-                rows = parse_rows(
-                    fetch_bytes(f"{url}&hash={signature}&data={scramble(constants, rank_request(category))}")
-                )
-                if any(score for score, _ in rows):
-                    boards.append(wiimmfi_board(category, rows))
-                    found.append(category)
+            boards, found = rankings(WIIMMFI, code, key, constants, categories)
             failed_in_a_row = 0
         except OSError as e:
             failed_in_a_row += 1
@@ -238,23 +277,15 @@ def wiimmfi(old):
                 games.append(before)
             continue
         if boards:
-            match = re.match(r"(.*?)\s*\(([^()]*)\)\s*$", title)
-            games.append(
-                {
-                    "slug": slug,
-                    "name": match[1] if match else title,
-                    "platform": match[2] if match else "Wii or DS",
-                    "service": "Wiimmfi",
-                    "serviceUrl": "https://wiimmfi.de/",
-                    "categories": found,
-                    "boards": boards,
-                }
-            )
+            games.append(gamestats_game("Wiimmfi", "https://wiimmfi.de/", code, title, found, boards))
     return games
 
 
-def fetch_bytes(url):
-    req = urllib.request.Request(url, headers={"User-Agent": AGENT})
+def fetch_bytes(url, host=None):
+    headers = {"User-Agent": AGENT}
+    if host:
+        headers["Host"] = host
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read()
 
@@ -319,6 +350,12 @@ def main(out):
     except OSError as e:  # DIY-Fi being down keeps yesterday's boards
         print(f"DIY-Fi: {e}", file=sys.stderr)
         games += previous(out, "DIY-Fi")
+    old = previous(out, "WiiLink WFC")
+    try:
+        games += wiilink(old)
+    except (OSError, subprocess.CalledProcessError) as e:
+        print(f"WiiLink: {e}", file=sys.stderr)
+        games += old
     old = previous(out, "Wiimmfi")
     try:
         games += wiimmfi(old)

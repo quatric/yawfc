@@ -99,7 +99,7 @@ const jsonld = {
         <p class="actions-row"><a class="btn btn-blue" id="source" href="/leaderboards/">All leaderboards</a></p>
       </Fragment>
     ) : (
-      <p class="intro">Online rankings for Wii and DS games, each marked with the revival it connects to: <a href="/">YAWFC</a>'s own games, and those on <a href="https://wiimmfi.de/" rel="noopener">Wiimmfi</a> and <a href="https://diy-fi.net/leaderboards" rel="noopener">DIY-Fi</a>. Only games with entries are listed. Updated <time id="updated">once a day</time>.</p>
+      <p class="intro">Online rankings for Wii and DS games, each marked with the revival it connects to: <a href="/">YAWFC</a>'s own games, and those on <a href="https://wiimmfi.de/" rel="noopener">Wiimmfi</a>, <a href="https://wfc.wiilink.ca/" rel="noopener">WiiLink WFC</a> and <a href="https://diy-fi.net/leaderboards" rel="noopener">DIY-Fi</a>. Only games with entries are listed. Updated <time id="updated">once a day</time>.</p>
     )}
   </section>
 
@@ -163,7 +163,16 @@ const jsonld = {
       const time = document.getElementById('updated') as HTMLTimeElement | null;
       const when = new Date(d.updated);
       if (time && !isNaN(+when)) {
-        time.textContent = when.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+        // The visitor's own timezone, named, and a count since then that keeps up while the page is open.
+        const at = when.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+        const ago = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+        const tick = () => {
+          const minutes = Math.max(0, Math.floor((Date.now() - +when) / 60000));
+          const since = minutes < 60 ? ago.format(-minutes, 'minute') : minutes < 2880 ? ago.format(-Math.floor(minutes / 60), 'hour') : ago.format(-Math.floor(minutes / 1440), 'day');
+          time.textContent = `${since} (${at})`;
+        };
+        tick();
+        setInterval(tick, 60000);
         time.dateTime = when.toISOString();
       }
       const games = d.games.filter((g: any) => entries(g) > 0);
