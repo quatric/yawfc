@@ -2,9 +2,11 @@ package wiimusic
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"crypto/subtle"
 	"database/sql"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"html/template"
@@ -31,7 +33,24 @@ const (
 //go:embed web
 var web embed.FS
 
+// artVersion goes up when covers or portraits are drawn differently, so that nobody is shown an old one.
+const artVersion = "4"
+
+// assetVersions changes an asset's address whenever its contents change.
+var assetVersions = func() map[string]string {
+	out := map[string]string{}
+	files, _ := web.ReadDir("web/assets")
+	for _, f := range files {
+		b, _ := web.ReadFile("web/assets/" + f.Name())
+		sum := sha256.Sum256(b)
+		out[f.Name()] = hex.EncodeToString(sum[:4])
+	}
+	return out
+}()
+
 var tmpl = template.Must(template.New("").Funcs(template.FuncMap{
+	"asset": func(name string) string { return "/assets/" + name + "?v=" + assetVersions[name] },
+	"art":   func() string { return "?v=" + artVersion },
 	"number": func(s string) string {
 		if len(s) != 16 {
 			return s
@@ -174,6 +193,8 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch {
+	case strings.HasPrefix(p, "/fonts/"):
+		serveFont(w, r, strings.TrimPrefix(p, "/fonts/"))
 	case strings.HasPrefix(p, "/assets/"):
 		w.Header().Set("Cache-Control", "public, max-age=3600")
 		http.ServeFileFS(w, r, web, "web"+p)
@@ -273,7 +294,7 @@ func serveSong(w http.ResponseWriter, r *http.Request, e *Entry, rest string) {
 	switch {
 	case rest == "":
 		length := e.seconds()
-		img := SiteURL + e.Path() + "cover.jpg"
+		img := SiteURL + e.Path() + "cover.jpg?v=" + artVersion
 		var who []any
 		for _, p := range e.Parts {
 			who = append(who, map[string]any{"@type": "PerformanceRole", "roleName": p.Name, "member": map[string]any{"@type": "Person", "name": p.Player}})
@@ -301,7 +322,7 @@ func serveSong(w http.ResponseWriter, r *http.Request, e *Entry, rest string) {
 	case strings.HasPrefix(rest, "player-") && strings.HasSuffix(rest, ".png"):
 		for _, p := range e.Parts {
 			if rest == fmt.Sprintf("player-%d.png", p.Role) {
-				b, err := faceOf(p.mii)
+				b, err := p.face()
 				if err != nil {
 					http.Error(w, "no picture", http.StatusServiceUnavailable)
 					return
@@ -343,7 +364,7 @@ func sitemap(w http.ResponseWriter, list []*Entry) {
 	}
 	for _, e := range list {
 		u := SiteURL + e.Path()
-		b.WriteString("<url><loc>" + u + "</loc><lastmod>" + e.Received.UTC().Format("2006-01-02") + "</lastmod><image:image><image:loc>" + u + "cover.jpg</image:loc></image:image></url>\n")
+		b.WriteString("<url><loc>" + u + "</loc><lastmod>" + e.Received.UTC().Format("2006-01-02") + "</lastmod><image:image><image:loc>" + u + "cover.jpg?v=" + artVersion + "</image:loc></image:image></url>\n")
 	}
 	_, _ = w.Write([]byte(b.String() + "</urlset>\n"))
 }
@@ -527,4 +548,19 @@ func init() {
 	if d := os.Getenv("WIIMUSIC_DATA"); d != "" {
 		dataDir = d
 	}
+}
+
+// The typeface, FOT-Rodin NTLG Pro, is licensed, so it is not in the repository: the server keeps its three subsets in
+// jwtb-fonts beside wwfc, for this site and jwtb.
+var fontDir = "jwtb-fonts"
+
+var fontName = regexp.MustCompile(`^rodin-ntlg-(M|B|UB)\.woff2$`)
+
+func serveFont(w http.ResponseWriter, r *http.Request, name string) {
+	if !fontName.MatchString(name) {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	http.ServeFile(w, r, filepath.Join(fontDir, name))
 }

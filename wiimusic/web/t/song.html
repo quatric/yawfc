@@ -1,7 +1,7 @@
 {{template "head" .}}
 {{with .Data}}<article class="wrap song">
   <div class="song-head">
-    <img class="cover" src="{{.Path}}cover.jpg" alt="Cover with the band on it" width="550" height="550">
+    <img class="cover" src="{{.Path}}cover.jpg{{art}}" alt="Cover with the band on it" width="550" height="550">
     <div>
       <h1>{{.Song.Title}}</h1>
       <p class="band">{{.Band}}</p>
@@ -24,7 +24,7 @@
     <p id="status" class="status" role="status">Getting the instruments ready…</p>
     <ul class="parts">
       {{$path := .Path}}{{range .Parts}}<li class="part r{{.Role}}" data-role="{{.Role}}">
-        <img src="{{$path}}player-{{.Role}}.png" alt="" width="270" height="270" loading="lazy">
+        <img src="{{$path}}player-{{.Role}}.png{{art}}" alt="" width="270" height="270" loading="lazy">
         <div class="who"><b>{{.Player}}</b><span>{{.Name}}</span><small>{{.RoleName}}{{if .Tute}}, a Tute{{end}}</small></div>
         <canvas aria-hidden="true"></canvas>
         <div class="switches">
@@ -49,5 +49,5 @@
     </form>
   </section>
 </article>{{end}}
-<script src="/assets/player.js" defer></script>
+<script src="{{asset "player.js"}}" defer></script>
 {{template "foot" .}}

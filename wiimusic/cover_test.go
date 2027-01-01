@@ -37,6 +37,9 @@ func TestCovers(t *testing.T) {
 		if b, err := c.cover("test-" + f.Name()); err != nil || len(b) < 10000 {
 			t.Error(f.Name(), err)
 		}
+		if want := map[string]string{"C3.yaz": "Cory Plus Four!"}[f.Name()]; want != "" && c.Band != want { // as a Wii shows it
+			t.Error(f.Name(), "is by", c.Band, "not", want)
+		}
 		t.Log(f.Name(), c.Song.Title, "|", c.Band, "|", c.Stage, "|", c.Created, "|", c.BPM, "|", c.length, "|", len(yaz1(d)), "vs", len(b), c.hash[:12])
 		for _, p := range c.Parts {
 			t.Log("  ", p.RoleName, p.Player, p.Name, p.Tute)

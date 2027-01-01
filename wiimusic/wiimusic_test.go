@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -236,7 +237,11 @@ func TestMail(t *testing.T) {
 		case "/send.cgi":
 			out := "cd=100\nmsg=Success.\n"
 			for i := 1; r.FormValue(fmt.Sprintf("m%d", i)) != ""; i++ {
-				sent = append(sent, r.FormValue(fmt.Sprintf("m%d", i)))
+				m := r.FormValue(fmt.Sprintf("m%d", i))
+				if strings.Count(m, "\n") != strings.Count(m, "\r\n") || strings.Count(m, "\r") != strings.Count(m, "\r\n") {
+					t.Error("a mail has line ends other than CRLF")
+				}
+				sent = append(sent, m)
 				out += fmt.Sprintf("cd%d=100\nmsg%d=Success.\n", i, i)
 			}
 			_, _ = io.WriteString(w, out)
@@ -341,6 +346,7 @@ func TestServe(t *testing.T) {
 		t.Skip("WIIMUSIC_SERVE not set")
 	}
 	dataDir = os.Getenv("WIIMUSIC_DATA")
+	fontDir = filepath.Join(dataDir, "..", "jwtb-fonts")
 	files, _ := os.ReadDir(os.Getenv("WIIMUSIC_CLIPS"))
 	songCache.list, songCache.at = nil, time.Now()
 	for _, f := range files {

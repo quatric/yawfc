@@ -175,10 +175,12 @@
   function face() { button.classList.toggle('on', playing); button.setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
   const rows = [...box.querySelectorAll('.part')].map(el => ({ el, part: parts.get(+el.dataset.role), canvas: el.querySelector('canvas') }));
 
+  let ink = '';
   // Each part's notes, drawn once; the playhead moves over the picture.
   function paint(row) {
     const { canvas, part } = row, dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w) return;
+    ink = getComputedStyle(row.el).color;
     const color = getComputedStyle(row.el).getPropertyValue('--c').trim();
     const pic = row.pic = document.createElement('canvas');
     pic.width = canvas.width = w * dpr; pic.height = canvas.height = h * dpr;
@@ -205,7 +207,7 @@
       g.globalAlpha = .6; g.drawImage(pic, 0, 0);
       g.globalAlpha = 1;
       if (x >= 1) g.drawImage(pic, 0, 0, x, pic.height, 0, 0, x, pic.height);
-      g.fillStyle = '#3a3d42';
+      g.fillStyle = ink;
       g.fillRect(x, 0, 2 * (devicePixelRatio || 1), canvas.height);
     }
   }
@@ -232,7 +234,9 @@
     if (e.code !== 'Space' || e.target.closest('input, button, a, summary, select')) return;
     e.preventDefault(); playing ? pause() : play();
   });
-  new ResizeObserver(() => { rows.forEach(paint); draw(); }).observe(box);
+  const repaint = () => { rows.forEach(paint); draw(); };
+  new ResizeObserver(repaint).observe(box);
+  addEventListener('themechange', repaint);
 
   // ---- MIDI ----
   const gm = [0, 12, 11, 114, 15, 14, 6, 47, 81, 10, 123, 123, 85, 25, 27, 33, 32, 24, 105, 104, 106, 46, 84, 38, 16, 40, 42, 56, 65, 73, 71, 58, 21, 22, 109, 74, 80, 80, 53, 52];

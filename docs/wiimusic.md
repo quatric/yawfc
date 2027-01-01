@@ -47,3 +47,15 @@ audience's Mii IDs. Wii numbers stay in the database and are never shown.
 
 `go test ./wiimusic` covers the format, privacy and pages. Set `WIIMUSIC_TEST_DSN` to an empty PostgreSQL database to test
 mail, and `WIIMUSIC_SERVE`, `WIIMUSIC_DATA` and `WIIMUSIC_CLIPS` to run the site on a folder of clips.
+
+## Covers
+
+`scene.go` draws covers as the game does, from `wiimusic-data/models.json.gz`: its bodies, outfits, instruments, Tutes and the
+five cover poses of each instrument, with materials run through their TEV stages. Build it with
+`tools/build_models.py <extracted files> <main.dol> wiimusic-data` (needs wimgt and Pillow). Mii heads come from the Mii renderer
+as 3D files and are lit by the game's own light spheres. Raise `artVersion` in `site.go` when covers or portraits change.
+
+A cover stores, for each part of the band: position, turn, pose, scale, and whether only the head shows. It spans 30 by 30 units
+from (-30, -4).
+
+The typeface is licensed and stays out of the repository. The server keeps it in `jwtb-fonts` beside wwfc, shared with jwtb.

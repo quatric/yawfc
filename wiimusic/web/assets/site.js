@@ -1,4 +1,25 @@
 'use strict';
+// Dark mode follows the system until the reader picks one.
+{
+  const root = document.documentElement, button = document.querySelector('.theme'), system = matchMedia('(prefers-color-scheme: dark)');
+  const show = t => {
+    root.dataset.theme = t;
+    button.setAttribute('aria-pressed', t === 'dark');
+    dispatchEvent(new Event('themechange'));
+  };
+  show(root.dataset.theme);
+  button.addEventListener('click', () => {
+    const t = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('theme', t); } catch { /* not remembered */ }
+    show(t);
+  });
+  system.addEventListener('change', e => {
+    let picked = null;
+    try { picked = localStorage.getItem('theme'); } catch { /* none */ }
+    if (!picked) show(e.matches ? 'dark' : 'light');
+  });
+}
+
 // Dates arrive in UTC and are shown in the reader's own time zone.
 for (const t of document.querySelectorAll('time[datetime]')) {
   const d = new Date(t.dateTime);

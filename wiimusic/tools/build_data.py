@@ -367,10 +367,7 @@ def main():
         m = re.search(r"mi_jacket(Bg_template|Bg_stage|Frame)_(\d\d)", f.name)
         kind = {"Bg_template": "template", "Bg_stage": "stage", "Frame": "frame"}[m[1]]
         Image.open(f).save(o.out / f"covers/{kind}-{int(m[2])}.png", optimize=True)
-    tutes = [
-        dict(name=n + " Tute", data=(o.art / f"AppMii/Tetori{i:02d}.rsd").read_bytes()[:74].hex())
-        for i, n in enumerate(TUTES)
-    ]
+    tutes = [dict(name=n + " Tute") for n in TUTES]
     bands = {str(k): msg[0x5DC00 + k * 256].replace(r"\z{600,0}", "%s") for k in range(33)}
     cat = dict(
         songs=songs,

@@ -50,7 +50,7 @@ var catalog = func() (c struct {
 	Songs       []songInfo        `json:"songs"`
 	Instruments []instrument      `json:"instruments"`
 	Bands       map[string]string `json:"bands"`
-	Tutes       []struct{ Name, Data string }
+	Tutes       []struct{ Name string }
 	Stages      []struct {
 		ID   int    `json:"id"`
 		Name string `json:"name"`
@@ -86,8 +86,9 @@ type part struct {
 }
 
 type member struct {
-	X, Y, Z, Yaw, Tilt, Scale float32
-	Who, Pose                 int
+	X, Y, Z, Pitch, Yaw, Tilt, Scale float32
+	Who, Pose                        int
+	Head                             bool // only the head is on the cover
 }
 
 type jacket struct {
@@ -272,7 +273,7 @@ func parseClip(d []byte) (*clip, error) {
 	if song := c.Song.Beats * ticksBeat; c.length != 0 && (c.length < song || c.length > song+c.Song.Intro+32*ticksBeat) {
 		return nil, fmt.Errorf("%w: %d ticks long, %s is %d", errCustom, c.length, c.Song.Title, song)
 	}
-	c.Band = bandName(c.Parts, be.Uint32(r[0xFD5C:]))
+	c.Band = bandName(c.Parts, be.Uint32(r[0xFD3C:]))
 
 	// The same clip gets a new checksum and a couple of new flags each time it is sent.
 	h := bytes.Clone(r[8:])
@@ -295,7 +296,6 @@ func (c *clip) readParts(r []byte, style int) error {
 		p := part{Role: role, RoleName: roleNames[role], Tute: tute, Instrument: int(t[0x74]), leader: t[0x2884]}
 		if tute {
 			p.Player = catalog.Tutes[role].Name
-			p.mii, _ = hex.DecodeString(catalog.Tutes[role].Data)
 			p.Instrument = int(t[0x2885])
 			if p.Instrument == 0xFF {
 				if style < 1 || style > len(styleInstruments) || styleInstruments[style-1][role] < 0 {
@@ -333,14 +333,14 @@ func (c *clip) readJacket(r []byte, stageArt int) error {
 		return fmt.Errorf("%w: cover %d/%d isn't in the game", errCustom, c.jacket.Background, c.jacket.Frame)
 	}
 	for i := range 6 {
-		m := member{X: f32(j[i*12:]), Y: f32(j[i*12+4:]), Z: f32(j[i*12+8:]), Yaw: f32(j[0x48+i*12+4:]), Tilt: f32(j[0x48+i*12+8:]),
-			Who: int(int32(binary.BigEndian.Uint32(j[0x90+i*4:]))), Pose: int(int32(binary.BigEndian.Uint32(j[0xA8+i*4:]))), Scale: f32(j[0xC8+i*4:])}
-		for _, f := range []float32{m.X, m.Y, m.Z, m.Yaw, m.Tilt, m.Scale} {
+		m := member{X: f32(j[i*12:]), Y: f32(j[i*12+4:]), Z: f32(j[i*12+8:]), Pitch: f32(j[0x48+i*12:]), Yaw: f32(j[0x48+i*12+4:]), Tilt: f32(j[0x48+i*12+8:]),
+			Who: i, Head: j[0xC0+i] != 0, Pose: int(int32(binary.BigEndian.Uint32(j[0xA8+i*4:]))), Scale: f32(j[0xC8+i*4:])}
+		for _, f := range []float32{m.X, m.Y, m.Z, m.Pitch, m.Yaw, m.Tilt, m.Scale} {
 			if math.IsNaN(float64(f)) || math.Abs(float64(f)) > 10000 {
 				return errors.New("damaged cover")
 			}
 		}
-		if m.Who >= 0 && m.Who < 6 {
+		if int32(binary.BigEndian.Uint32(j[0x90+i*4:])) >= 0 { // -1 is an empty part
 			c.jacket.Members = append(c.jacket.Members, m)
 		}
 	}
