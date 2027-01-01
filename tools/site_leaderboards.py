@@ -103,8 +103,16 @@ def mvdk(game_id):
         f"order by score desc, record_id limit {LIMIT}"
     )
     return [
-        board("Top rated player levels", ["Level", "Made by", "Rating"], [[clean(r["level"]), clean(r["author"]), r["rating"]] for r in rated]),
-        board("Level high scores", ["Level", "Made by", "High score"], [[clean(r["level"]), clean(r["author"]), r["score"]] for r in scored]),
+        board(
+            "Top rated player levels",
+            ["Level", "Made by", "Rating"],
+            [[clean(r["level"]), clean(r["author"]), r["rating"]] for r in rated],
+        ),
+        board(
+            "Level high scores",
+            ["Level", "Made by", "High score"],
+            [[clean(r["level"]), clean(r["author"]), r["score"]] for r in scored],
+        ),
     ]
 
 
@@ -139,8 +147,13 @@ def diyfi():
             continue
         page = fetch(f"/leaderboards/{code}")
         boards = []
-        for heading, table in re.findall(r"<h[23][^>]*>(.*?)</h[23]>(?:(?!<h[23]).)*?<table[^>]*>(.*?)</table>", page, re.S):
-            rows = [re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", tr, re.S) for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", table, re.S)]
+        for heading, table in re.findall(
+            r"<h[23][^>]*>(.*?)</h[23]>(?:(?!<h[23]).)*?<table[^>]*>(.*?)</table>", page, re.S
+        ):
+            rows = [
+                re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", tr, re.S)
+                for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", table, re.S)
+            ]
             rows = [[clean(plain(c)) for c in row] for row in rows if row]
             if len(rows) > 1:
                 boards.append({"title": plain(heading), "columns": rows[0], "rows": rows[1 : LIMIT + 1]})
