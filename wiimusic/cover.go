@@ -214,14 +214,19 @@ func (c *canvas) player(l *assets, p *part, m *member) error {
 			body = "B_L1"
 		}
 		colour := l.Colours[int(p.mii[1]>>1&15)%len(l.Colours)]
-		d := dress{tex: outfitTextures(in.Outfit), c0: unit(colour), skin: &h.skin}
+		// The band's suit has a skirt on women only, and the cheerleader's on everyone.
+		skirt := in.Outfit == "Wear07" || in.Outfit == "Wear00" && p.mii[0]&0x40 != 0
+		d := dress{tex: outfitTextures(in.Outfit), c0: unit(colour), skin: &h.skin, bare: !skirt}
 		if !m.Head {
 			c.draw(l, l.Models[body], joints, stand, d)
 		}
-		if in.Head != "" {
-			put(in.Head, head, nil, dress{})
+		if in.Head != "" { // a costume: no head of its own, the face is painted on
+			suit := unit(l.Suits[int(p.mii[1]>>1&15)%len(l.Suits)])
+			put(in.Head, head, nil, dress{face: h.face(), dyes: map[string][2]*[4]float64{
+				"mt_Head_Dog01": {suit}, "mt_Head_Dog02": {nil, &h.skin}, "mt_Dog_face": {nil, &h.skin}, "mt_cat": {suit}, "mt_cat_face": {nil, &h.skin}}})
+		} else {
+			c.drawHead(l, h, head.mul(headJoint))
 		}
-		c.drawHead(l, h, head.mul(headJoint))
 	}
 	if m.Head {
 		return nil

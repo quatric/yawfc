@@ -82,6 +82,7 @@ p { margin: 0 0 1em; max-width: 65ch; }
 .steps.tall { grid-template-columns: 1fr; margin-top: 2rem; }
 .steps.tall h2 { font-size: 1.35rem; }
 .big { font-size: clamp(1.5rem, 5vw, 2.1rem); font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rights { font-weight: 800; }
 .copy { cursor: copy; }
 .copied::after { content: " Copied"; font-size: .9rem; color: var(--soft); font-weight: 700; }
 .faq details { border-bottom: 1px solid var(--line); padding: .9rem 0; }

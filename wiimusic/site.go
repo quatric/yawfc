@@ -33,8 +33,8 @@ const (
 //go:embed web
 var web embed.FS
 
-// artVersion goes up when covers or portraits are drawn differently, so that nobody is shown an old one.
-const artVersion = "5"
+// artVersion goes up when covers, portraits or the files under /data/ change, so that nobody is shown an old one.
+const artVersion = "6"
 
 // assetVersions changes an asset's address whenever its contents change.
 var assetVersions = func() map[string]string {
@@ -303,7 +303,7 @@ func serveSong(w http.ResponseWriter, r *http.Request, e *Entry, rest string) {
 		render(w, http.StatusOK, "song", page{Path: e.Path(), Title: e.Song.Title + " by " + e.Band, Desc: e.Summary() + " Play it here, mute parts or save it as MIDI.",
 			Image: img, ImageAlt: "Cover of " + e.Song.Title + " by " + e.Band, Data: e,
 			JSONLD: []template.HTML{ld(map[string]any{"@context": "https://schema.org", "@type": "MusicRecording", "name": e.Song.Title, "url": SiteURL + e.Path(), "image": img,
-				"duration": fmt.Sprintf("PT%dM%dS", length/60, length%60), "datePublished": e.Received.UTC().Format("2006-01-02"),
+				"duration": fmt.Sprintf("PT%dM%dS", length/60, length%60), "datePublished": e.Received.UTC().Format(time.RFC3339),
 				"byArtist": map[string]any{"@type": "MusicGroup", "name": e.Band, "member": who}})}})
 	case rest == "cover.jpg":
 		b, err := e.cover(e.coverKey())
@@ -353,7 +353,7 @@ func (e *Entry) PlayerData() map[string]any {
 		}
 	}
 	return map[string]any{"song": e.Song.ID, "title": e.Song.Title, "band": e.Band, "bpm": e.BPM, "beatsPerBar": e.Song.BeatsPerBar,
-		"length": e.Song.Beats*ticksBeat + e.Song.Intro, "tutes": tutes, "parts": e.Parts}
+		"length": e.Song.Beats*ticksBeat + e.Song.Intro, "tutes": tutes, "parts": e.Parts, "version": artVersion, "engine": "/assets/engine.wasm?v=" + assetVersions["engine.wasm"]}
 }
 
 func sitemap(w http.ResponseWriter, list []*Entry) {
@@ -365,7 +365,7 @@ func sitemap(w http.ResponseWriter, list []*Entry) {
 	}
 	for _, e := range list {
 		u := SiteURL + e.Path()
-		b.WriteString("<url><loc>" + u + "</loc><lastmod>" + e.Received.UTC().Format("2006-01-02") + "</lastmod><image:image><image:loc>" + u + "cover.jpg?v=" + artVersion + "</image:loc></image:image></url>\n")
+		b.WriteString("<url><loc>" + u + "</loc><lastmod>" + e.Received.UTC().Format(time.RFC3339) + "</lastmod><image:image><image:loc>" + u + "cover.jpg?v=" + artVersion + "</image:loc></image:image></url>\n")
 	}
 	_, _ = w.Write([]byte(b.String() + "</urlset>\n"))
 }

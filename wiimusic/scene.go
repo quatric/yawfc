@@ -14,6 +14,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -135,7 +136,8 @@ type (
 	}
 	mesh struct {
 		Mat struct {
-			Tex []struct {
+			Name string `json:"name"`
+			Tex  []struct {
 				Name string `json:"name"`
 				Wrap [2]int `json:"wrap"`
 			} `json:"tex"`
@@ -182,6 +184,7 @@ type (
 			} `json:"poses"`
 		} `json:"instruments"`
 		Colours  [][4]float64      `json:"colours"`
+		Suits    [][4]float64      `json:"suits"` // the animal costumes, by favourite colour
 		Textures map[string]string `json:"textures"`
 
 		sync.Mutex
@@ -276,6 +279,9 @@ type dress struct {
 	tex  map[string]string
 	c0   *[4]float64
 	skin *[4]float64
+	bare bool                      // without the skirt some outfits have
+	face *texture                  // stands in for a costume's blank face
+	dyes map[string][2]*[4]float64 // by material, for costumes: both registers
 }
 
 func clamp01(v float64) float64 { return min(max(v, 0), 1) }
@@ -543,7 +549,7 @@ func (c *canvas) triangles(v []corner, solid bool, shade func(n vec3, clr [4]flo
 func (c *canvas) draw(l *assets, m *model, bones []mat4, whole mat4, d dress) {
 	for pass := 0; pass < 2; pass++ {
 		for _, x := range m.Meshes {
-			if x.Xlu != (pass == 1) {
+			if x.Xlu != (pass == 1) || d.bare && x.Mat.Name == "mt_main2" {
 				continue
 			}
 			v := make([]corner, len(x.verts))
@@ -560,7 +566,11 @@ func (c *canvas) draw(l *assets, m *model, bones []mat4, whole mat4, d dress) {
 				if r, ok := d.tex[name]; ok {
 					name = r
 				}
-				tex[i] = l.texture(name)
+				if d.face != nil && strings.HasSuffix(name, "/face_dummy") {
+					tex[i] = d.face
+				} else {
+					tex[i] = l.texture(name)
+				}
 			}
 			regs := x.regs
 			if d.c0 != nil {
@@ -568,6 +578,11 @@ func (c *canvas) draw(l *assets, m *model, bones []mat4, whole mat4, d dress) {
 			}
 			if d.skin != nil {
 				regs[2] = *d.skin
+			}
+			for i, c := range d.dyes[x.Mat.Name] {
+				if c != nil {
+					regs[1+i] = *c
+				}
 			}
 			c.triangles(v, !x.Xlu, func(n vec3, clr [4]float64, uv [2][2]float64) ([4]float64, bool) {
 				return x.shade(tex, regs, n, clr, uv)
@@ -578,8 +593,9 @@ func (c *canvas) draw(l *assets, m *model, bones []mat4, whole mat4, d dress) {
 
 // head is a Mii's head as the Mii renderer's 3D file has it.
 type head struct {
-	parts []headPart
-	skin  [4]float64
+	parts      []headPart
+	mask, nose int // parts with the face and the line of the nose, or -1
+	skin       [4]float64
 }
 
 type headPart struct {
@@ -605,6 +621,7 @@ func parseHead(b []byte) (*head, error) {
 		Images    []struct{ BufferView int }
 		Textures  []struct{ Source int }
 		Materials []struct {
+			Name      string
 			AlphaMode string
 			PBR       struct {
 				BaseColorFactor  *[4]float64
@@ -668,7 +685,7 @@ func parseHead(b []byte) (*head, error) {
 		}
 		return out
 	}
-	h := &head{skin: g.Asset.Extras.AdditionalInfo.SkinColor}
+	h := &head{mask: -1, nose: -1, skin: g.Asset.Extras.AdditionalInfo.SkinColor}
 	srgb := func(v float64) float64 {
 		if v <= .0031308 {
 			return v * 12.92
@@ -707,6 +724,12 @@ func parseHead(b []byte) (*head, error) {
 				}
 				part.v = append(part.v, c)
 			}
+			switch {
+			case strings.Contains(mat.Name, "XluMask"):
+				h.mask = len(h.parts)
+			case strings.Contains(mat.Name, "NoseLine"):
+				h.nose = len(h.parts)
+			}
 			h.parts = append(h.parts, part)
 		}
 	}
@@ -714,6 +737,65 @@ func parseHead(b []byte) (*head, error) {
 		return nil, bad
 	}
 	return h, nil
+}
+
+// face paints a Mii's eyes, mouth and nose line on one picture, as the game does for the costumes that hide its head.
+func (h *head) face() *texture {
+	if h.mask < 0 || h.parts[h.mask].tex == nil {
+		return nil
+	}
+	m := &h.parts[h.mask]
+	out := &texture{w: m.tex.w, h: m.tex.h, pix: slices.Clone(m.tex.pix)}
+	over := func(o int, c [4]float64) {
+		for q := 0; q < 3; q++ {
+			out.pix[o+q] = uint8(255*clamp01(c[q])*c[3] + float64(out.pix[o+q])*(1-c[3]))
+		}
+	}
+	for o := 0; o < len(out.pix); o += 4 {
+		c := [4]float64{float64(out.pix[o]) / 255, float64(out.pix[o+1]) / 255, float64(out.pix[o+2]) / 255, float64(out.pix[o+3]) / 255}
+		over(o, [4]float64{h.skin[0], h.skin[1], h.skin[2], 1})
+		over(o, c)
+		out.pix[o+3] = 255
+	}
+	if h.nose < 0 || h.parts[h.nose].tex == nil {
+		return out
+	}
+	// The mask lies over the front of the head, so there its picture is a plain scaling of x and y. Fit that scaling.
+	fit := func(v []corner, in, to func(corner) float64, use func(corner) bool) (k, c float64) {
+		var n, sx, sy, sxx, sxy float64
+		for _, p := range v {
+			if use(p) {
+				x, y := in(p), to(p)
+				n, sx, sy, sxx, sxy = n+1, sx+x, sy+y, sxx+x*x, sxy+x*y
+			}
+		}
+		if d := n*sxx - sx*sx; d != 0 {
+			k = (n*sxy - sx*sy) / d
+			c = (sy - k*sx) / n
+		}
+		return
+	}
+	x, y := func(p corner) float64 { return p.p[0] }, func(p corner) float64 { return p.p[1] }
+	u, w := func(p corner) float64 { return p.uv[0][0] }, func(p corner) float64 { return p.uv[0][1] }
+	front := func(p corner) bool { return p.p[2] > 15 && math.Abs(p.p[0]) < 12 && p.p[1] > 8 && p.p[1] < 42 }
+	every := func(corner) bool { return true }
+	line := &h.parts[h.nose]
+	// From the mask's picture to the head, and from there to the nose line's picture.
+	ax, bx := fit(m.v, u, x, front)
+	ay, by := fit(m.v, w, y, front)
+	au, bu := fit(line.v, x, u, every)
+	av, bv := fit(line.v, y, w, every)
+	for j := 0; j < out.h; j++ {
+		for i := 0; i < out.w; i++ {
+			p := [2]float64{au*(ax*(float64(i)+.5)/float64(out.w)+bx) + bu, av*(ay*(float64(j)+.5)/float64(out.h)+by) + bv}
+			if p[0] < 0 || p[0] > 1 || p[1] < 0 || p[1] > 1 {
+				continue
+			}
+			s := line.tex.sample(p[0], p[1], [2]int{})
+			over((j*out.w+i)*4, [4]float64{s[0] * line.base[0], s[1] * line.base[1], s[2] * line.base[2], s[3] * line.base[3]})
+		}
+	}
+	return out
 }
 
 // drawHead lights a Mii's head with the same spheres as the bodies.

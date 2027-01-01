@@ -15,8 +15,8 @@
   let notes, instruments;
   const api = {};
   try {
-    const [wasm, catalog, clip, score, patterns] = await Promise.all([get('/assets/engine.wasm'), fetch('/data/catalog.json').then(r => r.json()),
-      get(box.dataset.base + 'clip.yaz'), get(`/data/songs/${song.song}.bin`), get('/data/patterns.bin')]);
+    const [wasm, catalog, clip, score, patterns] = await Promise.all([get(song.engine), fetch('/data/catalog.json?v=' + song.version).then(r => r.json()),
+      get(box.dataset.base + 'clip.yaz'), get(`/data/songs/${song.song}.bin?v=${song.version}`), get('/data/patterns.bin?v=' + song.version)]);
     const { instance } = await WebAssembly.instantiate(wasm, { env: { emscripten_notify_memory_growth() {} } });
     const x = instance.exports;
     x._initialize();

@@ -43,6 +43,16 @@ STAGES = [
     (9, "Park Square", 9),
     (10, "Music Room", 10),
 ]
+# The percussion each song has in its own style; the game sets these up as it starts.
+# fmt: off
+PERCUSSION = [
+    (43, 46), (-1, -1), (58, 52), (59, 46), (40, 50), (58, 52), (-1, -1), (-1, -1), (42, 45), (41, 47),
+    (42, 46), (59, 58), (56, 51), (49, 46), (58, 52), (40, 47), (43, 46), (64, -1), (59, 47), (-1, -1),
+    (51, 52), (46, 45), (62, 50), (59, 58), (51, -1), (62, 50), (42, 53), (50, 47), (58, 52), (48, 54),
+    (53, 47), (56, 51), (64, -1), (42, 45), (40, 47), (58, 46), (40, 50), (46, 45), (60, 47), (40, 47),
+    (44, 50), (42, 45), (42, 45), (40, 49), (40, 46), (-1, -1), (58, 59), (60, 47), (46, 45), (41, 47),
+]
+# fmt: on
 TUTES = ["Susie", "J.J.", "Pedro", "Bob", "Peter", "Natalie"]
 
 
@@ -261,6 +271,11 @@ def main():
         notes.sort(key=lambda n: n[1])
         b = b"WMSC" + struct.pack("<3i", ts, intro, len(notes))
         b += b"".join(struct.pack("<4i", n[0], n[1], n[2], n[4] or 0) for n in notes)
+        # The Tutes' own score: the song's end, then track, tick, key, velocity and length of each cue.
+        cues = [n for n in Seq(snd / f"{order[i].removesuffix('_SONG')}_SCORE.brseq").run() if n[0] < 8]
+        cues.sort(key=lambda n: n[1])
+        b += b"WMST" + struct.pack("<4i", beats * 48, len(cues), *PERCUSSION[i])
+        b += b"".join(struct.pack("<5i", n[0], n[1], n[2], n[3], n[4] or 0) for n in cues)
         (o.out / f"songs/{i}.bin").write_bytes(b)
         songs.append(
             dict(
@@ -359,6 +374,7 @@ def main():
         (o.disc / "ADData.exbin").read_bytes()
         if (o.disc / "ADData.exbin").exists()
         else (o.art / "ADData.exbin").read_bytes()
+        + next(f for f in (o.disc / "ADPattern.exbin", o.art / "ADPattern.exbin") if f.exists()).read_bytes()
     )
 
     from PIL import Image

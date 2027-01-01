@@ -24,7 +24,7 @@
 for (const t of document.querySelectorAll('time[datetime]')) {
   const d = new Date(t.dateTime);
   if (isNaN(d)) continue;
-  t.textContent = d.toLocaleString(undefined, 'time' in t.dataset ? { dateStyle: 'long', timeStyle: 'short' } : { dateStyle: 'long' });
+  t.textContent = d.toLocaleString(undefined, 'time' in t.dataset ? { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' } : { dateStyle: 'long' });
 }
 
 for (const e of document.querySelectorAll('.copy')) {

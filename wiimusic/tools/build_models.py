@@ -45,6 +45,7 @@ for i in range(118):
     PARTS.append((text(u32(r, 0)).split("/")[-1], text(u32(r, 4)), fl(r, 8, 3), u16(r, 20)))
 # The favourite colours the outfits use (0x80516FF0), and the animation set of each instrument (0x805A60A8).
 COLOURS = [list(at(0x80516FF0 + 4 * i, 4)) for i in range(12)]
+SUITS = [list(at(0x80508CB8 + 4 * i, 4)) for i in range(12)]  # the animal costumes have their own shades
 SETS = [text(u32(at(0x805A60A8 + 4 * i, 4), 0)) for i in range(67)]
 
 # Which rows of PARTS each instrument uses.
@@ -118,7 +119,7 @@ RELATIVES = {
     **{n: "Drums" for n in ("RockDrums", "JazzDrums", "ReggeeDrums", "GingaDrums", "LatinDrums", "SlowBeatDrums")},
 }
 # Performers who wear their own outfit; everybody else gets the band's suit.
-OUTFITS = {10: "Wear01", 11: "Wear20", 12: "Wear03", 57: "Wear04", 62: "Wear02", 66: "Wear05"}
+OUTFITS = {10: "Wear05", 11: "Wear02", 12: "Wear06", 57: "Wear07", 62: "Wear04", 63: "Wear03", 66: "Wear08"}
 HEADS = {10: ("Obj_Dog.brres", "Head_Dog"), 11: ("Obj_Cat.brres", "head_cat")}
 
 
@@ -388,6 +389,7 @@ class Model:
             srts.append([round(v, 5) for v in fl(d, o + 0x1B0 + 20 * i, 5)])
         chan = o + 0x3F0
         return {
+            "name": self.br.name(o + u32(d, o + 8)),
             "tex": tex,
             "stages": d[sh + 12],
             "gens": [xf.get(0x1040 + i, 0) for i in range(d[o + 0x14])],
@@ -499,6 +501,34 @@ class Anim:
 flat = lambda ms: [[round(v, 4) for r in m for v in r] for m in ms]
 
 
+def animations():
+    """The animation lists of the instruments: for each, the file and name of every animation, in order."""
+    table, o = [], 0x80509230
+    while text(u32(at(o, 4), 0)).startswith("G3D/"):
+        table.append((Path(text(u32(at(o, 4), 0))).stem, text(u32(at(o + 4, 4), 0))))
+        o += 12
+
+    def entry(a):  # two flags around an animation number, then -1.0
+        b = at(a - 4, 16)
+        if len(b) < 16:
+            return None
+        v = struct.unpack(">4I", b)
+        return v[1] if v[0] in (0, 1) and v[1] < len(table) and v[2] < 3 and v[3] == 0xBF800000 else None
+
+    lists, a = [], 0x80570000
+    while a < 0x80595000:
+        if entry(a) is None:
+            a += 4
+            continue
+        run = [table[u32(at(a - 20, 4), 0)]] if u32(at(a - 20, 4), 0) < len(table) else []
+        while entry(a) is not None:
+            run.append(table[entry(a)])
+            a += 20
+        if len(run) > 4:
+            lists.append(run)
+    return lists
+
+
 def main():
     models = {}
     body = Brres(KOKESHI / "G3D/WM_body_B.brres")
@@ -518,7 +548,7 @@ def main():
     lower = {k.lower(): v for k, v in static.items()}
     base = (STATIC / "Excel/Anim/BaseSetting.exbin").read_bytes()
     setting = (STATIC / "Excel/Anim/JacketSetting.exbin").read_bytes()
-    instruments = []
+    instruments, lists = [], animations()
     for i in range(67):
         name = FILES.get(SETS[i], SETS[i])
         files = {p.stem.lower(): p for p in ANIMS.rglob("*.brres")}
@@ -527,6 +557,14 @@ def main():
             if file:
                 br = sets.setdefault(file, Brres(files[file.lower()]))
                 have = have | {n.lower(): (n, br) for n in br.dir["AnmChr(NW4R)"]}
+        # Instruments without a resting animation of their own borrow another's: the game's lists say whose.
+        mine = max(lists, key=lambda x: sum(n.split("_")[0].lower() == SETS[i].lower() for _, n in x[1:]) / len(x))
+        if not any(n.split("_")[0].lower() == SETS[i].lower() for _, n in mine):
+            mine = []
+        for file, n in mine:
+            if file.lower() in files:
+                br = sets.setdefault(file, Brres(files[file.lower()]))
+                have.setdefault(n.lower(), (n, br))
         poses = []
         props = []
         for r in ROWS[i]:
@@ -543,12 +581,20 @@ def main():
             md = Model(a, HEADS[i][1])
             models[f"{a.path.stem}/{md.name}"] = {**md.export(), "rest": flat(md.world())}
         for k, kinds in enumerate(
-            (("wait",), ("wait_center", "play_wait", "wait"), ("pose",), ("jump",), ("turn_L", "turn_R"))
+            (("wait",), ("wait_center", "play_wait", "perform1_w", "wait"), ("pose",), ("jump",), ("turn_L", "turn_R"))
         ):
             o = 0x10 + i * 0x154 + k * 0x44
             want, frame = setting[o : o + 64].split(b"\0")[0].decode(), fl(setting, o + 64, 1)[0]
             if want == "auto":
                 found = [
+                    n
+                    for kind in kinds
+                    for _, n in mine
+                    if n.lower().endswith("_" + kind.lower())
+                    and n.count("_") == kind.count("_") + 1
+                    and n.lower() in have
+                ]
+                found += [
                     have[n][0]
                     for kind in kinds
                     for n in have
@@ -606,7 +652,7 @@ def main():
     eyes = [n for n in heads.dir.get("Textures(NW4R)", {}) if "eye" in n]
     for n in eyes:
         TEXTURES[n] = decode(heads, n)
-    out = {"models": models, "instruments": instruments, "colours": COLOURS, "textures": TEXTURES}
+    out = {"models": models, "instruments": instruments, "colours": COLOURS, "suits": SUITS, "textures": TEXTURES}
     b = gzip.compress(json.dumps(out, separators=(",", ":")).encode(), 9, mtime=0)
     (OUT / "models.json.gz").write_bytes(b)
     print(len(models), "models,", len(TEXTURES), "textures,", len(b) // 1024, "KB")

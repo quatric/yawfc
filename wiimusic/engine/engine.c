@@ -128,6 +128,9 @@ typedef struct { int start, from, n; uint8_t key[16]; int dur; } Chord;
 typedef struct { Chord *c; int n; } Line;
 static Line lines[16];
 static int beats_per_bar, intro;
+// What the Tutes play: strikes on tracks 0-3, percussion on 4-7, whose keys 126 and 127 are marks (see tute_drum).
+static const int32_t *cues;
+static int cue_n, song_end, usual[2]; // the percussion the song has in its own style
 
 // Score file: "WMSC", beats per bar, intro ticks, note count, then for each
 // note its track, tick, key and length, all little-endian 32-bit.
@@ -135,6 +138,13 @@ static int load_score(const int32_t *s, int words) {
   for (int i = 0; i < 16; i++) { free(lines[i].c); lines[i].c = 0; lines[i].n = 0; }
   if (words < 4 || memcmp(s, "WMSC", 4) || s[3] < 0 || s[3] > (words - 4) / 4) return -1;
   beats_per_bar = s[1]; intro = s[2];
+  cues = 0; cue_n = 0;
+  if (words >= 4 + s[3] * 4 + 5) {
+    const int32_t *q = s + 4 + s[3] * 4;
+    if (!memcmp(q, "WMST", 4) && q[2] >= 0 && q[2] <= (words - 9 - s[3] * 4) / 5) {
+      song_end = q[1]; cue_n = q[2]; usual[0] = q[3]; usual[1] = q[4]; cues = q + 5;
+    }
+  }
   int n = s[3]; s += 4;
   for (int i = 0; i < 16; i++) lines[i].c = calloc(n + 1, sizeof(Chord));
   for (int i = 0; i < n; i++, s += 4) {
@@ -171,8 +181,9 @@ typedef struct {
   int32_t hi, lo, shift[4], poly, pattern, sustained, spare[9];
 } Inst;
 static Inst insts[80];
-static uint8_t patterns[0x8000];
+static uint8_t patterns[0xA000];
 static int patterns_len;
+enum { GROOVES = 0x6BB0 }; // the second file in patterns.bin
 
 typedef struct {
   uint32_t seed, rng;
@@ -375,6 +386,31 @@ static void play_note(Player *p, int role, int inst, int mode, int t, int dur, i
   for (int i = 0; i < n; i++) emit(role, t, dur, out[i], v, art, -1, btn);
 }
 
+// A Tute's strike. Their scores say how loud, so the instrument's own curve isn't used.
+static void tute_note(Player *p, int role, int inst, int t, int dur, int vel) {
+  int from = note_n;
+  play_note(p, role, inst, 2, t + intro, dur, 0, 58, 0);
+  for (; from < note_n; from++) notes[from].vel = vel;
+}
+
+// Percussion Tutes loop a two-bar groove of their instrument's, with a velocity for each twelfth of a beat. Key 127 starts
+// it over, its velocity picking the variation, and between two 126s they play what is written instead.
+static void tute_drum(Player *p, int role, int inst, int track) {
+  int written = 0, kind = 0, from = 0, i = 0, four = beats_per_bar == 4, steps = four ? 96 : 72;
+  for (int t = 0; t < song_end; t++) {
+    for (; i < cue_n && cues[i * 5 + 1] <= t; i++) {
+      const int32_t *c = cues + i * 5;
+      if (c[0] != track) continue;
+      if (c[2] == 126) written = c[3] == 1 ? 1 : c[3] == 127 ? 0 : written;
+      else if (c[2] == 127) { kind = c[3] == 1 ? 0 : c[3] == 32 ? 1 : kind; from = t; }
+      else if (written && c[2]) tute_note(p, role, inst, t, 0, c[3]);
+    }
+    if (written || t % 4) continue;
+    int at = GROOVES + (four ? 0xFD0 : 0x10) + (kind * 28 + inst - 40) * steps + (t - from) / 4 % steps;
+    if (at < patterns_len && patterns[at]) tute_note(p, role, inst, t, 0, patterns[at]);
+  }
+}
+
 static int cmp(const void *a, const void *b) {
   const Note *x = a, *y = b;
   return x->tick != y->tick ? x->tick - y->tick : x->track - y->track;
@@ -398,12 +434,18 @@ EMSCRIPTEN_KEEPALIVE int play_clip(const uint8_t *file, int n, const int32_t *sc
     int tute = be32(tr + 0x287C) != 0, empty = be32(tr + 0x2880) != 0, inst = tr[0x74], mode = 0, end = 0;
     Player p = {.seed = 1, .rng = 1, .prev_tick = -100, .tick = -100, .arp_chord = -1, .hit_chord = -1, .step = -1 << 30, .lead_chord = -1};
     if (tute) {
-      // Tutes follow the score, so strike once for every score note.
+      int last = -3;
       inst = tute_inst[role];
       if (inst > 70) continue;
-      for (int i = 0; i < lines[role].n; i++) {
-        Chord *c = &lines[role].c[i];
-        play_note(&p, role, inst, 2, c->start + intro, insts[inst].sustained ? c->dur : 0, 0, 58, 0);
+      if (role > 3 && inst >= 40 && inst < 68) {
+        tute_drum(&p, role, inst, inst == 54 ? 7 : inst == usual[role - 4] ? role : 6);
+        continue;
+      }
+      for (int i = 0; i < cue_n; i++) {
+        const int32_t *c = cues + i * 5;
+        if (c[0] != role || !c[2] || c[2] > 125 || c[1] - last < 3) continue;
+        last = c[1];
+        tute_note(&p, role, inst, last, insts[inst].sustained ? c[4] : 0, c[3]);
       }
       continue;
     }
