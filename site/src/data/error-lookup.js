@@ -30,7 +30,9 @@ export function lookupCode(db, text) {
 
   const channelHits = channelResults(n, p.only);
   const known = !p.only ? db.known[n] ?? [] : [];
-  const families = family && !p.only ? db.prefixes.filter((f) => family.startsWith(f[0])) : [];
+  // A family covers one length of code: five digits unless the entry says six.
+  const families = p.only ? [] : db.prefixes.filter(([start, , , , size = 5]) =>
+    (size === 5 ? family !== null : n >= 100000 && n < 1000000) && String(n).startsWith(start));
   const notes = family && !p.only ? Object.entries(db.notes).filter(([k]) => family.startsWith(k)).map(([, v]) => v) : [];
   const wiimmfi = p.only ? [] : db.sets[chainAt(db.runs, n)].map((i) => db.entries[i]);
 
@@ -56,7 +58,7 @@ export function toJson(res) {
     found: res.found,
     channels: res.channels.map((r) => ({ channels: r.ch.map((id) => channels[id].name), title: r.title, text: r.text, kind: r.kind })),
     known: res.known.map((k) => ({ text: k.t, group: k.g ?? null, symbol: k.s ?? null })),
-    families: res.families.map(([prefix, group, text, symbol]) => ({ prefix, group, text, symbol: symbol || null })),
+    families: res.families.map(([prefix, group, text, symbol, size = 5]) => ({ prefix, size, group, text, symbol: symbol || null })),
     notes: res.notes,
     wiimmfi: res.wiimmfi.map(([type, pattern, info]) => ({ type, pattern, info: plain(info) })),
   };

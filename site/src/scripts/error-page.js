@@ -127,7 +127,7 @@ function render(res, raw) {
   }
 
   if (res.known.length || res.families.length || res.notes.length) {
-    const sec = panel(res.known.length ? 'What it means' : `Codes starting with ${res.family}`, 'fa-circle-info', 'c-orange');
+    const sec = panel(res.known.length ? 'What it means' : `Codes starting with ${res.family ?? res.families[0]?.[0] ?? res.digits}`, 'fa-circle-info', 'c-orange');
     const list = el('div', 'cards');
     for (const k of res.known) {
       const card = el('article', 'card');
@@ -140,10 +140,10 @@ function render(res, raw) {
       appendRich(card, k.t);
       list.append(card);
     }
-    for (const [digits, group, text, symbol] of res.families) {
+    for (const [digits, group, text, symbol, size = 5] of res.families) {
       const card = el('article', 'card');
       const badges = el('div', 'badges');
-      badges.append(el('span', 'badge kind', group), el('code', 'pattern', digits.padEnd(5, 'x')));
+      badges.append(el('span', 'badge kind', group), el('code', 'pattern', digits.padEnd(size, 'x')));
       if (symbol) badges.append(el('code', 'sym', symbol));
       card.append(badges);
       appendRich(card, text);

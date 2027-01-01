@@ -106,6 +106,14 @@ assert.ok(lookupCode(db, '050150').notes.some((n) => n.includes('could not reach
 // the generated table reproduces Wiimmfi's own class names
 assert.ok(wiimmfiTypes(lookupCode(db, '100000')).includes('Class'));
 
+// Square Enix codes, and families of six-digit codes
+assert.equal(lookupCode(db, '10030').known[0].g, 'Square Enix games');
+assert.equal(lookupCode(db, '11101').known.at(-1).g, 'Dragon Quest IX');
+assert.equal(lookupCode(db, '207912').families[0][0], '2079');
+assert.deepEqual(lookupCode(db, '205942').families.map((f) => f[0]), ['20594', '2059', '205', '20']);
+assert.equal(toJson(lookupCode(db, '207912')).families[0].size, 6);
+assert.ok(lookupCode(db, '20102').families.every((f) => (f[4] ?? 5) === 5), 'six-digit families stay off five-digit codes');
+
 console.log('ok');
 
 import { toJson } from './error-lookup.js';

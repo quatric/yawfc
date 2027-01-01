@@ -17,7 +17,7 @@ Output (compact JSON)
   sets     [[entry id, ...], ...]         set 0 is "nothing listed"
   runs     [first code, set id, ...]      sorted by code; a code belongs to the last run starting at or below it
   known    {code: [{t, g?, s?}, ...]}     exact descriptions: text, group, symbol
-  prefixes [[digits, group, text, symbol], ...]  five-digit codes starting with `digits`
+  prefixes [[digits, group, text, symbol, size?], ...]  codes of `size` digits (5 if left out) starting with `digits`
   notes    {code or prefix: text}         extra advice for a code or for every code starting with it (five digits or fewer)
 """
 
@@ -97,6 +97,28 @@ EXTRA_KNOWN = [
         "WiiLink note",
         "If you are receiving this in the Nintendo Channel, follow https://wiilink.ca/guide/update to update it.",
     ),
+    # Square Enix's own login server (the games sharing it, and Dragon Quest IX)
+    (10010, "Square Enix games", "Login to the Square Enix server failed."),
+    (11110, "Dragon Quest IX", "Login to the Square Enix server failed."),
+    (10020, "Square Enix games", "The Square Enix server refused the login or could not find a friend."),
+    (11120, "Dragon Quest IX", "The Square Enix server refused the login or could not find a friend."),
+    (10030, "Square Enix games", "The address of the Square Enix server could not be found. Check the DNS settings."),
+    (11130, "Dragon Quest IX", "The address of the Square Enix server could not be found. Check the DNS settings."),
+    (10040, "Square Enix games", "The Square Enix server sent an invalid response."),
+    (11140, "Dragon Quest IX", "The Square Enix server sent an invalid response."),
+    (10050, "Square Enix games", "The connection to the Square Enix server failed or was lost."),
+    (11150, "Dragon Quest IX", "The connection to the Square Enix server failed or was lost."),
+    (10060, "Square Enix games", "The Square Enix server could not be reached. The first try can fail after a change of IP address."),
+    (11160, "Dragon Quest IX", "The Square Enix server could not be reached. The first try can fail after a change of IP address."),
+    (11100, "Dragon Quest IX", "An unknown error occurred while talking to the Square Enix server."),
+    (11101, "Dragon Quest IX", "The connection could not be started. Restart the console."),
+    (11102, "Dragon Quest IX", "The Square Enix server refused the login."),
+    (312014, "DSi system", "The DSi could not download the User Agreement."),
+    (205707, "Wii Shop Channel", "The Wii could not get a license for the software."),
+    (206609, "Wii Shop Channel", "The Wii Download Ticket has already been used."),
+    (206682, "Wii Shop Channel", "The credit card has expired."),
+    (206683, "Wii Shop Channel", "The credit card has expired."),
+    (206684, "Wii Shop Channel", "The credit card number is wrong."),
 ]
 
 EXTRA_PREFIXES = [
@@ -112,6 +134,25 @@ EXTRA_PREFIXES = [
     ("207", "DSi system", "The DSi could not connect to Nintendo Wi-Fi Connection."),
     ("208", "DSi system", "The DSi could not connect to Nintendo Wi-Fi Connection."),
     ("209", "DSi system", "The DSi could not connect to Nintendo Wi-Fi Connection."),
+]
+
+# Families of six-digit codes, for the ones no source describes code by code: (leading digits, group, text)
+EXTRA_SIX_DIGIT_PREFIXES = [
+    ("2001", "Wii Shop Channel", "The Wii could not read or save a file."),
+    ("201", "Wii Shop Channel", "The Wii could not check or install the software."),
+    ("202", "Wii Shop Channel", "The Wii could not decrypt the software."),
+    ("2048", "Wii Shop Channel", "The Wii Shop Channel server returned an error."),
+    ("2058", "Wii Shop Channel", "The payment failed."),
+    ("20594", "Club Nintendo", "The Club Nintendo login failed. Club Nintendo has closed."),
+    ("2059", "Wii Shop Channel", "The Wii Shop Channel could not identify the Wii."),
+    ("205", "Wii Shop Channel", "The Wii Shop Channel server returned an error."),
+    ("2064", "Club Nintendo", "The Club Nintendo login failed. Club Nintendo has closed."),
+    ("2066", "Wii Shop Channel", "The Wii Shop Channel could not process the request."),
+    ("2079", "Wii Shop Channel", "The game could not connect to its shop."),
+    ("20", "Wii Shop Channel", "The Wii Shop Channel had an error."),
+    ("220", "User Agreement and region", "The User Agreement or region settings could not be loaded."),
+    ("221", "User Agreement and region", "The User Agreement could not be loaded."),
+    ("222", "User Agreement and region", "The region settings could not be loaded."),
 ]
 
 EXTRA_NOTES = {
@@ -226,6 +267,8 @@ def load_known(folder):
         add(code, {"t": text, "g": group})
     for digits, group, text in EXTRA_PREFIXES:
         prefixes.append([digits, group, text, ""])
+    for digits, group, text in EXTRA_SIX_DIGIT_PREFIXES:
+        prefixes.append([digits, group, text, "", 6])
     notes.update(EXTRA_NOTES)
     # a longer prefix is more specific, so list those first
     prefixes.sort(key=lambda p: -len(p[0]))

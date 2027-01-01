@@ -99,7 +99,7 @@ const jsonld = {
           <p class="msg">{brief}</p>
           {data.channels.map((r) => <article class="card"><div class="badges">{r.channels.map((c) => <span class="badge">{c}</span>)}</div><h4>{r.title}</h4><p>{r.text}</p></article>)}
           {data.known.map((k) => <article class="card"><p>{k.text}</p></article>)}
-          {data.families.map((f) => <article class="card"><p><b>{f.group} ({f.prefix}xx):</b> {f.text}</p></article>)}
+          {data.families.map((f) => <article class="card"><p><b>{f.group} ({f.prefix.padEnd(f.size, 'x')}):</b> {f.text}</p></article>)}
           {data.notes.map((n) => <article class="card"><p>{n}</p></article>)}
           {data.wiimmfi.length > 0 && <ol class="chain">{data.wiimmfi.map((e) => <li><div class="badges"><span class="badge kind">{e.type}</span><code class="pattern">{e.pattern}</code></div><p>{e.info}</p></li>)}</ol>}
         </>
