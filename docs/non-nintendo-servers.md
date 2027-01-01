@@ -505,7 +505,7 @@ resolves is not proof the server works (`wf001.wifi.square-enix.com` still resol
 | Capcom `mmh-service` | Monster Hunter G, 3 tri-, Tri | MH3SP (`sepalani/MH3SP`), DNS based, incomplete |
 | `gs1.motoheroz.com` | MotoHeroz | yawfc (`moto/`) |
 | `*.demonware.net`, not Call of Duty | Skylanders, Guitar Hero, DJ Hero, GoldenEye, Cabela's, Top Shot Arcade | none of the DNS servers above answers them |
-| `wf001.wifi.square-enix.com` | Dragon Quest IX (DLS1, `https://wf001.../download`) | yawfc answers the host with its DLS1 handler (Billy has 2-3 files per DQ9 region). The other 11 Square Enix games carry the same host and Square Enix's own root CA but no DLS1 client; what they ask it for is not known |
+| `wf001.wifi.square-enix.com` | Dragon Quest IX (DLS1, `https://wf001.../download`) | yawfc answers the host with its DLS1 handler (Billy has 2-3 files per DQ9 region). The other 11 Square Enix games use it as their Square Enix server (the Final Fantasy III code sets port 1004); the DNS sends it to DIY-Fi except for consoles logged in to Dragon Quest IX |
 | everything else | Sega `segaonline.jp`, Chunsoft, Club Penguin, Transformers, Tony Hawk, Ubisoft, EA (FIFA, Tiger Woods), Konami, Namco, 2K, Warner, TouchMaster, Line Rider, N+, ... | none found |
 
 Hosts ending `.online` / `.live` (`nutmeg.online`, `gosredirector.online`, `0006.online`, `net.online`, `spyro-wii-auth.live`, `top-shot-arcade-wii-*.live`)

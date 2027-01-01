@@ -78,6 +78,9 @@ func forwardRoutedGame(w http.ResponseWriter, r *http.Request) bool {
 			upstream = common.FallbackPinFor(string(gamecd), isDSClient(r))
 		}
 		common.SetClientUpstream(ip, upstream)
+		if strings.HasPrefix(string(gamecd), "YDQ") {
+			common.NoteDQ9DNS(ip) // its downloads stay here, though the DNS sends their host to DIY-Fi
+		}
 		action, _ := common.Base64DwcEncoding.DecodeString(form.Get("action"))
 		if upstream != "" && (route == nil || !route.LocalNAS) && common.ExpectGameSync(ip, string(gamecd), string(action)) {
 			logging.Info(getModuleName(r), "Relaying this console's Game Sync")

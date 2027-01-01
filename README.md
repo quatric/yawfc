@@ -76,6 +76,9 @@ You will need:
    `dlc/RVL-RK3J/` next to `wwfc`. Wiimmfi-patched discs log in at `naswii.wiimmfi.de`, so point that host here too.
    Dragon Quest IX downloads from `wf001.wifi.square-enix.com` instead of `dls1.nintendowifi.net`; point that host here as well
    (it checks a Square Enix root CA, so the NoSSL patch is needed), and its requests are served the same way.
+   The same host is the Square Enix server of the other Square Enix and LEC games, which DIY-Fi (`64.177.115.52`) runs,
+   so the DNS server answers it with DIY-Fi except for a console that has just logged in to Dragon Quest IX
+   (listed in `dq9.txt` beside `<dnsHintsFile>`). Spectrobes: Beyond the Portals' `btpdspublishing.com` goes to DIY-Fi too.
    Fishing Resort (USA) and Family Fishing (Japan) send gamecd `RVL-S22J` and unlock one bonus fish per file name listed in
    `dlc/RVL-S22J/` (`<Fish>_usa` on the USA disc, `<Fish>` on the Japanese discs); they never download the files themselves,
    so those are 1-byte placeholders. The Korean disc has no network code and the game was never released in Europe.
