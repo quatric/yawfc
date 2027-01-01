@@ -222,7 +222,9 @@ def wiimmfi(old):
             signature = hashlib.sha1(key.encode() + token).hexdigest()
             for category in categories:
                 time.sleep(PAUSE)
-                rows = parse_rows(fetch_bytes(f"{url}&hash={signature}&data={scramble(constants, rank_request(category))}"))
+                rows = parse_rows(
+                    fetch_bytes(f"{url}&hash={signature}&data={scramble(constants, rank_request(category))}")
+                )
                 if any(score for score, _ in rows):
                     boards.append(wiimmfi_board(category, rows))
                     found.append(category)
