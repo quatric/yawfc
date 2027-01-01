@@ -81,7 +81,7 @@ p { margin: 0 0 1em; max-width: 65ch; }
 .steps > li::before { content: counter(s); position: absolute; left: 0; top: -.25rem; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border-radius: 50%; font-weight: 800; font-size: 1.1rem; color: var(--on-badge); background: var(--badge); }
 .steps.tall { grid-template-columns: 1fr; margin-top: 2rem; }
 .steps.tall h2 { font-size: 1.35rem; }
-.big { font-size: clamp(1.5rem, 5vw, 2.1rem); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.big { font-size: clamp(1.5rem, 5vw, 2.1rem); font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .copy { cursor: copy; }
 .copied::after { content: " Copied"; font-size: .9rem; color: var(--soft); font-weight: 700; }
 .faq details { border-bottom: 1px solid var(--line); padding: .9rem 0; }

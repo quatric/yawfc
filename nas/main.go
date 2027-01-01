@@ -25,6 +25,7 @@ import (
 	"wwfc/sake"
 	"wwfc/wdbctl"
 	"wwfc/wiimusic"
+	"wwfc/wus"
 
 	"github.com/logrusorgru/aurora/v3"
 )
@@ -52,6 +53,7 @@ var hostMuxes = map[*regexp.Regexp]http.Handler{
 	regexp.MustCompile(`^wiimusic\.`):                                    wiimusic.Handler(), // the Wii Music song site
 	regexp.MustCompile(`^wf001\.wifi\.square-enix\.com(:\d+)?$`):         dlsMux,             // Dragon Quest IX's own DLS1 host
 	regexp.MustCompile(`^nwcs\.(wapp\.wii\.com|wii\.rc24\.xyz)(:\d+)?$`): http.HandlerFunc(handleNWCS),
+	regexp.MustCompile(`^wus\.(wapp\.wii\.com|wii\.rc24\.xyz)(:\d+)?$`):  http.HandlerFunc(wus.Handler),
 	regexp.MustCompile(`^www\.nintendo\.co\.jp(:\d+)?$`):                 http.HandlerFunc(handleAxing),
 	regexp.MustCompile(`^axing\.nintendowifi\.net(:\d+)?$`):              http.HandlerFunc(handleAxing),
 	regexp.MustCompile(`^gs1\.motoheroz\.com(:\d+)?$`):                   http.HandlerFunc(moto.Handler),

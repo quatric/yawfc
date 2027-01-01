@@ -30,6 +30,7 @@ func isOwnHost(host string) bool {
 	}
 	host = strings.ToLower(host)
 	return strings.HasSuffix(host, ".yawfc.com") || host == "video.mariocube.com" || host == "wiimusic.quatricsoftware.com" ||
+		host == "wus.wapp.wii.com" || host == "wus.wii.rc24.xyz" ||
 		(nintendovideo.Enabled() && nintendovideo.HostRe.MatchString(host))
 }
 

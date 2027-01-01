@@ -60,3 +60,8 @@ from (-30, -4).
 
 The typeface is licensed and stays out of the repository. `tools/build_fonts.py` makes the Bold and EB files from the originals, with
 the Western ellipsis and quotes as the default, and the server keeps them in `wiimusic-data/fonts`.
+
+## Who has the game
+
+Wii Music only offers friends that the "who has this game" service, `wus.wapp.wii.com`, says own it. wwfc answers that itself
+(`wus/`) and says yes for everyone. The game asks once a day, so a friend added after that day's check can't be picked until the next.

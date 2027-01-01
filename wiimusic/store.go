@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS wiimusic_songs (
 	announced boolean NOT NULL DEFAULT false,
 	clip bytea NOT NULL
 );
+ALTER TABLE wiimusic_songs ADD COLUMN IF NOT EXISTS post text NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS wiimusic_friends (
 	number char(16) PRIMARY KEY,
 	region char(1) NOT NULL DEFAULT 'E',
@@ -43,6 +44,7 @@ type Entry struct {
 	Region   byte
 	Hidden   bool
 	Note     string
+	Post     string // the ID of its Discord post
 	File     []byte // the Yaz1 file
 }
 
@@ -62,7 +64,7 @@ func (e *Entry) Summary() string {
 }
 
 func (s *Store) query(where string, args ...any) ([]*Entry, error) {
-	rows, err := s.db.Query("SELECT id, received, region, hidden, note, clip FROM wiimusic_songs "+where, args...)
+	rows, err := s.db.Query("SELECT id, received, region, hidden, note, post, clip FROM wiimusic_songs "+where, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -71,7 +73,7 @@ func (s *Store) query(where string, args ...any) ([]*Entry, error) {
 	for rows.Next() {
 		e := &Entry{}
 		var region string
-		if err := rows.Scan(&e.ID, &e.Received, &region, &e.Hidden, &e.Note, &e.File); err != nil {
+		if err := rows.Scan(&e.ID, &e.Received, &region, &e.Hidden, &e.Note, &e.Post, &e.File); err != nil {
 			return nil, err
 		}
 		e.Region = region[0]
@@ -102,8 +104,8 @@ func (s *Store) Hide(id int, hidden bool) error {
 	return err
 }
 
-func (s *Store) announced(id int) error {
-	_, err := s.db.Exec("UPDATE wiimusic_songs SET announced = true WHERE id = $1", id)
+func (s *Store) announced(id int, post string) error {
+	_, err := s.db.Exec("UPDATE wiimusic_songs SET announced = true, post = $2 WHERE id = $1", id, post)
 	return err
 }
 

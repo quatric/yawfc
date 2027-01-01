@@ -247,15 +247,16 @@ func TestMail(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
+	_ = os.WriteFile(dataDir+"/gift.bin", []byte("design"), 0o600)
 	var told []int
 	m := &mailer{number: ours, password: "pw", server: srv.URL, domain: "rc24.xyz", store: s}
-	m.announce = func(e *Entry) error {
+	m.announce = func(e *Entry) (string, error) {
 		if len(told) == 0 {
 			told = append(told, -1)
-			return errors.New("webhook down")
+			return "", errors.New("webhook down")
 		}
 		told = append(told, e.ID)
-		return nil
+		return "77", nil
 	}
 	if n, err := m.Poll(); err != nil || n != 7 {
 		t.Fatal("poll:", n, err)
@@ -270,6 +271,9 @@ func TestMail(t *testing.T) {
 	if len(sent) != 2 || !strings.Contains(strings.Join(sent, ""), "X-Wii-Cmd: 00080100") || !strings.Contains(strings.Join(sent, ""), "80010001") {
 		t.Errorf("answers: %q", sent)
 	}
+	if strings.Contains(strings.Join(sent, ""), "application/x-wii-msgboard") {
+		t.Error("a letter went out for a song that came in")
+	}
 	if _, err := m.Poll(); err != nil || len(told) != 2 || told[1] != l[0].ID {
 		t.Error("announced", told, err)
 	}
@@ -280,10 +284,13 @@ func TestMail(t *testing.T) {
 		t.Error(len(kept), "mails refused, want 2")
 	}
 
+	if l, err = s.query(""); err != nil || l[0].Post != "77" {
+		t.Error("post not remembered", err)
+	}
+
 	// What goes out must read back as the same song.
 	sent = nil
-	_ = os.WriteFile(dataDir+"/gift.bin", []byte("design"), 0o600)
-	if err := m.SendSong(theirs, l[0]); err != nil || len(sent) != 2 {
+	if err := m.SendSong(theirs, l[0]); err != nil || len(sent) != 2 || !strings.Contains(sent[1], "application/x-wii-msgboard") {
 		t.Fatal("send:", len(sent), err)
 	}
 	if !strings.Contains(sent[0], "RCPT TO: w"+theirs+"@rc24.xyz\r\nDATA\r\n") || strings.Contains(strings.ReplaceAll(sent[0], "\r\n", ""), "\n") {
@@ -361,4 +368,30 @@ func TestServe(t *testing.T) {
 		songCache.list = append(songCache.list, &Entry{clip: c, ID: len(songCache.list) + 1, Received: time.Now(), Region: 'E', File: yaz1(cleanClip(d))})
 	}
 	t.Fatal(http.ListenAndServe(addr, Handler()))
+}
+
+// Posting a song again must remove its earlier post.
+func TestWebhook(t *testing.T) {
+	var calls []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		calls = append(calls, r.Method+" "+r.URL.String())
+		if r.Method == http.MethodPost && !strings.Contains(string(b), SiteURL+"/assets/avatar.png") {
+			t.Error("no icon")
+		}
+		_, _ = io.WriteString(w, `{"id":"5"}`)
+	}))
+	defer srv.Close()
+	c, err := parseClip(makeClip(3600, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, old := range []string{"", "4"} {
+		if id, err := webhook(srv.URL + "/hook")(&Entry{clip: c, ID: 1, Post: old}); id != "5" || err != nil {
+			t.Error(id, err)
+		}
+	}
+	if got := strings.Join(calls, ","); got != "POST /hook?wait=true,DELETE /hook/messages/4,POST /hook?wait=true" {
+		t.Error(got)
+	}
 }

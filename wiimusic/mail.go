@@ -34,7 +34,7 @@ type mailer struct {
 	server           string // base URL of the mail server's scripts
 	domain           string
 	store            *Store
-	announce         func(*Entry) error
+	announce         func(*Entry) (post string, err error)
 	lock             sync.Mutex
 }
 
@@ -153,7 +153,7 @@ func letterText(e *Entry) string {
 	return "A song for you!\n\n" + e.Song.Title + "\nby " + e.Band + "\n\nYour song is on its way to\nWii Music. Start the game to\nwatch it.\n\nwiimusic.quatricsoftware.com"
 }
 
-// SendSong mails a song and its letter to a Wii.
+// SendSong mails a song and its letter to a Wii. Songs coming in get no letter: the game has its own notice for those.
 func (m *mailer) SendSong(to string, e *Entry) error {
 	region, known := m.store.Region(to)
 	var mails []string
@@ -385,11 +385,12 @@ func (m *mailer) announceNew() {
 	}
 	for _, e := range l {
 		e.warm()
-		if err := m.announce(e); err != nil {
+		post, err := m.announce(e)
+		if err != nil {
 			logging.Warn(module, "Announcing song", e.ID, "failed:", err)
 			return
 		}
-		if err := m.store.announced(e.ID); err != nil {
+		if err := m.store.announced(e.ID, post); err != nil {
 			logging.Error(module, "Marking song", e.ID, "announced:", err)
 			return
 		}
@@ -397,11 +398,26 @@ func (m *mailer) announceNew() {
 	}
 }
 
-func webhook(address string) func(*Entry) error {
+func webhook(address string) func(*Entry) (string, error) {
 	if address == "" {
 		return nil
 	}
-	return func(e *Entry) error {
+	return func(e *Entry) (string, error) {
+		// A song posted before is being posted afresh, so its old post goes first.
+		if e.Post != "" {
+			q, err := http.NewRequest(http.MethodDelete, address+"/messages/"+e.Post, nil)
+			if err != nil {
+				return "", errors.New("bad webhook address")
+			}
+			r, err := webClient.Do(q)
+			if err != nil {
+				return "", errors.New("no answer from Discord")
+			}
+			_ = r.Body.Close()
+			if r.StatusCode >= 300 && r.StatusCode != http.StatusNotFound {
+				return "", errors.New("could not remove the old post: " + r.Status)
+			}
+		}
 		var who strings.Builder
 		for _, p := range e.Parts {
 			fmt.Fprintf(&who, "**%s** on %s\n", discordText(p.Player), p.Name)
@@ -412,15 +428,17 @@ func webhook(address string) func(*Entry) error {
 				"color": 0xFBB42F, "timestamp": e.Received.UTC().Format(time.RFC3339), "image": map[string]string{"url": SiteURL + e.Path() + "cover.jpg?v=" + artVersion},
 				"fields": []any{map[string]any{"name": "Players", "value": who.String()}, map[string]any{"name": "Stage", "value": e.Stage, "inline": true}}}},
 		})
-		r, err := webClient.Post(address, "application/json", bytes.NewReader(body))
+		r, err := webClient.Post(address+"?wait=true", "application/json", bytes.NewReader(body))
 		if err != nil {
-			return errors.New("no answer from Discord") // the error itself would print the address
+			return "", errors.New("no answer from Discord") // the error itself would print the address
 		}
-		_ = r.Body.Close()
+		defer func() { _ = r.Body.Close() }()
 		if r.StatusCode >= 300 {
-			return errors.New("unexpected answer from Discord: " + r.Status)
+			return "", errors.New("unexpected answer from Discord: " + r.Status)
 		}
-		return nil
+		var post struct{ ID string }
+		_ = json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&post)
+		return post.ID, nil
 	}
 }
 
