@@ -49,7 +49,7 @@
 {{end}}
 
 {{define "card"}}<a class="card" href="{{.Path}}" data-find="{{.Song.Title}} {{.Band}} {{.Players}} {{.Stage}}" data-song="{{.Song.Title}}">
-  <img src="{{.Path}}cover.jpg{{art}}" alt="" width="550" height="550" loading="lazy">
+  <img src="{{.Path}}cover.jpg{{art}}" alt="" width="275" height="275" loading="lazy">
   <span class="card-title">{{.Song.Title}}</span>
   <span class="card-band">{{.Band}}</span>
   <time datetime="{{iso .Received}}">{{day .Received}}</time>

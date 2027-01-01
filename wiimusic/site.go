@@ -34,7 +34,7 @@ const (
 var web embed.FS
 
 // artVersion goes up when covers or portraits are drawn differently, so that nobody is shown an old one.
-const artVersion = "4"
+const artVersion = "5"
 
 // assetVersions changes an asset's address whenever its contents change.
 var assetVersions = func() map[string]string {

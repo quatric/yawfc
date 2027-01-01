@@ -23,8 +23,8 @@ import (
 )
 
 const (
-	bareHands = 24 // the jaw harp: small, and low enough to stay out of a portrait
-	coverSize = 550
+	bareHands = 24  // the jaw harp: small, and low enough to stay out of a portrait
+	coverSize = 275 // the size of the game's own jacket pictures, so the band is no sharper than what it stands on
 	// The cover shows 30 by 30 of the game's units, from this corner.
 	coverUnits = 30
 	coverLeft  = -30
@@ -277,7 +277,7 @@ func (c *clip) cover(key string) ([]byte, error) {
 		draw.CatmullRom.Scale(canvas, canvas.Bounds(), fr, fr.Bounds(), draw.Over, nil)
 	}
 	var out bytes.Buffer
-	if err := jpeg.Encode(&out, canvas, &jpeg.Options{Quality: 90}); err != nil {
+	if err := jpeg.Encode(&out, canvas, &jpeg.Options{Quality: 95}); err != nil {
 		return nil, err
 	}
 	if complete {
