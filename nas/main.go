@@ -24,6 +24,7 @@ import (
 	"wwfc/rv"
 	"wwfc/sake"
 	"wwfc/wdbctl"
+	"wwfc/wiimusic"
 
 	"github.com/logrusorgru/aurora/v3"
 )
@@ -47,8 +48,9 @@ var devSakePath = regexp.MustCompile(`^/[^/]+(/Sake(?:Storage|File)Server/.*)$`)
 var hostMuxes = map[*regexp.Regexp]http.Handler{
 	regexp.MustCompile(`^(nas|naswii)\.`):                                authMux,
 	regexp.MustCompile(`^dls1\.`):                                        dlsMux,
-	regexp.MustCompile(`^jwtb\.`):                                        jwtb.Handler(), // the Jam with the Band song site
-	regexp.MustCompile(`^wf001\.wifi\.square-enix\.com(:\d+)?$`):         dlsMux,         // Dragon Quest IX's own DLS1 host
+	regexp.MustCompile(`^jwtb\.`):                                        jwtb.Handler(),     // the Jam with the Band song site
+	regexp.MustCompile(`^wiimusic\.`):                                    wiimusic.Handler(), // the Wii Music song site
+	regexp.MustCompile(`^wf001\.wifi\.square-enix\.com(:\d+)?$`):         dlsMux,             // Dragon Quest IX's own DLS1 host
 	regexp.MustCompile(`^nwcs\.(wapp\.wii\.com|wii\.rc24\.xyz)(:\d+)?$`): http.HandlerFunc(handleNWCS),
 	regexp.MustCompile(`^www\.nintendo\.co\.jp(:\d+)?$`):                 http.HandlerFunc(handleAxing),
 	regexp.MustCompile(`^axing\.nintendowifi\.net(:\d+)?$`):              http.HandlerFunc(handleAxing),
@@ -81,6 +83,7 @@ func StartServer(reload bool) {
 	pkmngts.Start(config, pmdungeon.SendMail)
 	common.SetGameSync(config.GameSyncUpstream)
 	nintendovideo.Start(config)
+	wiimusic.Start(config)
 
 	err := CacheProfanityFile()
 	if err != nil {

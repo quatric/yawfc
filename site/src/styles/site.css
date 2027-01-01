@@ -194,6 +194,8 @@ img { max-width: 100%; height: auto; }
 .feature-name { font-weight: 700; font-size: 1.4rem; line-height: 1.2; }
 .feature-desc { color: var(--muted); }
 .feature-link { font-weight: 700; color: var(--c-ink); display: inline-flex; align-items: center; gap: 8px; }
+.feature-link { overflow-wrap: anywhere; }
+.two > .feature:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .feature:hover .feature-link i { transform: translateX(3px); }
 .feature-link i { transition: transform .2s var(--ease); }
 

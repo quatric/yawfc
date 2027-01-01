@@ -94,6 +94,14 @@
      <jwtbAdminUser></jwtbAdminUser>
      <jwtbAdminPassword></jwtbAdminPassword>
 
+     <!-- The Wii Music song site (wiimusic.quatricsoftware.com). Number and password are the site's own WiiLink mail
+          account, and the webhook is a Discord address told about each new song. See docs/wiimusic.md. -->
+     <wiimusicNumber></wiimusicNumber>
+     <wiimusicPassword></wiimusicPassword>
+     <wiimusicWebhook></wiimusicWebhook>
+     <wiimusicAdminUser></wiimusicAdminUser>
+     <wiimusicAdminPassword></wiimusicAdminPassword>
+
      <!--
           Optional secret that authenticates the internal frontend/backend
           RPC channel. If left blank, one is derived from the database

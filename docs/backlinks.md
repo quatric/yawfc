@@ -6,6 +6,7 @@ back to the instructions for connecting to YAWFC's DNS:
 - yawfc.com: the "How do I connect?" section has the steps and lists every hosted game (Mario vs. Donkey Kong and Jam with the Band link to
   their own sites); the Service cell of each hosted game in the compatibility table links to it (`#connect`).
 - jwtb.yawfc.com: a "Connect your DS to YAWFC" panel (`#connect`) with the steps and a link to https://yawfc.com/#connect.
+- wiimusic.quatricsoftware.com: linked from the homepage's featured games; its footer links to https://yawfc.com/.
 - mvdk.yawfc.com: add the same panel. HTML to paste:
 
 ```html

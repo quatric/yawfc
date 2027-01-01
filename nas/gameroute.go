@@ -29,7 +29,7 @@ func isOwnHost(host string) bool {
 		host = h
 	}
 	host = strings.ToLower(host)
-	return strings.HasSuffix(host, ".yawfc.com") || host == "video.mariocube.com" ||
+	return strings.HasSuffix(host, ".yawfc.com") || host == "video.mariocube.com" || host == "wiimusic.quatricsoftware.com" ||
 		(nintendovideo.Enabled() && nintendovideo.HostRe.MatchString(host))
 }
 

@@ -1,0 +1,7 @@
+{{template "head" .}}
+<section class="wrap"><h1>Manage songs</h1>
+<table><thead><tr><th>Song</th><th>Band</th><th>Shared</th><th></th></tr></thead><tbody>
+{{range .Data}}<tr><td><a href="{{.Path}}">{{.Song.Title}}</a></td><td>{{.Band}}</td><td>{{day .Received}}</td>
+<td><form method="post" action="/admin/"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="hide" value="{{if .Hidden}}0{{else}}1{{end}}"><button class="button quiet">{{if .Hidden}}Show{{else}}Hide{{end}}</button></form></td></tr>
+{{end}}</tbody></table></section>
+{{template "foot" .}}

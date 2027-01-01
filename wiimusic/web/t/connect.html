@@ -1,0 +1,28 @@
+{{template "head" .}}
+<article class="wrap narrow">
+  <h1>Connect your Wii</h1>
+  <p class="lead">Wii Music sends videos by Wii mail. Nintendo's service closed in 2013, and WiiLink runs the one that replaced it.</p>
+  <ol class="steps tall">
+    <li><h2>Set your DNS</h2>
+      <p>On the Wii, open Wii Options, Wii Settings, Internet, Connection Settings. Pick your connection, choose Change Settings, and set Auto-Obtain DNS to No. Use this as the primary DNS:</p>
+      <p class="big copy">95.217.72.119</p></li>
+    <li><h2>Patch the game as it starts</h2>
+      <p>Use a Wiimmfi patcher. Priiloader has one built in, and most USB loaders have a Wiimmfi or NoSSL setting for the game.</p></li>
+    <li><h2>Register your Wii number with WiiLink</h2>
+      <p>Install <a href="https://www.wiilink24.com/">WiiLink</a> and let it register your Wii number. Without this your Wii can't send or receive mail.</p></li>
+    <li><h2>Become Wii friends</h2>
+      <p>Open the Wii Message Board, then the address book, and add the site:</p>
+      {{if .Number}}<p class="big copy">{{number .Number}}</p>{{else}}<p class="empty">The site's number isn't available right now. Check back soon.</p>{{end}}
+      <p>Then enter your own Wii number so the site can add you back. You'll find it on the first page of the address book.</p>
+      <form method="post" action="/connect/" data-form>
+        <label>Your Wii number <input name="number" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000 0000" required maxlength="24"></label>
+        <button class="button">Send friend request</button>
+        <p role="status"></p>
+      </form></li>
+    <li><h2>Send a video from Wii Music</h2>
+      <p>Choose a video you've saved and send it to the site. Mail is collected every hour, and your song gets its own page with its cover and band.</p></li>
+  </ol>
+  <h2>What people will see</h2>
+  <p>A song's page shows its cover, the Miis in the band with their names, and the instruments they play. Your Wii number, the name of the person who made each Mii and your Wii's ID are never shown, and the IDs are taken out of the files you can download.</p>
+</article>
+{{template "foot" .}}

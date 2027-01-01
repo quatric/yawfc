@@ -1,0 +1,53 @@
+{{template "head" .}}
+{{with .Data}}<article class="wrap song">
+  <div class="song-head">
+    <img class="cover" src="{{.Path}}cover.jpg" alt="Cover with the band on it" width="550" height="550">
+    <div>
+      <h1>{{.Song.Title}}</h1>
+      <p class="band">{{.Band}}</p>
+      <dl class="facts">
+        <div><dt>Shared</dt><dd><time datetime="{{iso .Received}}" data-time>{{day .Received}}</time></dd></div>
+        <div><dt>Recorded on the Wii</dt><dd>{{day .Created}}</dd></div>
+        <div><dt>Stage</dt><dd>{{.Stage}}</dd></div>
+        <div><dt>Tempo</dt><dd>{{bpm .BPM}} BPM</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <section id="player" class="player" aria-label="Player" data-base="{{.Path}}">
+    <div class="bar">
+      <button id="play" class="play" type="button" disabled aria-label="Play"><span></span></button>
+      <input id="seek" type="range" min="0" max="1000" value="0" disabled aria-label="Position">
+      <output id="clock">0:00</output>
+      <label class="volume">Volume <input id="volume" type="range" min="0" max="100" value="80"></label>
+    </div>
+    <p id="status" class="status" role="status">Getting the instruments ready…</p>
+    <ul class="parts">
+      {{$path := .Path}}{{range .Parts}}<li class="part r{{.Role}}" data-role="{{.Role}}">
+        <img src="{{$path}}player-{{.Role}}.png" alt="" width="270" height="270" loading="lazy">
+        <div class="who"><b>{{.Player}}</b><span>{{.Name}}</span><small>{{.RoleName}}{{if .Tute}}, a Tute{{end}}</small></div>
+        <canvas aria-hidden="true"></canvas>
+        <div class="switches">
+          <button type="button" data-mute aria-pressed="false" aria-label="Mute {{.Player}} on {{.Name}}">Mute</button>
+          <button type="button" data-solo aria-pressed="false" aria-label="Only {{.Player}} on {{.Name}}">Solo</button>
+        </div>
+      </li>
+      {{end}}
+    </ul>
+    <p class="actions"><button id="midi" class="button quiet" type="button" disabled>Save as MIDI</button> <a class="button quiet" href="{{.Path}}clip.yaz" download>Save the Wii file</a></p>
+    <p class="hint">The MIDI file holds only the parts you can hear. Mute a part to leave it out.</p>
+    <script type="application/json" id="song-data">{{.PlayerData}}</script>
+  </section>
+
+  <section class="send">
+    <h2>Get this song on your Wii</h2>
+    <p>It arrives as Wii mail, with a letter on your Message Board. Your Wii and the site need to be friends: <a href="/connect/">see how</a>.</p>
+    <form method="post" action="{{.Path}}send" data-form>
+      <label>Your Wii number <input name="number" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000 0000" required maxlength="24"></label>
+      <button class="button">Send song</button>
+      <p role="status"></p>
+    </form>
+  </section>
+</article>{{end}}
+<script src="/assets/player.js" defer></script>
+{{template "foot" .}}

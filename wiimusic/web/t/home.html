@@ -1,0 +1,31 @@
+{{template "head" .}}
+<section class="hero">
+  <div class="hero-text">
+    <h1>Songs from Wii Music, ready to play</h1>
+    <p>Players mail their videos here straight from the Wii. Listen in your browser, mute a part, save the MIDI, or send a song to your own Wii.</p>
+    <p class="actions"><a class="button" href="/songs/">Browse songs</a> <a class="button quiet" href="/connect/">Connect your Wii</a></p>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="row-head"><h2>New songs</h2>{{if .Data.Songs}}<a href="/songs/">See all {{.Data.Total}}</a>{{end}}</div>
+  {{if .Data.Songs}}<div class="cards">{{range .Data.Songs}}{{template "card" .}}{{end}}</div>
+  {{else}}<p class="empty">No songs yet. <a href="/connect/">Connect your Wii</a> and send the first one.</p>{{end}}
+</section>
+
+<section class="wrap how">
+  <h2>Send yours</h2>
+  <ol class="steps">
+    <li><h3>Get your Wii online</h3><p>Set the DNS to <b class="copy">95.217.72.119</b>, start the game with a Wiimmfi patcher, and register your Wii number with WiiLink.</p></li>
+    <li><h3>Become Wii friends</h3><p>Add {{if .Number}}<b class="copy">{{number .Number}}</b>{{else}}the site's Wii number{{end}} to your address book, then ask the site to add you back.</p></li>
+    <li><h3>Send a video</h3><p>In Wii Music, pick a video and send it to your new friend. Songs are collected every hour.</p></li>
+  </ol>
+  <p><a class="button" href="/connect/">See the full steps</a></p>
+</section>
+
+<section class="wrap faq">
+  <h2>Questions</h2>
+  {{range .Data.FAQ}}<details><summary>{{index . 0}}</summary><p>{{index . 1}}</p></details>
+  {{end}}
+</section>
+{{template "foot" .}}

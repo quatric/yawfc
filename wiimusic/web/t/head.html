@@ -1,0 +1,49 @@
+{{define "head"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}{{if ne .Path "/"}} | {{.Site}}{{end}}</title>
+<meta name="description" content="{{.Desc}}">
+{{if .NoIndex}}<meta name="robots" content="noindex">{{else}}<link rel="canonical" href="{{.URL}}">{{end}}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{.Site}}">
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:description" content="{{.Desc}}">
+<meta property="og:url" content="{{.URL}}">
+<meta property="og:image" content="{{.Image}}">
+<meta property="og:image:alt" content="{{.ImageAlt}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fdb92e">
+<link rel="icon" href="/assets/icon.png" type="image/png">
+<link rel="stylesheet" href="/assets/site.css">
+{{range .JSONLD}}{{.}}
+{{end}}</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/" aria-label="Wii Music Songs, home"><img src="/assets/logo.webp" alt="Wii Music" width="640" height="113"></a>
+  <nav aria-label="Main">
+    <a href="/songs/"{{if eq .Path "/songs/"}} aria-current="page"{{end}}>Songs</a>
+    <a href="/connect/"{{if eq .Path "/connect/"}} aria-current="page"{{end}}>Connect your Wii</a>
+  </nav>
+</header>
+<main id="main">
+{{end}}
+
+{{define "foot"}}</main>
+<footer class="foot">
+  <p>Part of <a href="https://yawfc.com/">YAWFC</a>, which brings Wii and DS games back online. Mail runs on <a href="https://www.wiilink24.com/">WiiLink</a>, and Miis are drawn by <a href="https://mii-unsecure.ariankordi.net/">mii-unsecure</a>.</p>
+  <p>A fan project, not affiliated with Nintendo. Wii Music and its art belong to Nintendo.</p>
+</footer>
+<script src="/assets/site.js" defer></script>
+</body>
+</html>
+{{end}}
+
+{{define "card"}}<a class="card" href="{{.Path}}" data-find="{{.Song.Title}} {{.Band}} {{.Players}} {{.Stage}}" data-song="{{.Song.Title}}">
+  <img src="{{.Path}}cover.jpg" alt="" width="550" height="550" loading="lazy">
+  <span class="card-title">{{.Song.Title}}</span>
+  <span class="card-band">{{.Band}}</span>
+  <time datetime="{{iso .Received}}">{{day .Received}}</time>
+</a>{{end}}

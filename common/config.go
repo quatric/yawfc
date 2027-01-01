@@ -53,6 +53,14 @@ type Config struct {
 	JWTBAdminUser     string `xml:"jwtbAdminUser"`
 	JWTBAdminPassword string `xml:"jwtbAdminPassword"`
 
+	// The Wii Music song site. Number and password are a WiiLink mail account; without them the site gets no mail.
+	// The webhook is told about each new song. Leave the admin sign-in blank to turn /admin/ off.
+	WiiMusicNumber        string `xml:"wiimusicNumber"`
+	WiiMusicPassword      string `xml:"wiimusicPassword"`
+	WiiMusicWebhook       string `xml:"wiimusicWebhook"`
+	WiiMusicAdminUser     string `xml:"wiimusicAdminUser"`
+	WiiMusicAdminPassword string `xml:"wiimusicAdminPassword"`
+
 	// Optional secret authenticating the frontend/backend RPC channel.
 	// Defaults to a value derived from the database credentials.
 	RPCSecret string `xml:"rpcSecret"`

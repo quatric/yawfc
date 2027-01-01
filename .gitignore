@@ -36,6 +36,7 @@ __pycache__/
 wpf-keys/
 jwtb-fonts/
 jwtb-sounds/
+wiimusic-data/
 
 # go build output
 /wwfc

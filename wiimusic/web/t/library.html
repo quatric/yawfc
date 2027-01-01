@@ -1,0 +1,12 @@
+{{template "head" .}}
+<section class="wrap">
+  <h1>All songs</h1>
+  {{if .Data}}<div class="filters">
+    <label>Find a song, band, player or instrument <input type="search" id="find" autocomplete="off"></label>
+    <label>Song <select id="song"><option value="">Every song</option></select></label>
+    <p id="count" role="status"></p>
+  </div>
+  <div class="cards" id="list">{{range .Data}}{{template "card" .}}{{end}}</div>
+  {{else}}<p class="empty">No songs yet. <a href="/connect/">Connect your Wii</a> and send the first one.</p>{{end}}
+</section>
+{{template "foot" .}}

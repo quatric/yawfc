@@ -17,6 +17,7 @@ Currently this covers the online modes of:
 | Fishing Resort | Wii | Ten bonus fish unlocked over DLS1 (`dlc/RVL-S22J/`, one file name per fish; USA and Japanese discs) | ⚠️ Untested on hardware |
 | Guinness World Records: The Video Game | DS, Wii | Online record boards over Sake | ✅ Tested, working (DS and Wii) |
 | Jam with the Band (EU) | DS | Song sharing, search and rating (plain-HTTP Sake, a patch is needed) | ✅ Tested, working |
+| Wii Music | Wii | Songs by Wii mail (WiiLink), played in the browser and mailed back: [wiimusic.quatricsoftware.com](https://wiimusic.quatricsoftware.com/), see [docs/wiimusic.md](docs/wiimusic.md) | Site tested, mail needs a WiiLink number |
 | Mario vs. Donkey Kong: March of the Minis | DS | Level sharing | ✅ Tested, working |
 | Mario vs. Donkey Kong: Mini-Land Mayhem! | DS | Level sharing (needs a WfcPatcher or WfcReplay patch) | ✅ Tested, working |
 | Mario vs. Donkey Kong: Minis March Again! | DSiWare | Level sharing | ✅ Tested, working |
