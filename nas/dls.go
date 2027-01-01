@@ -41,7 +41,8 @@ func dlsProxy(host, vhost string) *httputil.ReverseProxy {
 var dlsUpstream = dlsProxy("services.billy.wales", "dls1.wiimmfi.de")
 
 // DIY-Fi (diy-fi.net) serves WarioWare D.I.Y. Showcase, which Billy's server only mirrors.
-// This is its old address on purpose: the new one (64.177.115.52) only answers DLS1 for tokens its own NAS issued.
+// Normally a <gameRoutes> entry for WA4 sends the login and the download to DIY-Fi (64.177.115.52), whose DLS1 only takes
+// its own tokens. This old address takes any token, for a client with no route pin (none configured, or a restart).
 var diyFiDLS = dlsProxy("3.22.166.69", "dls1.nintendowifi.net")
 
 var diyFiGameCodes = map[string]bool{"RVL-WA4E": true, "RVL-WA4J": true, "RVL-WA4P": true}

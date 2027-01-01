@@ -81,7 +81,7 @@ You will need:
    so those are 1-byte placeholders. The Korean disc has no network code and the game was never released in Europe.
    GTI Club Supermini Festa! (`RVL-SGIJ`) only reads the list; `dlc/RVL-SGIJ/` announces `DL_JPN_00`-`DL_JPN_15` for each region
    (a guess, untested on hardware). WarioWare: D.I.Y. Showcase (`RVL-WA4E`, `RVL-WA4J`, `RVL-WA4P`) DLS1 requests go to DIY-Fi
-   (its old address `3.22.166.69`; the new one refuses tokens it did not issue) instead of Billy's server.
+   (`<route gamecd="WA4" upstream="64.177.115.52"/>`, so the login and its token come from DIY-Fi too; without a route, or after a restart drops it, its old address `3.22.166.69` answers) instead of Billy's server.
 13. Boom Blox Bash Party (Wii) talks to `bbxserver.ea.com` (`boomblox/`): point that host here (and, behind `l4front`, forward 443
    and 32223 like bbxserver's nginx example). The game's own TLS is SSLv3 with RC4, which Go cannot serve, so the disc needs the
    NoSSL patch (WfcPatcher's default NoSSL mode, or the Fix94 NoSSL Gecko code) and, if it still refuses, a code that defeats its

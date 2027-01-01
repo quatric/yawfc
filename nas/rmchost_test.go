@@ -55,8 +55,8 @@ func useUpstream(t *testing.T, h http.HandlerFunc) string {
 		tlsSrv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			testTLSUpstream.Load().(http.HandlerFunc)(w, r)
 		}))
-		cfg := fmt.Sprintf(`<config><gameRoutes><route gamecd="RMC" upstream=%q/><route gamecd="UOR" upstream=%q/><route gamecd="KGU" upstream=%q https="true"/><route gamecd="KGD" upstream=%q https="true" dnsdirect="true"/></gameRoutes></config>`,
-			testUpstreamAddr, testUpstreamAddr, tlsSrv.Listener.Addr().String(), tlsSrv.Listener.Addr().String())
+		cfg := fmt.Sprintf(`<config><gameRoutes><route gamecd="RMC" upstream=%q/><route gamecd="UOR" upstream=%q/><route gamecd="WA4" upstream=%q/><route gamecd="KGU" upstream=%q https="true"/><route gamecd="KGD" upstream=%q https="true" dnsdirect="true"/></gameRoutes></config>`,
+			testUpstreamAddr, testUpstreamAddr, testUpstreamAddr, tlsSrv.Listener.Addr().String(), tlsSrv.Listener.Addr().String())
 		dir := t.TempDir()
 		if err := os.WriteFile(filepath.Join(dir, "config.xml"), []byte(cfg), 0o600); err != nil {
 			t.Fatal(err)
@@ -223,5 +223,31 @@ func TestOtherGame904NotAnsweredLocally(t *testing.T) {
 	forwardRoutedGame(rec, r)
 	if rec.Code != 904 {
 		t.Errorf("status = %d, want 904 passed through", rec.Code)
+	}
+}
+
+// DIY-Fi's DLS1 only takes a token its own NAS issued, so a Showcase login is forwarded there and its download follows.
+func TestShowcaseDownloadFollowsLogin(t *testing.T) {
+	var saw []string
+	useUpstream(t, func(w http.ResponseWriter, r *http.Request) {
+		saw = append(saw, r.Host+r.URL.Path)
+		_, _ = io.WriteString(w, "ok")
+	})
+	noLocalNAS(t)
+	const ip = "198.51.100.44"
+	defer common.SetClientUpstream(ip, "")
+
+	login, _ := nasLogin(ip, "WA4E")
+	if !forwardRoutedGame(httptest.NewRecorder(), login) {
+		t.Fatal("Showcase login not forwarded")
+	}
+	dl := httptest.NewRequest(http.MethodPost, "http://dls1.nintendowifi.net/download", strings.NewReader("x"))
+	dl.RemoteAddr = ip + ":4001"
+	if !forwardRoutedGame(httptest.NewRecorder(), dl) {
+		t.Fatal("Showcase download not forwarded")
+	}
+	want := "naswii.nintendowifi.net/ac dls1.nintendowifi.net/download"
+	if got := strings.Join(saw, " "); got != want {
+		t.Fatalf("upstream saw %q, want %q", got, want)
 	}
 }
