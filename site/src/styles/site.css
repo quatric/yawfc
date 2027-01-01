@@ -278,18 +278,16 @@ img { max-width: 100%; height: auto; }
   .actions { justify-content: center; }
   .two, .three, .dns-grid, .stats { grid-template-columns: 1fr; }
 }
-/* the seven links need about 1180px on one row: tighten them below that, and give them their own row below 1000px */
-@media (min-width: 1001px) and (max-width: 1180px) {
-  .top nav a { padding: 10px 8px; font-size: 0.92rem; }
-  .top .toggle-label { display: none; }
-  .top .theme-toggle { padding: 0 14px; }
-}
-@media (max-width: 1000px) {
+/* below 900px the links get their own row */
+@media (max-width: 900px) {
   .top-inner { flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; }
   .theme-toggle { margin-left: auto; }
-  .top nav { order: 3; width: calc(100% + 20px); margin: 0 -10px; gap: 0; justify-content: space-between; overflow-x: auto; scrollbar-width: none; }
+  .top nav { order: 3; width: calc(100% + 20px); margin: 0 -10px; gap: 0; flex-wrap: wrap; justify-content: center; }
   .top nav a { padding: 8px 6px; font-size: 0.86rem; }
   html { scroll-padding-top: 130px; }
+}
+@media (max-width: 420px) {
+  .top nav a { padding: 8px 3px; font-size: 0.78rem; }
 }
 @media (max-width: 760px) {
   .hero { gap: 20px; }
@@ -309,9 +307,6 @@ img { max-width: 100%; height: auto; }
   .games td:first-child { grid-column: 1 / -1; }
   .games td:nth-child(2), .games td:nth-child(3) { color: var(--muted); font-size: 0.92rem; }
   .games td:last-child { grid-column: 1 / -1; justify-self: start; }
-  /* the record counts table has no column headings on a phone, so each number names itself */
-  .games.counts td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
-  .games.counts td:nth-child(3) { color: inherit; }
   .filter-label { flex-basis: 100%; }
   .dns { padding: 20px; }
   .search { flex-basis: 100%; max-width: none; }
@@ -395,3 +390,19 @@ details summary { cursor: pointer; font-weight: 700; min-height: 44px; display: 
 .connect-games { margin-top: 24px; }
 .connect-games ul { columns: 2 22rem; padding-left: 1.2rem; margin: 8px 0 0; }
 .server-link.hosted i { font-size: 0.8em; }
+
+/* leaderboards */
+.board-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.board-card { display: block; text-decoration: none; color: inherit; }
+.board-card h2 { font-size: 1.2rem; margin: 0 0 8px; }
+.board-card p { margin: 0; color: var(--muted); }
+.board-card:hover { border-color: var(--blue); }
+.boards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.board h2 { font-size: 1.35rem; margin: 0 0 10px; }
+.table-wrap.scroll { overflow-x: auto; }
+.ranks { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ranks th, .ranks td { text-align: left; padding: 10px clamp(8px, 2vw, 14px); border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.ranks th { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+.ranks th:first-child, .ranks td:first-child { width: 1%; }
+.ranks tbody tr:last-child td { border-bottom: 0; }
+.actions-row { display: flex; flex-wrap: wrap; gap: 10px; }

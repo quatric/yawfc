@@ -1,0 +1,204 @@
+---
+import Header from '../../components/Header.astro';
+import '../../styles/site.css';
+import { leaderboardGames } from '../../data/leaderboard-games.js';
+import { platformLabel } from '../../data/hosted-games.js';
+
+// /leaderboards/ lists the games with entries, /leaderboards/<slug>/ shows one of YAWFC's games and
+// /leaderboards/view/?game=<slug> shows a game from another revival. The scores come from /leaderboards.json.
+export function getStaticPaths() {
+  return [
+    { params: { slug: undefined } },
+    { params: { slug: 'view' }, props: { view: true } },
+    ...leaderboardGames.map((game) => ({ params: { slug: game.slug }, props: { game } })),
+  ];
+}
+
+const { slug } = Astro.params;
+const { game, view } = Astro.props;
+const site = 'https://yawfc.com/';
+const url = slug ? `${site}leaderboards/${slug}/` : `${site}leaderboards/`;
+const where = game ? platformLabel[game.platform] ?? game.platform : '';
+const heading = game ? `${game.name} leaderboards` : view ? 'Leaderboard' : 'Leaderboards';
+const title = game ? `${game.name} (${where}) leaderboards on YAWFC | YAWFC` : 'Wii and DS online leaderboards from revival services | YAWFC';
+const description = game
+  ? `Rankings for ${game.name} on ${where}, as recorded by YAWFC, the revival that runs its online service. Updated once a day.`
+  : 'Online leaderboards for Wii and DS games, from YAWFC and other Nintendo Wi-Fi Connection revivals. Updated once a day.';
+const keywords = game ? `${game.name} leaderboard, ${game.name} rankings, ${game.name} online, YAWFC` : 'Wii leaderboards, DS leaderboards, Nintendo Wi-Fi Connection rankings, YAWFC';
+const crumbs = [['YAWFC', site], ['Leaderboards', `${site}leaderboards/`], ...(game ? [[game.name, url]] : [])];
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': game ? 'WebPage' : 'CollectionPage', name: title, url, description, isPartOf: { '@type': 'WebSite', name: 'YAWFC', url: site } },
+    { '@type': 'BreadcrumbList', itemListElement: crumbs.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) },
+  ],
+};
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content={description}>
+<meta name="keywords" content={keywords}>
+<link rel="canonical" href={url}>
+<meta name="robots" content={view ? 'noindex, follow' : 'index, follow, max-snippet:-1'}>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f5f9" id="theme-color">
+<script is:inline>
+  // Runs before first paint so the page never flashes the wrong theme.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('yawfc-theme'); } catch (e) {}
+    if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+  })();
+</script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/rodin-DB.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/rodin-B.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="YAWFC">
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<meta property="og:url" content={url}>
+<meta property="og:image" content={`${site}logo.png`}>
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content={title}>
+<meta name="twitter:description" content={description}>
+<meta name="twitter:image" content={`${site}logo.png`}>
+<script type="application/ld+json" set:html={JSON.stringify(jsonld)} />
+</head>
+<body>
+<Header />
+
+<main id="main">
+  <section class="lookup wrap c-red">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">YAWFC</a> / {slug ? <a href="/leaderboards/">Leaderboards</a> : <span>Leaderboards</span>}{game && <Fragment> / <span>{game.name}</span></Fragment>}</nav>
+    <h1 id="title">{heading}</h1>
+    {game ? (
+      <Fragment>
+        <p class="intro">Rankings for {game.name} on {where}. This game connects to <a href="/">YAWFC</a>, which runs its online service and records these scores.</p>
+        <dl class="facts">
+          <dt>Revival</dt><dd><a href="/">YAWFC</a></dd>
+          <dt>Platform</dt><dd>{where}</dd>
+          <dt>Updated</dt><dd><time id="updated">once a day</time></dd>
+        </dl>
+        <p class="actions-row"><a class="btn btn-blue" href={`/games/${game.slug}/`}>Game page</a> <a class="btn btn-blue" href="/#connect">How to connect</a></p>
+      </Fragment>
+    ) : view ? (
+      <Fragment>
+        <p class="intro" id="intro">This leaderboard is run by another revival.</p>
+        <dl class="facts">
+          <dt>Revival</dt><dd id="service">&mdash;</dd>
+          <dt>Updated</dt><dd><time id="updated">once a day</time></dd>
+        </dl>
+        <p class="actions-row"><a class="btn btn-blue" id="source" href="/leaderboards/">All leaderboards</a></p>
+      </Fragment>
+    ) : (
+      <p class="intro">Online rankings for Wii and DS games, each marked with the revival it connects to: <a href="/">YAWFC</a>'s own games, and <a href="https://diy-fi.net/leaderboards" rel="noopener">DIY-Fi</a>'s once it has scores. Only games with entries are listed. Updated <time id="updated">once a day</time>.</p>
+    )}
+  </section>
+
+  <section class="sec wrap c-green">
+    <p id="status">Loading scores&hellip;</p>
+    <div id="boards" class={slug ? 'boards' : 'board-list'} data-slug={slug ?? ''}></div>
+  </section>
+
+  <section class="sec wrap c-blue">
+    <h2>More</h2>
+    <ul>
+      {slug && <li><a href="/leaderboards/">All leaderboards</a></li>}
+      <li><a href="/games/">Games YAWFC hosts</a></li>
+      <li><a href="/#compatibility">Which revival each game connects to</a></li>
+      <li><a href="/#connect">Set up your console</a></li>
+    </ul>
+  </section>
+</main>
+
+<script>
+  // Names and scores are player data: they are only ever written as text, never as HTML.
+  const box = document.getElementById('boards')!;
+  const status = document.getElementById('status')!;
+  const nf = new Intl.NumberFormat();
+  const el = (tag: string, text?: string, cls?: string) => {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  };
+  const link = (href: string, text: string, cls?: string) => Object.assign(el('a', text, cls), { href });
+  const pageOf = (g: any) => (g.service === 'YAWFC' ? `/leaderboards/${g.slug}/` : `/leaderboards/view/?game=${encodeURIComponent(g.slug)}`);
+  const entries = (g: any) => g.boards.reduce((n: number, b: any) => n + b.rows.length, 0);
+  const many = (n: number, one: string, more: string) => `${nf.format(n)} ${n === 1 ? one : more}`;
+
+  function table(b: any) {
+    const wrap = el('div', undefined, 'board');
+    wrap.append(el('h2', b.title));
+    const scroll = el('div', undefined, 'table-wrap scroll');
+    const t = el('table', undefined, 'ranks');
+    const head = el('tr');
+    b.columns.forEach((c: string) => head.append(Object.assign(el('th', c), { scope: 'col' })));
+    const body = el('tbody');
+    b.rows.forEach((row: any[]) => {
+      const tr = el('tr');
+      row.forEach((v, i) => tr.append(el('td', i > 0 && typeof v === 'number' ? nf.format(v) : String(v))));
+      body.append(tr);
+    });
+    const thead = el('thead');
+    thead.append(head);
+    t.append(thead, body);
+    scroll.append(t);
+    wrap.append(scroll);
+    return wrap;
+  }
+
+  fetch('/leaderboards.json', { cache: 'no-cache' })
+    .then((r) => (r.ok ? r.json() : Promise.reject()))
+    .then((d) => {
+      const time = document.getElementById('updated') as HTMLTimeElement | null;
+      const when = new Date(d.updated);
+      if (time && !isNaN(+when)) {
+        time.textContent = when.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+        time.dateTime = when.toISOString();
+      }
+      const games = d.games.filter((g: any) => entries(g) > 0);
+      let slug = box.dataset.slug;
+      if (!slug) {
+        games.forEach((g: any) => {
+          const card = link(pageOf(g), '', 'panel board-card');
+          card.append(el('h2', g.name), el('p', `${g.platform} · connects to ${g.service}`), el('p', `${many(g.boards.length, 'leaderboard', 'leaderboards')} · ${many(entries(g), 'entry', 'entries')}`));
+          box.append(card);
+        });
+        status.textContent = games.length ? '' : 'No scores have been recorded yet.';
+        status.hidden = games.length > 0;
+        return;
+      }
+      const external = slug === 'view';
+      if (external) slug = new URLSearchParams(location.search).get('game') ?? '';
+      const g = games.find((x: any) => x.slug === slug);
+      if (!g) {
+        status.textContent = 'No scores are recorded for this game yet.';
+        return;
+      }
+      if (external) {
+        document.getElementById('title')!.textContent = `${g.name} leaderboards`;
+        document.title = `${g.name} leaderboards | YAWFC`;
+        document.getElementById('intro')!.textContent = `This game's leaderboard is run by ${g.service}. The scores below are copied from its site once a day.`;
+        document.getElementById('service')!.replaceChildren(link(g.serviceUrl, g.service));
+        const source = document.getElementById('source') as HTMLAnchorElement;
+        source.href = g.sourceUrl ?? g.serviceUrl;
+        source.textContent = `View on ${g.service}`;
+      }
+      g.boards.forEach((b: any) => box.append(table(b)));
+      status.hidden = true;
+    })
+    .catch(() => {
+      status.textContent = 'The scores could not be loaded. Try again later.';
+    });
+</script>
+</body>
+</html>

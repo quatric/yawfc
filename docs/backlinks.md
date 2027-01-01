@@ -26,6 +26,6 @@ the instructions that apply to it.
 
 ## Leaderboards
 
-https://yawfc.com/leaderboards/ shows how many records YAWFC's server stores for each game it hosts. The navbar, and the "Other games
-YAWFC hosts" panel on every hosted game's page, link to it; it links back to each game's page, to the connect steps and to the games
-list. Records are counted once a day by `tools/site_leaderboards.py` (see `site/README.md`).
+https://yawfc.com/leaderboards/ lists the games with scores. Each game's leaderboard page names the revival it connects to and links
+back to it: YAWFC's games to their `/games/<slug>/` page and the connect steps, other revivals' games to their own leaderboard page.
+The navbar and every hosted game's page link to the leaderboards.
