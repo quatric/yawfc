@@ -18,6 +18,7 @@ export const oursTdb = {
   'DS|Guinness World Records: The Video Game': { USA: 'DS/CGNE', Europe: 'DS/CGNP' },
   'Wii|Guinness World Records: The Video Game': { USA: 'Wii/RG5EWR', Europe: 'Wii/RG5PWR' },
   'DS|Jam with the Band': { Europe: 'DS/UXBP', Japan: 'DS/AXBJ' },
+  'Wii|Wii Music': { Europe: 'Wii/R64P01', Japan: 'Wii/R64J01', Korea: 'Wii/R64K01', USA: 'Wii/R64E01' },
   'DS|Jump Ultimate Stars': { Japan: 'DS/AJUJ' },
   'Wii|Mario Kart Wii': { USA: 'Wii/RMCE01', Europe: 'Wii/RMCP01', Japan: 'Wii/RMCJ01', Korea: 'Wii/RMCK01' },
   'DS|Mario vs. Donkey Kong: March of the Minis': { USA: 'DS/AMQE', Europe: 'DS/AMQP', Japan: 'DS/AMQJ' },

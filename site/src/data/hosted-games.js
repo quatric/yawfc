@@ -1,11 +1,11 @@
-// The games YAWFC hosts itself (server: 'yawfc' in games.js), the pages that describe them (/games/<slug>/) and the two with a
+// The games YAWFC hosts itself (server: 'yawfc' in games.js), the pages that describe them (/games/<slug>/) and the three with a
 // site of their own. A game that does not work yet is not listed.
 import { games } from './games.js';
 
 export const hostedGames = games.filter((g) => g.server === 'yawfc' && g.status !== 'broken');
 
 // the two with their own sites; a match is the name or the name followed by a colon (the Mario vs. Donkey Kong games)
-export const ownSites = { 'Mario vs. Donkey Kong': 'https://mvdk.yawfc.com/', 'Jam with the Band': 'https://jwtb.yawfc.com/' };
+export const ownSites = { 'Mario vs. Donkey Kong': 'https://mvdk.yawfc.com/', 'Jam with the Band': 'https://jwtb.yawfc.com/', 'Wii Music': 'https://wiimusic.quatricsoftware.com/' };
 export const hostedSite = (name) => Object.entries(ownSites).find(([k]) => name === k || name.startsWith(`${k}:`))?.[1];
 
 const kebab = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');

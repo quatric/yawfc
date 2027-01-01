@@ -132,7 +132,7 @@ const groups = ['Wii', 'WiiWare', 'DS', 'DSiWare', '3DS'].map((p) => [p, hostedG
       <section class="lookup wrap c-blue">
         <nav class="crumbs" aria-label="Breadcrumb"><a href="/">YAWFC</a> / <a href="/games/">Games</a> / <span>{g.name}</span></nav>
         <h1>{g.name}</h1>
-        <p class="intro">Play {g.name} online again on {where}. YAWFC hosts its Nintendo Wi-Fi Connection service itself, so you only need to change your DNS.</p>
+        <p class="intro">Play {g.name} online again on {where}. YAWFC hosts its Nintendo Wi-Fi Connection service itself, so you only need to change your DNS{g.mail && ' and set up WiiLink for the mail'}.</p>
         <dl class="facts">
           <dt>Platform</dt><dd>{where}</dd>
           <dt>Regions</dt><dd>{g.regions.join(', ')}</dd>
