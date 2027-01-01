@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the letter design sent with a song: DoujinSoft's gift letter with Wii Music art.
+"""Builds the letter that thanks a player for songs added to the site: DoujinSoft's gift letter with Wii Music art.
 
     build_gift.py recap_mail.eml WALLPAPER LOGO OUT
 

@@ -35,6 +35,7 @@ type mailer struct {
 	domain           string
 	store            *Store
 	announce         func(*Entry) (post string, err error)
+	added            map[string][]string // the songs each Wii added in this round
 	lock             sync.Mutex
 }
 
@@ -142,18 +143,19 @@ func utf16Text(s string) []byte {
 	return b
 }
 
-// letter is the gift letter for the Message Board that goes with a song. The layout is DoujinSoft's.
+// letter is a gift letter for the Message Board. The layout is DoujinSoft's.
 func (m *mailer) letter(to, text string, design []byte) string {
 	return m.withFile(to, "X-Wii-AppId: 2-354E4541-4142\nX-Wii-Cmd: 00042019\nX-Wii-AltName: "+base64.StdEncoding.EncodeToString(utf16Text("Wii Music"))+"\nX-Wii-MB-NoReply: -\n",
 		"Boundary-NWC24-03BF040F00005", "Content-Type: text/plain; charset=utf-16be\nContent-Transfer-Encoding: base64\n\n"+wrap64(utf16Text(text))+"\n",
 		"application/x-wii-msgboard", "a0000009.wii", design)
 }
 
-func letterText(e *Entry) string {
-	return "A song for you!\n\n" + e.Song.Title + "\nby " + e.Band + "\n\nYour song is on its way to\nWii Music. Start the game to\nwatch it.\n\nwiimusic.quatricsoftware.com"
+// receiptText tells a player which of their songs are new on the site.
+func receiptText(songs []string) string {
+	return "Thank you for sharing!\n\nWe added your music to the\nWii Music song site:\n\n* " + strings.Join(songs, "\n* ") + "\n\nwiimusic.quatricsoftware.com"
 }
 
-// SendSong mails a song and its letter to a Wii. Songs coming in get no letter: the game has its own notice for those.
+// SendSong mails a song to a Wii. No letter goes with it: the game has its own notice for a song that arrives.
 func (m *mailer) SendSong(to string, e *Entry) error {
 	region, known := m.store.Region(to)
 	var mails []string
@@ -161,9 +163,6 @@ func (m *mailer) SendSong(to string, e *Entry) error {
 		mails = append(mails, m.friendRequest(to))
 	}
 	mails = append(mails, m.clipMail(to, region, e.File))
-	if design, err := os.ReadFile(filepath.Join(dataDir, "gift.bin")); err == nil {
-		mails = append(mails, m.letter(to, letterText(e), design))
-	}
 	if err := m.send(mails...); err != nil {
 		return err
 	}
@@ -233,7 +232,9 @@ func (m *mailer) Poll() (int, error) {
 			logging.Warn(module, "Deleting collected mail:", err)
 		}
 	}
+	m.added = map[string][]string{}
 	m.handleSpool(spool)
+	m.sendReceipts()
 	m.announceNew()
 	return len(mails), nil
 }
@@ -369,8 +370,24 @@ func (m *mailer) receive(file []byte, sender string, region byte) error {
 		logging.Notice(module, "Already have", c.Song.Title, "by", c.Band)
 	} else if err == nil {
 		logging.Notice(module, "New song", id, c.Song.Title, "by", c.Band)
+		m.added[sender] = append(m.added[sender], c.Song.Title+"\n  by "+c.Band)
 	}
 	return err
+}
+
+// sendReceipts writes to each Wii whose songs were added this round: one letter for all of them.
+func (m *mailer) sendReceipts() {
+	design, err := os.ReadFile(filepath.Join(dataDir, "gift.bin"))
+	if err != nil {
+		return
+	}
+	for to, songs := range m.added {
+		if err := m.send(m.letter(to, receiptText(songs), design)); err != nil {
+			logging.Warn(module, "Sending a receipt:", err)
+		} else {
+			logging.Notice(module, "Sent a receipt for", len(songs), "new songs")
+		}
+	}
 }
 
 // announceNew reports songs not reported yet, so one that fails is tried again next time.

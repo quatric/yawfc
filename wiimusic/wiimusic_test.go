@@ -268,11 +268,29 @@ func TestMail(t *testing.T) {
 	if err != nil || len(l) != 1 {
 		t.Fatalf("%d songs, %v", len(l), err)
 	}
-	if len(sent) != 2 || !strings.Contains(strings.Join(sent, ""), "X-Wii-Cmd: 00080100") || !strings.Contains(strings.Join(sent, ""), "80010001") {
+	if len(sent) != 3 || !strings.Contains(strings.Join(sent, ""), "X-Wii-Cmd: 00080100") || !strings.Contains(strings.Join(sent, ""), "80010001") {
 		t.Errorf("answers: %q", sent)
 	}
-	if strings.Contains(strings.Join(sent, ""), "application/x-wii-msgboard") {
-		t.Error("a letter went out for a song that came in")
+	// The same song came twice, so it was added once: one letter, naming it once.
+	var letters []string
+	for _, x := range sent {
+		if strings.Contains(x, "application/x-wii-msgboard") {
+			letters = append(letters, x)
+		}
+	}
+	if len(letters) != 1 || !strings.Contains(letters[0], "RCPT TO: w"+theirs) {
+		t.Error(len(letters), "receipts")
+	}
+	if n := strings.Count(receiptText([]string{"a", "b"}), "\n* "); n != 2 {
+		t.Error("receipt lines", n)
+	}
+	sent = nil
+	m.added = map[string][]string{}
+	if err := m.receive(yaz1(makeClip(3600, nil)), theirs, 'E'); err != nil {
+		t.Error(err)
+	}
+	if m.sendReceipts(); len(m.added) != 0 || len(sent) != 0 {
+		t.Error("a receipt for a song the site already had")
 	}
 	if _, err := m.Poll(); err != nil || len(told) != 2 || told[1] != l[0].ID {
 		t.Error("announced", told, err)
@@ -290,7 +308,7 @@ func TestMail(t *testing.T) {
 
 	// What goes out must read back as the same song.
 	sent = nil
-	if err := m.SendSong(theirs, l[0]); err != nil || len(sent) != 2 || !strings.Contains(sent[1], "application/x-wii-msgboard") {
+	if err := m.SendSong(theirs, l[0]); err != nil || len(sent) != 1 {
 		t.Fatal("send:", len(sent), err)
 	}
 	if !strings.Contains(sent[0], "RCPT TO: w"+theirs+"@rc24.xyz\r\nDATA\r\n") || strings.Contains(strings.ReplaceAll(sent[0], "\r\n", ""), "\n") {
@@ -307,9 +325,6 @@ func TestMail(t *testing.T) {
 	}
 	if c, err := parseClip(d); err != nil || c.Band != l[0].Band {
 		t.Error("sent clip doesn't read back:", err)
-	}
-	if !strings.Contains(sent[1], "application/x-wii-msgboard") {
-		t.Error("no letter")
 	}
 }
 

@@ -38,7 +38,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if game := r.Header.Get("X-GAMECD"); len(game) == 4 {
-		logging.Info("WUS", r.URL.Path, "from", game, len(answer), "friends")
+		logging.Info("WUS", r.URL.Path, "from", game+", friends asked about:", len(answer))
 	}
 	w.Header().Set("X-RESULT", result)
 	w.Header().Set("X-WUS-Host", "rc24.xyz")

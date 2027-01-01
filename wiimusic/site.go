@@ -256,7 +256,7 @@ func serve(w http.ResponseWriter, r *http.Request) {
 var faq = [][2]string{
 	{"Does Wii Music still work online?", "Yes. Nintendo ended WiiConnect24 in 2013, but WiiLink runs a replacement mail service, so Wii Music can send and receive videos again."},
 	{"How do I add my song to this site?", "Connect your Wii with WiiLink, add the site's Wii number to your address book, then send a video to it from Wii Music. Songs are collected every hour."},
-	{"Can I get a song from the site in my copy of Wii Music?", "Yes. Open the song, enter your Wii number and the song is mailed to your Wii along with a letter on the Wii Message Board."},
+	{"Can I get a song from the site in my copy of Wii Music?", "Yes. Open the song, enter your Wii number and the song is mailed to your Wii. Wii Music tells you when it has arrived."},
 	{"How can a Wii Music video play in a browser?", "A video is a record of every move each player made, not sound. This site reads those moves, follows the game's own rules to work out the notes, and plays them with the game's instruments."},
 	{"Are songs from modified copies of the game accepted?", "No. Custom songs need a modified disc to play, so the site only keeps videos that any copy of Wii Music can show."},
 }
@@ -498,7 +498,7 @@ func servePost(w http.ResponseWriter, r *http.Request) {
 			say(http.StatusBadGateway, "The song didn't go through", "WiiLink's mail service didn't take it. Try again in a few minutes.")
 			return
 		}
-		text := "Look for a letter on your Wii Message Board, then start Wii Music to watch the video."
+		text := "Give the Wii a while to collect its mail, then start Wii Music to watch the video."
 		if _, known := m.store.Region(number); !known {
 			text = "Your Wii and the site need to be friends first, so a friend request is on its way too."
 		}
