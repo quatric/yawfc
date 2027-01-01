@@ -228,3 +228,8 @@ CREATE TABLE IF NOT EXISTS public.blastworks_data (
     created timestamp without time zone NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
     PRIMARY KEY (wii, token)
 );
+
+--
+-- IDs of player-made levels and songs (database/schema.go)
+--
+CREATE SEQUENCE IF NOT EXISTS public.sake_content_id_seq AS integer START WITH 100001;

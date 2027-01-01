@@ -10,6 +10,7 @@ func (c *Connection) UpdateTables() {
 	c.createIPBanTable()
 	c.createConsoleFriendCodeColumn()
 	c.raiseSakeFieldLimit()
+	c.createSakeContentIDs()
 
 	_, _ = c.pool.Exec(c.ctx, `
 
@@ -68,5 +69,15 @@ func (c *Connection) raiseSakeFieldLimit() {
 	`)
 	if err != nil {
 		logging.Error("DATABASE", "Failed to raise the sake_records field limit:", err)
+	}
+}
+
+// createSakeContentIDs makes the counter for the IDs of player-made levels and songs. It starts at 100001, so the
+// IDs are short, in upload order and all six digits, and clear of the IDs of Nintendo's songs (below 100000).
+// Records made before it keep their random IDs, which links, ratings and consoles already refer to.
+func (c *Connection) createSakeContentIDs() {
+	_, err := c.pool.Exec(c.ctx, `CREATE SEQUENCE IF NOT EXISTS public.sake_content_id_seq AS integer START WITH 100001`)
+	if err != nil {
+		logging.Error("DATABASE", "Failed to create the level ID counter:", err)
 	}
 }

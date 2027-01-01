@@ -73,6 +73,12 @@ const (
 		VALUES ($1, $2, $3, $4)
 		RETURNING record_id`
 
+	// insertSakeContentQuery is for player-made levels and songs, whose IDs players see.
+	insertSakeContentQuery = `
+		INSERT INTO sake_records (game_id, table_id, record_id, owner_id, fields)
+		VALUES ($1, $2, nextval('public.sake_content_id_seq'), $3, $4)
+		RETURNING record_id`
+
 	deleteSakeRecordQuery = `
 		DELETE FROM sake_records 
 		WHERE game_id = $1 
@@ -324,8 +330,14 @@ func (c *Connection) InsertSakeRecord(record SakeRecord) (recordId int32, err er
 		return 0, err
 	}
 
+	query := insertSakeRecordQuery
+	// tblMapInfo holds Mario vs. Donkey Kong levels, bbdx_scores Jam with the Band songs.
+	if record.TableId == "tblMapInfo" || record.TableId == "bbdx_scores" {
+		query = insertSakeContentQuery
+	}
+
 	for i := 0; i < 10; i++ {
-		err = c.pool.QueryRow(c.ctx, insertSakeRecordQuery, record.GameId, record.TableId, record.OwnerId, fieldsJson).Scan(&recordId)
+		err = c.pool.QueryRow(c.ctx, query, record.GameId, record.TableId, record.OwnerId, fieldsJson).Scan(&recordId)
 		if err == nil {
 			break
 		}
@@ -336,7 +348,7 @@ func (c *Connection) InsertSakeRecord(record SakeRecord) (recordId int32, err er
 		if pgErr.Code != pgerrcode.UniqueViolation {
 			break
 		}
-		// Retry if unique violation occurred, as the record ID is generated randomly
+		// Retry if unique violation occurred: the next try takes another random or counted ID
 	}
 	return recordId, err
 }
