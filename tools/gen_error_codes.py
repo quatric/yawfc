@@ -108,8 +108,16 @@ EXTRA_KNOWN = [
     (11140, "Dragon Quest IX", "The Square Enix server sent an invalid response."),
     (10050, "Square Enix games", "The connection to the Square Enix server failed or was lost."),
     (11150, "Dragon Quest IX", "The connection to the Square Enix server failed or was lost."),
-    (10060, "Square Enix games", "The Square Enix server could not be reached. The first try can fail after a change of IP address."),
-    (11160, "Dragon Quest IX", "The Square Enix server could not be reached. The first try can fail after a change of IP address."),
+    (
+        10060,
+        "Square Enix games",
+        "The Square Enix server could not be reached. The first try can fail after a change of IP address.",
+    ),
+    (
+        11160,
+        "Dragon Quest IX",
+        "The Square Enix server could not be reached. The first try can fail after a change of IP address.",
+    ),
     (11100, "Dragon Quest IX", "An unknown error occurred while talking to the Square Enix server."),
     (11101, "Dragon Quest IX", "The connection could not be started. Restart the console."),
     (11102, "Dragon Quest IX", "The Square Enix server refused the login."),
