@@ -6,6 +6,11 @@ import (
 	"testing"
 )
 
+// Other tests send downloads through the rewrite, which must not leave a copy in the source folder.
+func init() {
+	mainDLCopy = filepath.Join(os.TempDir(), "distmap-test.bin")
+}
+
 func TestSaveMainDL(t *testing.T) {
 	old := mainDLCopy
 	defer func() { mainDLCopy = old }()
