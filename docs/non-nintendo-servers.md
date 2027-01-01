@@ -491,7 +491,7 @@ website noise) adds these. Same caveat: a hostname is a lead, not proof the game
 ## Revival status (checked December 2026)
 
 Method: each of the 155 hosts above was resolved against Wiimmfi (`178.62.43.212`), AltWFC (`172.104.88.237`), Sudomemo (`104.248.0.110`),
-the Call of Duty revival (`67.222.156.250`) and DIY-Fi (`3.22.166.69`), and compared with public DNS. A revival that serves a host answers with
+the Call of Duty revival (`67.222.156.250`) and DIY-Fi (`3.22.166.69`, since moved to `64.177.115.52`), and compared with public DNS. A revival that serves a host answers with
 its own address; the others just forward. A revival that needs no DNS (Black Ops, MW3) cannot show up this way. WiiLink WFC and the Rock Band 3 DNS did not answer, so they are not covered. A public name that
 resolves is not proof the server works (`wf001.wifi.square-enix.com` still resolves, but nothing listens on 80/443).
 

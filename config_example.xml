@@ -160,7 +160,7 @@
           forwarded to upstream, and that client's other HTTP/GameSpy TCP traffic follows it for
           30 minutes. Example: WarioWare: D.I.Y. (UOR*) to DIY-Fi. -->
      <gameRoutes>
-          <!-- <route gamecd="UOR" upstream="3.22.166.69" /> -->
+          <!-- <route gamecd="UOR" upstream="64.177.115.52" /> -->
           <!-- localnas="true": this server answers the NAS login, only the client's other traffic goes upstream -->
           <!-- https="true": the NAS login is forwarded over TLS (TLS 1.0, certificate unchecked), for a revival whose NAS only answers HTTPS -->
           <!-- dnsdirect="true": the console is also listed in <dnsHintsFile> so the DNS sends its next NAS lookup straight to the upstream (RexiMemo needs to see the console itself) -->
