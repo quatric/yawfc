@@ -365,6 +365,28 @@ func specialRound(pool []specialGhost, competition uint32) (round int, ghosts []
 	return round, pool[start:min(start+specialRoundSize, len(pool))]
 }
 
+// mainDLCopy is where the last competition download from the upstream is kept, as it arrived. It is the same public file
+// for every console, and it holds the Time Trial rankings the website shows.
+var mainDLCopy = "distmap.bin"
+
+// saveMainDL replaces mainDLCopy in one step, so that a reader never sees half a file.
+func saveMainDL(module string, body []byte) {
+	tmp, err := os.CreateTemp(filepath.Dir(mainDLCopy), "distmap.*")
+	if err == nil {
+		defer os.Remove(tmp.Name())
+		_, err = tmp.Write(body)
+		if closeErr := tmp.Close(); err == nil {
+			err = closeErr
+		}
+		if err == nil {
+			err = os.Rename(tmp.Name(), mainDLCopy)
+		}
+	}
+	if err != nil {
+		logging.Warn(module, "Saving the maindl copy:", err)
+	}
+}
+
 // addSpecialGhostsToMainDL is the reverse proxy's ModifyResponse for Mario Kart Wii's maindl download: it adds the
 // special ghosts to a good answer and leaves everything else (errors, other paths, compressed bodies) as it came.
 func addSpecialGhostsToMainDL(set *specialGhostSet, r *http.Request, resp *http.Response) error {
@@ -396,6 +418,7 @@ func addSpecialGhostsToMainDL(set *specialGhostSet, r *http.Request, resp *http.
 	if len(body) < 0x800 || body[2] != 2 {
 		logging.Warn(module, "maindl passed through unchanged: not a distmap.bin")
 	} else {
+		saveMainDL(module, body)
 		competition := binary.BigEndian.Uint32(body[distmapCompID:])
 		round, ghosts := specialRound(pool, competition)
 		if modified, err := addSpecialGhosts(body, ghosts); err != nil {
