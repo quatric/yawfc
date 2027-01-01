@@ -407,7 +407,7 @@ func webhook(address string) func(*Entry) error {
 			fmt.Fprintf(&who, "**%s** on %s\n", discordText(p.Player), p.Name)
 		}
 		body, _ := json.Marshal(map[string]any{
-			"username": "Wii Music", "allowed_mentions": map[string]any{"parse": []string{}},
+			"username": "Wii Music", "avatar_url": SiteURL + "/assets/avatar.png", "allowed_mentions": map[string]any{"parse": []string{}},
 			"embeds": []any{map[string]any{"title": e.Song.Title, "url": SiteURL + e.Path(), "description": "by **" + discordText(e.Band) + "**",
 				"color": 0xFBB42F, "timestamp": e.Received.UTC().Format(time.RFC3339), "image": map[string]string{"url": SiteURL + e.Path() + "cover.jpg?v=" + artVersion},
 				"fields": []any{map[string]any{"name": "Players", "value": who.String()}, map[string]any{"name": "Stage", "value": e.Stage, "inline": true}}}},

@@ -12,7 +12,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -326,7 +325,7 @@ func TestPages(t *testing.T) {
 			t.Error(path, code, len(body))
 		}
 	}
-	for path, want := range map[string]int{"/songs/8/": 404, "/nope": 404, "/songs/7": 301, "/admin/": 404, "/data/songs/../catalog.json": 404, "/data/mail/new": 404} {
+	for path, want := range map[string]int{"/assets/avatar.png": 200, "/songs/8/": 404, "/nope": 404, "/songs/7": 301, "/admin/": 404, "/data/songs/../catalog.json": 404, "/data/mail/new": 404} {
 		if code, _ := get("GET", path, nil); code != want {
 			t.Error(path, code, "want", want)
 		}
@@ -346,7 +345,6 @@ func TestServe(t *testing.T) {
 		t.Skip("WIIMUSIC_SERVE not set")
 	}
 	dataDir = os.Getenv("WIIMUSIC_DATA")
-	fontDir = filepath.Join(dataDir, "..", "jwtb-fonts")
 	files, _ := os.ReadDir(os.Getenv("WIIMUSIC_CLIPS"))
 	songCache.list, songCache.at = nil, time.Now()
 	for _, f := range files {

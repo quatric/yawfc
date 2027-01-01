@@ -58,4 +58,5 @@ as 3D files and are lit by the game's own light spheres. Raise `artVersion` in `
 A cover stores, for each part of the band: position, turn, pose, scale, and whether only the head shows. It spans 30 by 30 units
 from (-30, -4).
 
-The typeface is licensed and stays out of the repository. The server keeps it in `jwtb-fonts` beside wwfc, shared with jwtb.
+The typeface is licensed and stays out of the repository. `tools/build_fonts.py` makes the Bold and EB files from the originals, with
+the Western ellipsis and quotes as the default, and the server keeps them in `wiimusic-data/fonts`.

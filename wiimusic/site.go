@@ -195,6 +195,7 @@ func serve(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case strings.HasPrefix(p, "/fonts/"):
 		serveFont(w, r, strings.TrimPrefix(p, "/fonts/"))
+		return
 	case strings.HasPrefix(p, "/assets/"):
 		w.Header().Set("Cache-Control", "public, max-age=3600")
 		http.ServeFileFS(w, r, web, "web"+p)
@@ -550,11 +551,10 @@ func init() {
 	}
 }
 
-// The typeface, FOT-Rodin NTLG Pro, is licensed, so it is not in the repository: the server keeps its three subsets in
-// jwtb-fonts beside wwfc, for this site and jwtb.
-var fontDir = "jwtb-fonts"
+// The typeface, FOT-Rodin NTLG Pro, is licensed, so it is not in the repository: tools/build_fonts.py makes the two
+// subsets and the server keeps them in the data folder.
 
-var fontName = regexp.MustCompile(`^rodin-ntlg-(M|B|UB)\.woff2$`)
+var fontName = regexp.MustCompile(`^rodin-(B|EB)\.woff2$`)
 
 func serveFont(w http.ResponseWriter, r *http.Request, name string) {
 	if !fontName.MatchString(name) {
@@ -562,5 +562,5 @@ func serveFont(w http.ResponseWriter, r *http.Request, name string) {
 		return
 	}
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-	http.ServeFile(w, r, filepath.Join(fontDir, name))
+	http.ServeFile(w, r, filepath.Join(dataDir, "fonts", name))
 }
