@@ -41,6 +41,8 @@ var web embed.FS
 var (
 	Songs      = func() ([]database.SakeSong, error) { return api.ListSongs("newest", 1000, 0) }
 	RemoveSong = api.RemoveSong
+	// RenumberedSong is the new ID of a song that used to be under oldID.
+	RenumberedSong = api.RenumberedSong
 	// RawSong reads a song file for the player.
 	RawSong = func(id int32) ([]byte, bool) { return sake.BandBrosRawSong(id, "dlc/UXBP") }
 	// AdminLogin is the user and password for /admin/ from config.xml; blank turns the page off.
@@ -291,6 +293,15 @@ func serveSongPages(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if found == nil {
+			// A song whose ID has since been changed moves for good to its new address.
+			if newID, ok := RenumberedSong(int32(id)); err == nil && int(int32(id)) == id && ok {
+				to := fmt.Sprintf("/songs/%d/", newID)
+				if isScore {
+					to += "score.json"
+				}
+				http.Redirect(w, r, to, http.StatusMovedPermanently)
+				return
+			}
 			notFound(w)
 			return
 		}

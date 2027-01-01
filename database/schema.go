@@ -80,4 +80,12 @@ func (c *Connection) createSakeContentIDs() {
 	if err != nil {
 		logging.Error("DATABASE", "Failed to create the level ID counter:", err)
 	}
+	// Old and new IDs of records that were renumbered, so that old links still lead to them.
+	_, err = c.pool.Exec(c.ctx, `
+	CREATE TABLE IF NOT EXISTS public.sake_content_id_renumber (
+		game_id integer NOT NULL, table_id character varying NOT NULL, old_id integer NOT NULL, new_id integer NOT NULL,
+		PRIMARY KEY (game_id, table_id, old_id))`)
+	if err != nil {
+		logging.Error("DATABASE", "Failed to create the renumbered ID list:", err)
+	}
 }

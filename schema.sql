@@ -233,3 +233,10 @@ CREATE TABLE IF NOT EXISTS public.blastworks_data (
 -- IDs of player-made levels and songs (database/schema.go)
 --
 CREATE SEQUENCE IF NOT EXISTS public.sake_content_id_seq AS integer START WITH 100001;
+
+--
+-- Old and new IDs of renumbered levels and songs, for old links
+--
+CREATE TABLE IF NOT EXISTS public.sake_content_id_renumber (
+    game_id integer NOT NULL, table_id character varying NOT NULL, old_id integer NOT NULL, new_id integer NOT NULL,
+    PRIMARY KEY (game_id, table_id, old_id));

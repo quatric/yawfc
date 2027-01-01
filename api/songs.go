@@ -14,6 +14,11 @@ import (
 // The Jam with the Band game the song site lists.
 const jwtbGame = "bandbrosEUds"
 
+// RenumberedSong is the new ID of a song that used to be under oldID.
+func RenumberedSong(oldID int32) (int32, bool) {
+	return db.RenumberedSakeID(common.GetGameIDOrPanic(jwtbGame), "bbdx_scores", oldID)
+}
+
 // ListSongs lists the songs with their names and creators decoded to plain text.
 func ListSongs(sort string, limit, offset int) ([]database.SakeSong, error) {
 	songs, err := db.ListSakeSongs(common.GetGameIDOrPanic(jwtbGame), sort, limit, offset)

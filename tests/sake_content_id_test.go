@@ -40,6 +40,22 @@ func TestSakeContentIDsCountUp(t *testing.T) {
 		return id
 	}
 
+	sqlDB, err := database.OpenSQL(common.GetConfig())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sqlDB.Close()
+	if _, err := sqlDB.Exec(`INSERT INTO sake_content_id_renumber VALUES (999001, 'bbdx_scores', 987654321, 100001)`); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _, _ = sqlDB.Exec(`DELETE FROM sake_content_id_renumber WHERE game_id = 999001`) }()
+	if id, ok := db.RenumberedSakeID(game, "bbdx_scores", 987654321); !ok || id != 100001 {
+		t.Fatalf("renumbered ID: got %d, %v", id, ok)
+	}
+	if _, ok := db.RenumberedSakeID(game, "bbdx_scores", 5); ok {
+		t.Fatal("an ID that was never changed has a new one")
+	}
+
 	first := insert("tblMapInfo")
 	if first < 100001 || first > 999999 {
 		t.Fatalf("level ID %d is not six digits", first)

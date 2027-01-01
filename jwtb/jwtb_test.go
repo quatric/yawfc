@@ -36,6 +36,18 @@ func TestPages(t *testing.T) {
 		}, nil
 	}
 	dropCache()
+	RenumberedSong = func(oldID int32) (int32, bool) { return 350363102, oldID == 583200753 }
+
+	for old, want := range map[string]string{
+		"/songs/583200753/":           "/songs/350363102/",
+		"/songs/583200753/score.json": "/songs/350363102/score.json",
+	} {
+		w := httptest.NewRecorder()
+		Handler().ServeHTTP(w, httptest.NewRequest("GET", old, nil))
+		if w.Code != http.StatusMovedPermanently || w.Header().Get("Location") != want {
+			t.Errorf("%s: %d to %q, want 301 to %q", old, w.Code, w.Header().Get("Location"), want)
+		}
+	}
 
 	for path, want := range map[string]string{
 		"/":                 "1 songs from Nintendo and 1 from players",

@@ -75,3 +75,10 @@ func (c *Connection) SakeSongName(gameId int, songId int32) (name, creator strin
 		FROM sake_records WHERE game_id = $1 AND table_id = 'bbdx_scores' AND record_id = $2`, gameId, songId).Scan(&name, &creator)
 	return
 }
+
+// RenumberedSakeID is the new ID of a record that had the random ID oldID before it was renumbered.
+func (c *Connection) RenumberedSakeID(gameId int, tableId string, oldID int32) (newID int32, ok bool) {
+	err := c.pool.QueryRow(c.ctx, `SELECT new_id FROM sake_content_id_renumber WHERE game_id = $1 AND table_id = $2 AND old_id = $3`,
+		gameId, tableId, oldID).Scan(&newID)
+	return newID, err == nil
+}
