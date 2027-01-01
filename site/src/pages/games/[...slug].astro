@@ -181,6 +181,7 @@ const groups = ['Wii', 'WiiWare', 'DS', 'DSiWare', '3DS'].map((p) => [p, hostedG
             <ul>
               {sameName.map((o) => <li><a href={pageOf(o)}>{g.name} on {platformLabel[o.platform] ?? o.platform}</a></li>)}
               <li><a href="/games/">All {hostedGames.length} hosted games</a></li>
+              <li><a href="/leaderboards/">YAWFC leaderboards and record counts</a></li>
               <li><a href="/#compatibility">The full compatibility list</a></li>
               <li><a href="/error/">Error code lookup</a></li>
             </ul>

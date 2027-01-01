@@ -23,3 +23,9 @@ back to the instructions for connecting to YAWFC's DNS:
 
 Games routed to another revival (AltWFC, WiiLink WFC, Wiimmfi and the rest) are not linked this way: their own revival's site has
 the instructions that apply to it.
+
+## Leaderboards
+
+https://yawfc.com/leaderboards/ shows how many records YAWFC's server stores for each game it hosts. The navbar, and the "Other games
+YAWFC hosts" panel on every hosted game's page, link to it; it links back to each game's page, to the connect steps and to the games
+list. Records are counted once a day by `tools/site_leaderboards.py` (see `site/README.md`).

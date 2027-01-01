@@ -15,6 +15,15 @@ shows Wiimmfi's "Testing" as "Unconfirmed". Run it from the repository root:
     npm run build      # writes dist/
     npm run preview
 
+The leaderboards page (`/leaderboards/`) reads `/leaderboards.json`, which `tools/site_leaderboards.py` writes from the
+server's database once a day, so visitors never query the database. On the web host it is installed as
+`/usr/local/bin/yawfc-site-leaderboards` and run by `/etc/cron.d/yawfc-site-leaderboards`:
+
+    20 4 * * * root /usr/local/bin/yawfc-site-leaderboards /var/www/yawfc/leaderboards.json
+
+A game is counted once it has a line in the script's `GAMES` list (its name and platform as in `src/data/games.js`, and its
+SAKE game ID); the page shows a dash for the others.
+
 Fonts are not committed (FOT-Rodin NTLG Pro is licensed). Make the subsets from your own copy:
 
     for w in B DB; do pyftsubset ~/Library/Fonts.old/FOT-RodinNTLGPro-$w.otf \
