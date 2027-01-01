@@ -16,7 +16,7 @@ shows Wiimmfi's "Testing" as "Unconfirmed". Run it from the repository root:
     npm run preview
 
 The leaderboard pages (`/leaderboards/`) read `/leaderboards.json`, which `tools/site_leaderboards.py` writes once a day
-from the server's database and DIY-Fi's public pages, so visitors never query either. On the web host it is installed as
+from the server's database DIY-Fi's public pages and Wiimmfi's rankings, so visitors never query either. On the web host it is installed as
 `/usr/local/bin/yawfc-site-leaderboards` and run by `/etc/cron.d/yawfc-site-leaderboards`:
 
     20 4 * * * root /usr/local/bin/yawfc-site-leaderboards /var/www/yawfc/leaderboards.json

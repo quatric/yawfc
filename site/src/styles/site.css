@@ -406,3 +406,4 @@ details summary { cursor: pointer; font-weight: 700; min-height: 44px; display: 
 .ranks th:first-child, .ranks td:first-child { width: 1%; }
 .ranks tbody tr:last-child td { border-bottom: 0; }
 .actions-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.board-card[hidden] { display: none; }

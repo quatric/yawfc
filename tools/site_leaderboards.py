@@ -3,23 +3,34 @@
 
     site_leaderboards.py /var/www/yawfc/leaderboards.json
 
-Boards come from YAWFC's own database and from DIY-Fi's public leaderboard pages. A game or board with no entries is left
+Boards come from YAWFC's own database, from DIY-Fi's public leaderboard pages and, with Wiimmfi's permission, from its
+GameStats web rankings (signed with each game's key from game_list.tsv; no console login, and read only). A game or board with no entries is left
 out. Only in-game names and scores are published: no profile IDs, friend codes or addresses, and a name that looks like an
 email address, web address or phone number is hidden. The site reads the file, so visitors never query either server.
 """
 
+import base64
+import csv
+import hashlib
 import html
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
 BOX = os.environ.get("WFC_CONTAINER", "wfc")
 DIYFI = "https://diy-fi.net"
+WIIMMFI = "http://gamestats2.gs.wiimmfi.de"
+AGENT = "YAWFC-leaderboards (once a day; yawfc.com)"
+PAUSE = 0.5  # seconds between requests to Wiimmfi
+CATEGORIES = range(4)
 LIMIT = 100
 PRIVATE = re.compile(r"@\S+\.|https?:|www\.|\d[\d\s().-]{8,}\d")
 
@@ -127,10 +138,127 @@ def moto():
     return [board(f"Event {eid}", ["Player", "Score"], v) for eid, v in events.items()]
 
 
-def fetch(path):
-    req = urllib.request.Request(DIYFI + path, headers={"User-Agent": "leaderboard-indexer (once a day)"})
+def scramble(constants, body):
+    """The "data" parameter of get2.asp: a checksum, then the body XORed with the game's random stream."""
+    k = [int(constants[i * 8 : i * 8 + 8], 16) for i in range(4)]
+    total = sum(body)
+    seed = (total & 0xFFFF) * 0x10001
+    out = bytearray()
+    for b in body:
+        seed = (seed * k[0] + k[1]) % k[2]
+        out.append(b ^ ((seed >> 16) & 0xFF))
+    return base64.urlsafe_b64encode(struct.pack(">I", (total ^ k[3]) & 0xFFFFFFFF) + out).decode()
+
+
+def rank_request(category):
+    """The body of a top ten request: player 1, every region, highest first, any age."""
+    mode_data = struct.pack("<III", 1, 10, 0)
+    body = struct.pack("<IIII", 0xFFFFFFFF, category, 1, len(mode_data)) + mode_data
+    return struct.pack("<II", 1, len(body) + 12) + body
+
+
+def parse_rows(reply):
+    """The (score, player data) pairs of a get2.asp reply."""
+    if len(reply) < 12:
+        return []
+    count = struct.unpack_from("<I", reply, 4)[0]
+    rows, at = [], 12
+    for _ in range(min(count, LIMIT)):
+        if at + 24 > len(reply):
+            break
+        _, _, score, _, _, size = struct.unpack_from("<6I", reply, at)
+        rows.append((score, reply[at + 24 : at + 24 + size]))
+        at += 24 + size
+    return rows
+
+
+def decode_name(data):
+    """The name at the start of a row's data, if it reads as one. Each game lays this out its own way."""
+    if len(data) > 3 and data[1] == 0 and data[3] == 0:
+        text = data[:40].decode("utf-16-le", "replace")
+    else:
+        text = data[:32].split(b"\0")[0].decode("ascii", "replace")
+    text = text.split("\0")[0].split("\\")[0]  # some games append profile keys after a backslash
+    if len(text) < 2 or "\ufffd" in text or not text.isprintable() or not any(c.isalpha() for c in text):
+        return None
+    return text
+
+
+def wiimmfi_board(category, rows):
+    # Names are shown only when every row of the board has one; otherwise the data is something else.
+    names = [decode_name(data) for _, data in rows]
+    title = f"Ranking {category + 1}, highest first"
+    if all(names):
+        return board(title, ["Player", "Score"], [[clean(n), score] for n, (score, _) in zip(names, rows)])
+    return board(title, ["Score"], [[score] for score, _ in rows])
+
+
+def wiimmfi_games():
+    """name -> (title, key, constants) for the games whose rankings can be read."""
+    out = subprocess.run(
+        ["incus", "exec", BOX, "--", "cat", "/opt/wfc/game_list.tsv"], check=True, capture_output=True
+    ).stdout.decode("utf-8", "replace")
+    rows = list(csv.reader(out.splitlines(), delimiter="\t"))[1:]
+    return {r[1]: (r[0], r[5][:20], r[5][20:]) for r in rows if len(r) > 5 and len(r[5]) == 52 and r[1] != "dwctest"}
+
+
+def wiimmfi(old):
+    """Wiimmfi's rankings. Every game and category is tried on Sundays (and the first time); other days only the
+    ones that had entries."""
+    known = {g["slug"]: g for g in old}
+    everything = not old or datetime.now(timezone.utc).weekday() == 6
+    games, failed_in_a_row = [], 0
+    for code, (title, key, constants) in wiimmfi_games().items():
+        slug = f"wiimmfi-{code.lower()}"
+        before = known.get(slug)
+        if not everything and not before:
+            continue
+        categories = CATEGORIES if everything else before["categories"]
+        url = f"{WIIMMFI}/{code}/web/client/get2.asp?pid=1"
+        boards, found = [], []
+        try:
+            time.sleep(PAUSE)
+            token = fetch_bytes(url)
+            signature = hashlib.sha1(key.encode() + token).hexdigest()
+            for category in categories:
+                time.sleep(PAUSE)
+                rows = parse_rows(fetch_bytes(f"{url}&hash={signature}&data={scramble(constants, rank_request(category))}"))
+                if any(score for score, _ in rows):
+                    boards.append(wiimmfi_board(category, rows))
+                    found.append(category)
+            failed_in_a_row = 0
+        except OSError as e:
+            failed_in_a_row += 1
+            if failed_in_a_row >= 10:
+                raise
+            print(f"Wiimmfi {code}: {e}", file=sys.stderr)
+            if before:
+                games.append(before)
+            continue
+        if boards:
+            match = re.match(r"(.*?)\s*\(([^()]*)\)\s*$", title)
+            games.append(
+                {
+                    "slug": slug,
+                    "name": match[1] if match else title,
+                    "platform": match[2] if match else "Wii or DS",
+                    "service": "Wiimmfi",
+                    "serviceUrl": "https://wiimmfi.de/",
+                    "categories": found,
+                    "boards": boards,
+                }
+            )
+    return games
+
+
+def fetch_bytes(url):
+    req = urllib.request.Request(url, headers={"User-Agent": AGENT})
     with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read().decode("utf-8", "replace")
+        return r.read()
+
+
+def fetch(path):
+    return fetch_bytes(DIYFI + path).decode("utf-8", "replace")
 
 
 def plain(fragment):
@@ -189,6 +317,12 @@ def main(out):
     except OSError as e:  # DIY-Fi being down keeps yesterday's boards
         print(f"DIY-Fi: {e}", file=sys.stderr)
         games += previous(out, "DIY-Fi")
+    old = previous(out, "Wiimmfi")
+    try:
+        games += wiimmfi(old)
+    except (OSError, subprocess.CalledProcessError) as e:  # likewise for Wiimmfi
+        print(f"Wiimmfi: {e}", file=sys.stderr)
+        games += old
 
     data = {
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
